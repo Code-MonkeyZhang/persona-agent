@@ -2,7 +2,7 @@
  * @file src/renderer/components/settings/EnvironmentCard.tsx
  * @description 环境设置卡片。
  * - Git Bash 行：仅 Windows 渲染，检测 bash.exe 是否可用
- * - Python 环境行：全平台渲染，状态来自 runtimeStore，下载在服务端后台进行
+ * - 工具环境行：全平台渲染，状态来自 runtimeStore，下载在服务端后台进行
  * 行右侧只放动作或结果，进度和失败原因收进行名下面，用途说明只写在问号提示里。
  * 下载中右边的按钮留在原位，图标位置换成转圈，按钮点不动。
  * 失败原因整句红字并带感叹号图标，就绪带对勾图标，图标与颜色按设计规范的状态登记取。
@@ -33,7 +33,7 @@ import {
 const GIT_BASH_DOWNLOAD_URL = 'https://git-scm.com/download/win';
 
 // ---------------------------------------------------------------------------
-// EnvironmentCard — 容器，组装 Git Bash 行 + Python 环境行
+// EnvironmentCard — 容器，组装 Git Bash 行 + 工具环境行
 // ---------------------------------------------------------------------------
 
 export const EnvironmentCard: React.FC = () => {
