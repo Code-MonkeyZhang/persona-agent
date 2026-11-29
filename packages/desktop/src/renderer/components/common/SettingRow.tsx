@@ -13,7 +13,7 @@ import {
 
 interface SettingRowProps {
   label: string;
-  desc?: string;
+  desc?: ReactNode;
   descClassName?: string;
   tooltip?: string;
   children?: ReactNode;
@@ -23,7 +23,7 @@ interface SettingRowProps {
  * 设置行组件，左侧显示标签和描述，右侧放置控件。
  * 提供 tooltip 时标签由 LabelWithTooltip 渲染并附带帮助提示。
  * @param label - 设置项标签
- * @param desc - 可选的描述文字
+ * @param desc - 可选的描述内容，可以是一段文字，也可以是带状态图标的节点
  * @param descClassName - 描述文字的额外 className
  * @param tooltip - 可选的 tooltip 文字
  * @param children - 右侧控件区域

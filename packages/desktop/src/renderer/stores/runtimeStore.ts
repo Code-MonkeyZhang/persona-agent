@@ -1,6 +1,6 @@
 /**
  * @file src/renderer/stores/runtimeStore.ts
- * @description 工具运行环境的状态仓库。uv 的检测结果和安装进度在这里合一，挂在应用根部，任何页面都能读，切页面不影响它。
+ * @description Python 环境的状态仓库。uv 的检测结果和安装进度在这里合一，挂在应用根部，任何页面都能读，切页面不影响它。
  * 状态只有两个来源，接口查询和 WebSocket 的 runtime_install 事件。
  * 安装从进行中变成结束或失败的那一刻弹 Toast，用户停在哪个页面都看得见。
  */

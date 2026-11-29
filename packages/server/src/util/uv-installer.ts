@@ -1,5 +1,5 @@
 /**
- * @fileoverview 工具运行环境安装器，三步装好 uv 和 Python。
+ * @fileoverview Python 环境安装器，三步装好 uv 和 Python。
  *
  * - 下载 uv 压缩包，核对记在程序里的校验值，解压到暂存文件夹
  * - 让刚解压的 uv 报出 Python 的下载地址，把文件下到暂存文件夹里 uv 认得的位置

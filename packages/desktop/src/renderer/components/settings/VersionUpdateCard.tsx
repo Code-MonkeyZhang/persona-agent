@@ -104,6 +104,7 @@ export const VersionUpdateCard: React.FC = () => {
         {state.type === 'idle' && (
           <SettingRow label={t('config.checkUpdate')}>
             <ActionButton variant="outline" onClick={handleCheck}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
               {t('config.checkUpdate')}
             </ActionButton>
           </SettingRow>
@@ -128,6 +129,7 @@ export const VersionUpdateCard: React.FC = () => {
         {state.type === 'upToDate' && (
           <SettingRow label={t('config.upToDate')}>
             <ActionButton variant="outline" onClick={handleCheck}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
               {t('config.checkUpdate')}
             </ActionButton>
           </SettingRow>
@@ -179,6 +181,7 @@ export const VersionUpdateCard: React.FC = () => {
             desc={t('config.updateErrorDesc')}
           >
             <ActionButton variant="outline" onClick={handleCheck}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
               {t('config.retry')}
             </ActionButton>
           </SettingRow>
