@@ -14,6 +14,7 @@ export type UpdateEvent =
   | { type: 'progress'; percent: number }
   | { type: 'downloaded' }
   | { type: 'restart'; version: string }
+  | { type: 'ignored' }
   | { type: 'failed'; step: UpdateStep; failure: UpdateFailure };
 
 /** 每一种出错之前必然处于的状态 */
@@ -26,6 +27,8 @@ const STEP_STATE: Record<UpdateStep, UpdateStatus['state']> = {
 /**
  * 推进一步。
  * 事件在当前状态下说不通时原样返回当前对象，调用方据此记一条被拦下的日志，不广播。
+ * 检查的结果除了从检查中进来，也从未检查、已是最新和检查失败进来，
+ * 因为应用自己发起的检查不发布检查中，结果直接落到检查前的状态上。
  */
 export function reduceUpdateStatus(
   current: UpdateStatus,
@@ -35,11 +38,13 @@ export function reduceUpdateStatus(
     case 'check':
       return canCheck(current) ? { state: 'checking' } : current;
     case 'available':
-      return current.state === 'checking'
+      return checkSettlesFrom(current)
         ? { state: 'available', version: event.version }
         : current;
     case 'upToDate':
-      return current.state === 'checking' ? { state: 'upToDate' } : current;
+      // 已经是最新时每 6 小时都会再查一次，没有变化就不算一次状态变化
+      if (current.state === 'upToDate') return current;
+      return checkSettlesFrom(current) ? { state: 'upToDate' } : current;
     case 'download':
       return current.state === 'available' || isFailed(current, 'download')
         ? { state: 'downloading', version: event.version, progress: 0 }
@@ -57,6 +62,8 @@ export function reduceUpdateStatus(
       return current.state === 'downloaded' || isFailed(current, 'install')
         ? { state: 'restarting', version: event.version }
         : current;
+    case 'ignored':
+      return canIgnore(current) ? { state: 'idle' } : current;
     case 'failed':
       return current.state === STEP_STATE[event.step]
         ? { state: 'error', step: event.step, failure: event.failure }
@@ -64,13 +71,31 @@ export function reduceUpdateStatus(
   }
 }
 
-/** 手动检查能从哪些状态发起，发现新版本里再查一次是为了看有没有更新的版本 */
-function canCheck(status: UpdateStatus): boolean {
+/** 应用自己的检查从哪些状态起算，也是它的结果不经过检查中直接落下去的那几个状态 */
+export function checkStartsFrom(status: UpdateStatus): boolean {
   return (
     status.state === 'idle' ||
     status.state === 'upToDate' ||
-    status.state === 'available' ||
     isFailed(status, 'check')
+  );
+}
+
+/** 检查的结果能落在哪里 */
+function checkSettlesFrom(status: UpdateStatus): boolean {
+  return status.state === 'checking' || checkStartsFrom(status);
+}
+
+/** 手动检查能从哪些状态发起，发现新版本里再查一次是为了看有没有更新的版本 */
+function canCheck(status: UpdateStatus): boolean {
+  return checkStartsFrom(status) || status.state === 'available';
+}
+
+/** 哪些状态下有版本可以忽略，正在重启不行，安装已经在进行 */
+function canIgnore(status: UpdateStatus): boolean {
+  return (
+    status.state === 'available' ||
+    status.state === 'downloading' ||
+    status.state === 'downloaded'
   );
 }
 

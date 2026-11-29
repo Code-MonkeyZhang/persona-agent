@@ -167,6 +167,7 @@ const api: WindowAPI = {
     checkForUpdates: () => ipcRenderer.invoke(IPC.UPDATER_CHECK_FOR_UPDATES),
     downloadUpdate: () => ipcRenderer.invoke(IPC.UPDATER_DOWNLOAD_UPDATE),
     installUpdate: () => ipcRenderer.invoke(IPC.UPDATER_INSTALL_UPDATE),
+    ignoreUpdate: () => ipcRenderer.invoke(IPC.UPDATER_IGNORE_UPDATE),
 
     /**
      * 监听更新状态变化

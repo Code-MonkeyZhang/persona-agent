@@ -152,6 +152,7 @@ export interface WindowAPI {
     checkForUpdates: () => Promise<void>;
     downloadUpdate: () => Promise<void>;
     installUpdate: () => Promise<void>;
+    ignoreUpdate: () => Promise<void>;
     /** 状态变化推送，返回退订函数 */
     onStatusChange: (callback: (status: UpdateStatus) => void) => () => void;
   };
