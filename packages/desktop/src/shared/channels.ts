@@ -30,6 +30,7 @@ export const IPC = {
   UPDATER_CHECK_FOR_UPDATES: 'updater:check-for-updates',
   UPDATER_DOWNLOAD_UPDATE: 'updater:download-update',
   UPDATER_INSTALL_UPDATE: 'updater:install-update',
+  UPDATER_IGNORE_UPDATE: 'updater:ignore-update',
   UPDATER_STATUS_CHANGED: 'updater:status-changed',
   CACHE_CHANGED: 'cache:changed',
   CACHE_GET_SESSIONS: 'cache:get-sessions',

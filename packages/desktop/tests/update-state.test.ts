@@ -64,31 +64,68 @@ describe('reduceUpdateStatus', () => {
   });
 
   describe('available 与 upToDate', () => {
-    it('检查的结果落到发现新版本', () => {
+    it.each([
+      ['checking', checking],
+      ['idle', idle],
+      ['upToDate', upToDate],
+      ['checkFailed', checkFailed],
+    ])('检查的结果从 %s 落到发现新版本', (_, status) => {
       expect(
-        reduceUpdateStatus(checking, { type: 'available', version: '1.21.0' })
+        reduceUpdateStatus(status, { type: 'available', version: '1.21.0' })
       ).toEqual(available);
     });
 
-    it('检查的结果落到已是最新', () => {
-      expect(reduceUpdateStatus(checking, { type: 'upToDate' })).toEqual(
+    it.each([
+      ['checking', checking],
+      ['idle', idle],
+      ['upToDate', upToDate],
+      ['checkFailed', checkFailed],
+    ])('检查的结果从 %s 落到已是最新', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'upToDate' })).toEqual(
         upToDate
       );
     });
 
+    it('已是最新再查到已是最新不算一次变化', () => {
+      expect(reduceUpdateStatus(upToDate, { type: 'upToDate' })).toBe(upToDate);
+    });
+
     it.each([
-      ['idle', idle],
-      ['upToDate', upToDate],
       ['available', available],
       ['downloading', downloading],
       ['downloaded', downloaded],
       ['restarting', restarting],
-      ['checkFailed', checkFailed],
-    ])('不在检查中时从 %s 拦下', (_, status) => {
+      ['downloadFailed', downloadFailed],
+      ['installFailed', installFailed],
+    ])('用户手里没处理完时从 %s 拦下', (_, status) => {
       expect(
         reduceUpdateStatus(status, { type: 'available', version: '1.22.0' })
       ).toBe(status);
       expect(reduceUpdateStatus(status, { type: 'upToDate' })).toBe(status);
+    });
+  });
+
+  describe('ignored', () => {
+    it.each([
+      ['available', available],
+      ['downloading', downloading],
+      ['downloaded', downloaded],
+    ])('从 %s 回到未检查', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'ignored' })).toEqual({
+        state: 'idle',
+      });
+    });
+
+    it.each([
+      ['idle', idle],
+      ['checking', checking],
+      ['upToDate', upToDate],
+      ['restarting', restarting],
+      ['checkFailed', checkFailed],
+      ['downloadFailed', downloadFailed],
+      ['installFailed', installFailed],
+    ])('从 %s 拦下', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'ignored' })).toBe(status);
     });
   });
 

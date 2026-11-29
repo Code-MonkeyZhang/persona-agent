@@ -158,6 +158,7 @@ function bootstrapApp(): void {
     },
     stopLocalServer: () => localProvider.stop(),
     restartLocalServer: () => hostManager.restartLocal(),
+    store: initStore(),
   });
 
   // 再次启动应用时唤回驻留窗口；启动未完成时窗口还没建，忽略即可由首窗接管
