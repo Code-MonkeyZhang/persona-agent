@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Detecting and installing Git Bash and the Python environment
+description: Detecting and installing Git Bash and the tool environment
 ---
 
 ## Environment Issues
@@ -12,9 +12,9 @@ Built-in command tools get their terminal environment from Git Bash on Windows. 
 - Ready means no action is needed.
 - Missing shows a download link, install and return to the app to re-detect.
 
-### The Python Environment
+### The Tool Environment
 
-Community-built MCP tools are mostly written in Python and need the Python environment to launch. It is made of the uv runtime and the Python it manages, and the environment card in general settings shows its state.
+Community-built MCP tools are mostly written in Python and need the Python environment to launch. It is made of the uv runtime and the Python it manages, and the environment card in general settings shows its state as the tool environment row.
 
 - When missing, one-click download installs it with no manual environment setup.
 - The download runs in the background. Switching pages does not interrupt it, progress shows on the environment card, and a toast reports success or failure.
@@ -47,7 +47,7 @@ Confirm the voice service is configured and the voice toggle in the chat header 
 ### A Tool Does Not Work
 
 - Confirm the tool is assigned to the current agent, see [Assign to Agents](/docs/mcp-tools).
-- For community tools confirm the Python environment is ready, and on Windows Git Bash, see [Environment Issues](/docs/troubleshooting).
+- For community tools confirm the tool environment is ready, and on Windows Git Bash, see [Environment Issues](/docs/troubleshooting).
 - OAuth tools expire after long idle periods, run the authorization flow again.
 
 ### Changing the Interface Language
