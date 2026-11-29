@@ -196,6 +196,8 @@
   "config.updateError": "检查失败",
   "config.updateDownloadFailed": "下载失败",
   "config.updateViewDetails": "查看详情",
+  "config.updateTimeout": "等待超时",
+  "config.updateUnsupported": "此版本不支持自动更新",
   "config.retry": "重试",
   "provider.confirmDeleteKey": "确定要删除 {{name}} 的 API Key 吗？",
   "provider.selectProvider": "选择供应商",

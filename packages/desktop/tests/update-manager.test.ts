@@ -1,10 +1,18 @@
 /**
- * @fileoverview UpdateManager 的行为测试，假的更新库用 EventEmitter 充，IPC handler 收进 Map 里直接调。
+ * @fileoverview UpdateManager 的行为测试，假的更新库用 EventEmitter 充，IPC handler 收进 Map 里直接调，等待上限用假定时器推进。
  */
 
-import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type Mock,
+} from 'vitest';
 import { EventEmitter } from 'node:events';
-import type { AppUpdater } from 'electron-updater';
+import { CancellationToken, type AppUpdater } from 'electron-updater';
 import type { UpdateStatus } from '@shared/api';
 
 const handlers = vi.hoisted(
@@ -26,6 +34,7 @@ import { IPC } from '@shared/channels';
 const VERSION = '1.21.0';
 const OFFLINE = new Error('net::ERR_INTERNET_DISCONNECTED');
 const LIBRARY_FAILURE = { kind: 'library', message: OFFLINE.message };
+const TIMEOUT = { kind: 'timeout' };
 
 /** 假的更新库，事件走 EventEmitter，三个动作是探针，两个开关的初值和库的默认值一致 */
 function makeUpdater() {
@@ -33,8 +42,8 @@ function makeUpdater() {
     autoDownload: true,
     autoInstallOnAppQuit: true,
     checkForUpdates: vi.fn(),
-    downloadUpdate: vi.fn(),
-    quitAndInstall: vi.fn(),
+    downloadUpdate: vi.fn<[CancellationToken], Promise<string[]>>(),
+    quitAndInstall: vi.fn<[], void>(),
   });
 }
 
@@ -64,10 +73,12 @@ async function reachDownloaded(): Promise<void> {
   await manager.download();
 }
 
-/** 让下一次下载悬着，返回让它结束的函数 */
-function holdDownload(): () => void {
+/** 让下一次库动作悬着，返回让它结束的函数 */
+function hold(mock: {
+  mockImplementationOnce: (impl: () => Promise<any>) => unknown;
+}): () => void {
   let finish!: () => void;
-  updater.downloadUpdate.mockImplementationOnce(
+  mock.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         finish = () => resolve([]);
@@ -80,6 +91,7 @@ const states = () => statuses.map((s) => s.state);
 const last = () => statuses.at(-1);
 
 beforeEach(() => {
+  vi.useFakeTimers();
   updater = makeUpdater();
   stopLocalServer = vi.fn<[], Promise<void>>().mockResolvedValue(undefined);
   statuses = [];
@@ -89,6 +101,10 @@ beforeEach(() => {
     stopLocalServer,
   });
   manager.start();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('UpdateManager', () => {
@@ -134,6 +150,18 @@ describe('UpdateManager', () => {
       expect(states()).toEqual(['checking', 'upToDate']);
     });
 
+    it('没打包时库直接给 null，落到检查失败 unsupported', async () => {
+      updater.checkForUpdates.mockResolvedValueOnce(null);
+      await manager.check();
+
+      expect(states()).toEqual(['checking', 'error']);
+      expect(last()).toEqual({
+        state: 'error',
+        step: 'check',
+        failure: { kind: 'unsupported' },
+      });
+    });
+
     it('更新库报错落到检查失败并带上原文', async () => {
       updater.checkForUpdates.mockImplementationOnce(async () => {
         updater.emit('error', OFFLINE);
@@ -152,13 +180,7 @@ describe('UpdateManager', () => {
     });
 
     it('检查进行中再点不重复调库', async () => {
-      let finish!: () => void;
-      updater.checkForUpdates.mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            finish = () => resolve({});
-          })
-      );
+      const finish = hold(updater.checkForUpdates);
       const first = manager.check();
       await manager.check();
 
@@ -240,6 +262,109 @@ describe('UpdateManager', () => {
     });
   });
 
+  describe('等待上限', () => {
+    it('检查 60 秒没结果落到检查失败 timeout，之后库的晚到结果不广播', async () => {
+      const finish = hold(updater.checkForUpdates);
+      const pending = manager.check();
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(last()).toEqual({
+        state: 'error',
+        step: 'check',
+        failure: TIMEOUT,
+      });
+
+      updater.emit('update-available', { version: VERSION });
+      finish();
+      await pending;
+
+      expect(states()).toEqual(['checking', 'error']);
+    });
+
+    it('检查超时后重试能重新进入检查中', async () => {
+      const finish = hold(updater.checkForUpdates);
+      const first = manager.check();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      updater.checkForUpdates.mockResolvedValueOnce({});
+      await manager.check();
+
+      expect(updater.checkForUpdates).toHaveBeenCalledTimes(2);
+      expect(states()).toEqual(['checking', 'error', 'checking']);
+
+      finish();
+      await first;
+    });
+
+    it('下载 60 秒没有新进度就取消令牌并落到下载失败 timeout', async () => {
+      await reachAvailable();
+      const finish = hold(updater.downloadUpdate);
+      const pending = manager.download();
+      const token = updater.downloadUpdate.mock.calls[0][0];
+
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(manager.getStatus().state).toBe('downloading');
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(token.cancelled).toBe(true);
+      expect(last()).toEqual({
+        state: 'error',
+        step: 'download',
+        failure: TIMEOUT,
+      });
+
+      // 取消以后库晚到的进度和下载完成都不广播
+      updater.emit('download-progress', { percent: 20 });
+      updater.emit('update-downloaded', {});
+      finish();
+      await pending;
+
+      expect(last()?.state).toBe('error');
+    });
+
+    it('有新进度就把停表重拨', async () => {
+      await reachAvailable();
+      const finish = hold(updater.downloadUpdate);
+      const pending = manager.download();
+
+      for (let round = 1; round <= 3; round++) {
+        await vi.advanceTimersByTimeAsync(30_000);
+        updater.emit('download-progress', { percent: round * 10 });
+      }
+      expect(manager.getStatus()).toEqual({
+        state: 'downloading',
+        version: VERSION,
+        progress: 30,
+      });
+
+      finish();
+      await pending;
+    });
+
+    it('下载停住后重试用的是新的令牌', async () => {
+      await reachAvailable();
+      const finish = hold(updater.downloadUpdate);
+      const pending = manager.download();
+      await vi.advanceTimersByTimeAsync(60_000);
+      finish();
+      await pending;
+
+      updater.downloadUpdate.mockImplementationOnce(async () => {
+        updater.emit('update-downloaded', {});
+        return [];
+      });
+      await manager.download();
+
+      const [first, second] = updater.downloadUpdate.mock.calls.map(
+        ([token]) => token
+      );
+      expect(first.cancelled).toBe(true);
+      expect(second).not.toBe(first);
+      expect(second.cancelled).toBe(false);
+      expect(last()?.state).toBe('downloaded');
+    });
+  });
+
   describe('安装', () => {
     it('先停本机服务再调库退出安装', async () => {
       await reachDownloaded();
@@ -286,7 +411,7 @@ describe('UpdateManager', () => {
 
     it('下载进行中再点检查、下载、安装都不动', async () => {
       await reachAvailable();
-      const finish = holdDownload();
+      const finish = hold(updater.downloadUpdate);
       const pending = manager.download();
       updater.checkForUpdates.mockClear();
 

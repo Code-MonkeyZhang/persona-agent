@@ -196,6 +196,8 @@
   "config.updateError": "Check failed",
   "config.updateDownloadFailed": "Download failed",
   "config.updateViewDetails": "View Details",
+  "config.updateTimeout": "Timed out",
+  "config.updateUnsupported": "Updates are not supported in this build",
   "config.retry": "Retry",
   "provider.confirmDeleteKey": "Are you sure you want to delete {{name}}'s API Key?",
   "provider.selectProvider": "Select Provider",

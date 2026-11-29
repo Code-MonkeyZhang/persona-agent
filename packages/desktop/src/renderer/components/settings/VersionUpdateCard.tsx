@@ -21,6 +21,12 @@ const ERROR_TITLE_KEY: Record<UpdateStep, string> = {
   download: 'config.updateDownloadFailed',
 };
 
+/** 我们自己判定的失败按种类取文案，库给的原文直接显示不翻译 */
+const FAILURE_TEXT_KEY = {
+  timeout: 'config.updateTimeout',
+  unsupported: 'config.updateUnsupported',
+} as const;
+
 /** 「查看详情」，用系统浏览器打开这个版本的 Release 页面，应用里不显示更新说明 */
 function ReleaseLink({ version }: { version: string }) {
   const { t } = useTranslation();
@@ -154,7 +160,11 @@ export const VersionUpdateCard: React.FC = () => {
         {status.state === 'error' && (
           <SettingRow
             label={t(ERROR_TITLE_KEY[status.step])}
-            desc={status.failure.message}
+            desc={
+              status.failure.kind === 'library'
+                ? status.failure.message
+                : t(FAILURE_TEXT_KEY[status.failure.kind])
+            }
             descClassName="break-all"
           >
             <ActionButton variant="outline" onClick={retry}>

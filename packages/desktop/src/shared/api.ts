@@ -36,8 +36,15 @@ interface ProxyFetchResponse {
 /** 更新流程里出错时错在哪一步，重试做的是同一步 */
 export type UpdateStep = 'check' | 'download';
 
-/** 出错原因，更新库和网络层给的原文，界面直接显示不翻译 */
-export type UpdateFailure = { kind: 'library'; message: string };
+/**
+ * 出错原因。
+ * library 是更新库和网络层给的原文，界面直接显示不翻译。
+ * timeout 是等待超过了上限，unsupported 是这份构建没打包所以更新库不工作，这两种由界面按种类取文案。
+ */
+export type UpdateFailure =
+  | { kind: 'library'; message: string }
+  | { kind: 'timeout' }
+  | { kind: 'unsupported' };
 
 /** 更新流程的状态，主进程一个地方记，每次变化整份推给所有窗口，界面只镜像 */
 export type UpdateStatus =
