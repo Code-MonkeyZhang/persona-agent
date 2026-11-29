@@ -2,9 +2,10 @@
  * @file src/renderer/components/settings/EnvironmentCard.tsx
  * @description 环境设置卡片。
  * - Git Bash 行：仅 Windows 渲染，检测 bash.exe 是否可用
- * - 工具运行环境行：全平台渲染，状态来自 runtimeStore，下载在服务端后台进行
+ * - Python 环境行：全平台渲染，状态来自 runtimeStore，下载在服务端后台进行
  * 行右侧只放动作或结果，进度和失败原因收进行名下面，用途说明只写在问号提示里。
  * 下载中右边的按钮留在原位，图标位置换成转圈，按钮点不动。
+ * 失败原因整句红字并带感叹号图标，就绪带对勾图标，图标与颜色按设计规范的状态登记取。
  */
 
 import React, { useEffect, useState } from 'react';
@@ -14,7 +15,7 @@ import {
   ExternalLink,
   Loader2,
   Download,
-  RotateCcw,
+  RotateCw,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RuntimeInstallState } from '@persona/shared';
@@ -32,7 +33,7 @@ import {
 const GIT_BASH_DOWNLOAD_URL = 'https://git-scm.com/download/win';
 
 // ---------------------------------------------------------------------------
-// EnvironmentCard — 容器，组装 Git Bash 行 + 工具运行环境行
+// EnvironmentCard — 容器，组装 Git Bash 行 + Python 环境行
 // ---------------------------------------------------------------------------
 
 export const EnvironmentCard: React.FC = () => {
@@ -92,7 +93,7 @@ const GitBashRow: React.FC = () => {
       descClassName="font-mono truncate"
     >
       {status === 'ready' && (
-        <div className="flex items-center gap-1.5 text-green-600">
+        <div className="flex items-center gap-1.5 text-green-500">
           <CheckCircle className="w-4 h-4" />
           <span className="text-body">{t('config.gitBashReady')}</span>
         </div>
@@ -194,19 +195,27 @@ const UvRow: React.FC = () => {
   const failedKind =
     state === 'missing' && install?.status === 'failed' ? install.error : null;
 
-  /** 行名下面只在失败时留一句类别，没下载过时这里不写字，用途写在问号提示里 */
-  const desc = failedKind ? t(FAILED_KEY[failedKind]) : undefined;
+  /**
+   * 行名下面只在失败时留一句类别，没下载过时这里不写字，用途写在问号提示里。
+   * 整句红字，图标 16 像素加 1 像素上边距正好对齐 12 号字的 17 像素行高，文字折行时图标留在第一行旁边。
+   */
+  const desc = failedKind ? (
+    <span className="flex items-start gap-1.5">
+      <AlertCircle className="w-4 h-4 mt-px flex-none" />
+      {t(FAILED_KEY[failedKind])}
+    </span>
+  ) : undefined;
 
   return (
     <>
       <SettingRow
         label={t('config.uv')}
         desc={desc}
-        descClassName="!text-orange-500"
-        tooltip={t('config.uvTooltip')}
+        descClassName="!text-red-500"
+        tooltip={t('config.uvHint')}
       >
         {state === 'ready' && (
-          <div className="flex items-center gap-1.5 text-green-600">
+          <div className="flex items-center gap-1.5 text-green-500">
             <CheckCircle className="w-4 h-4" />
             <span className="text-body">{t('config.uvReady')}</span>
           </div>
@@ -219,7 +228,7 @@ const UvRow: React.FC = () => {
             className="disabled:opacity-100"
           >
             {state === 'installing' ? (
-              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin text-blue-500" />
+              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin text-primary" />
             ) : (
               <Download className="w-3.5 h-3.5 mr-1.5" />
             )}
@@ -228,7 +237,7 @@ const UvRow: React.FC = () => {
         )}
         {state === 'missing' && failedKind && (
           <ActionButton variant="outline" onClick={() => void start()}>
-            <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+            <RotateCw className="w-3.5 h-3.5 mr-1.5" />
             {t('config.uvRetry')}
           </ActionButton>
         )}
