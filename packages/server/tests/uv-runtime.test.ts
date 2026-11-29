@@ -10,7 +10,11 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { rmTempDir } from './temp-cleanup.js';
 import { buildSyncArgs, canFindPython } from '../src/util/uv-runtime.js';
-import { UV_RELEASES, findUvRelease } from '../src/util/uv-installer.js';
+import {
+  UV_RELEASES,
+  findUvBinary,
+  findUvRelease,
+} from '../src/util/uv-installer.js';
 
 describe('uv release table', () => {
   /** Node 报出的芯片名和系统名，对应到 uv 发布物文件名里的写法 */
@@ -124,6 +128,59 @@ describe('buildSyncArgs', () => {
     const dir = makeTempDir();
     try {
       expect(buildSyncArgs(dir)).toEqual(['sync', '--python', '3.12']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('findUvBinary', () => {
+  /** uv 程序在本机的文件名 */
+  const binName = process.platform === 'win32' ? 'uv.exe' : 'uv';
+  /** 建一个临时目录，测试结束统一清理。 */
+  const makeTempDir = (): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-binary-'));
+    return dir;
+  };
+
+  it('finds uv at the top level, where the Windows zip puts it', () => {
+    const dir = makeTempDir();
+    try {
+      fs.writeFileSync(path.join(dir, binName), '');
+      expect(findUvBinary(dir, 'uv-x86_64-pc-windows-msvc.zip')).toBe(
+        path.join(dir, binName)
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('finds uv inside the folder that a tar.gz extracts into', () => {
+    const dir = makeTempDir();
+    try {
+      const inner = path.join(dir, 'uv-x86_64-unknown-linux-gnu');
+      fs.mkdirSync(inner);
+      fs.writeFileSync(path.join(inner, binName), '');
+      expect(findUvBinary(dir, 'uv-x86_64-unknown-linux-gnu.tar.gz')).toBe(
+        path.join(inner, binName)
+      );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('returns null when the archive was extracted without uv', () => {
+    const dir = makeTempDir();
+    try {
+      // 压缩包里还有 uvx，应用不用它，只认 uv
+      fs.writeFileSync(
+        path.join(dir, process.platform === 'win32' ? 'uvx.exe' : 'uvx'),
+        ''
+      );
+      expect(findUvBinary(dir, 'uv-x86_64-pc-windows-msvc.zip')).toBeNull();
+      expect(
+        findUvBinary(dir, 'uv-x86_64-unknown-linux-gnu.tar.gz')
+      ).toBeNull();
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

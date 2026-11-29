@@ -186,6 +186,20 @@ function mirrorPath(mirrorDir: string, url: string): string {
   return path.join(mirrorDir, dir, file);
 }
 
+/**
+ * 在解压目录里找 uv 程序，找到返回它的路径，找不到返回 null。
+ * tar.gz 解压出来是一个以压缩包文件名命名的文件夹，程序在文件夹里；
+ * Windows 的 zip 没有这层文件夹，程序直接摆在解压目录下。
+ */
+export function findUvBinary(extractDir: string, file: string): string | null {
+  const binName = process.platform === 'win32' ? 'uv.exe' : 'uv';
+  const candidates = [
+    path.join(extractDir, file.replace(/\.(tar\.gz|zip)$/, ''), binName),
+    path.join(extractDir, binName),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? null;
+}
+
 export class UvInstaller {
   /** 暂存文件夹，固定在 runtimes 下面，开始前清空，结束后不论成败都删掉 */
   private readonly stagingDir = path.join(getRuntimesDir(), '.staging');
@@ -254,7 +268,7 @@ export class UvInstaller {
 
   /**
    * 把 uv 的压缩包解压进暂存文件夹，返回解压出来的 uv 程序的路径。
-   * 压缩包里是一个以文件名命名的文件夹，uv 和 uvx 两个程序都在里面，应用只用 uv。
+   * 压缩包里是 uv 和 uvx 两个程序，应用只用 uv，它们摆在哪一层见 findUvBinary。
    */
   private extractUv(archivePath: string, file: string): string {
     const extractDir = path.join(this.stagingDir, 'uv');
@@ -267,13 +281,8 @@ export class UvInstaller {
       });
     }
 
-    const binName = process.platform === 'win32' ? 'uv.exe' : 'uv';
-    const uvPath = path.join(
-      extractDir,
-      file.replace(/\.(tar\.gz|zip)$/, ''),
-      binName
-    );
-    if (!fs.existsSync(uvPath)) {
+    const uvPath = findUvBinary(extractDir, file);
+    if (!uvPath) {
       throw new InstallError(
         `uv binary not found after extraction in ${extractDir}`,
         'local'
