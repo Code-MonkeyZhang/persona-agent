@@ -35,6 +35,7 @@ import {
 } from './components/chat/MessageList';
 import { InputBox } from './components/chat/InputBox';
 import { AgentSidebar } from './components/shell/AgentSidebar';
+import { UpdateNotice } from './components/shell/UpdateNotice';
 import { SessionSidebar } from './components/shell/SessionSidebar';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { AgentEditor } from './components/agent-editor/AgentEditor';
@@ -839,6 +840,7 @@ function AppContent() {
         </div>
       </div>
       <ToastContainer />
+      <UpdateNotice />
       {landing.agentId && (
         <LandingWizard
           agentId={landing.agentId}

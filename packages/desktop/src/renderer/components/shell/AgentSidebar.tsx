@@ -4,6 +4,7 @@
  * 选中态使用 framer-motion 共享布局动画，切换 Agent 时白色卡片和蓝色竖条弹性滑动。
  * 名下有会话运行的头像外挂全圈呼吸运行圈，数据来自运行族广播维护的 runningAgents。
  * 两颗连接入口用图标本身的颜色做指示：设备图标跟当前连接且本机恒灰，路由器图标跟本机隧道的四态。
+ * 底部齿轮在有新版本或下载完成时右上角亮未读点，数据来自 updateStore。
  */
 import React, { useState } from 'react';
 import {
@@ -22,7 +23,9 @@ import { useViewStore } from '../../stores/viewStore';
 import { useTunnelStore } from '../../stores/tunnelStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useCurrentDevice } from '../../stores/connectionStore';
+import { useUpdatePending } from '../../stores/updateStore';
 import { AgentAvatar } from '../common/AgentAvatar';
+import { UnreadDot } from '../ui/StatusDot';
 import { ServerManagerModal } from './ServerManagerModal';
 import { DeviceListPopover } from './DeviceListPopover';
 import { DeviceManageModal } from './DeviceManageModal';
@@ -105,6 +108,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const connectionStatus = useChatStore((s) => s.connectionStatus);
   const runningAgents = useChatStore((s) => s.runningAgents);
   const { remote } = useCurrentDevice();
+  const updatePending = useUpdatePending();
 
   /**
    * 设备图标的取色由本机身份与连接状态合成。
@@ -185,7 +189,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                   )}
                   <AgentAvatar agent={agent} size="md" />
                   {unreadAgentIds.includes(agent.id) && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-success ring-2 ring-background" />
+                    <UnreadDot className="absolute -top-0.5 -right-0.5" />
                   )}
                 </div>
                 {/* 选中态蓝色竖条，跟随卡片一起滑动 */}
@@ -277,7 +281,12 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
               : 'text-muted-foreground hover:bg-muted'
           )}
         >
-          <Settings className="w-5 h-5" />
+          <span className="relative">
+            <Settings className="w-5 h-5" />
+            {updatePending && (
+              <UnreadDot className="absolute -top-0.5 -right-0.5" />
+            )}
+          </span>
         </button>
       </div>
     </aside>
