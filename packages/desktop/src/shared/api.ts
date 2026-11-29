@@ -33,18 +33,21 @@ interface ProxyFetchResponse {
   body: ArrayBuffer;
 }
 
-/** 更新状态推送给渲染层的联合类型 */
-export type UpdateStatus =
-  | { type: 'checking' }
-  | { type: 'update-available'; version: string }
-  | { type: 'update-not-available' }
-  | { type: 'downloaded' }
-  | { type: 'error'; message: string };
+/** 更新流程里出错时错在哪一步，重试做的是同一步 */
+export type UpdateStep = 'check' | 'download';
 
-/** 下载进度推送给渲染层 */
-export interface UpdateProgress {
-  percent: number;
-}
+/** 出错原因，更新库和网络层给的原文，界面直接显示不翻译 */
+export type UpdateFailure = { kind: 'library'; message: string };
+
+/** 更新流程的状态，主进程一个地方记，每次变化整份推给所有窗口，界面只镜像 */
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'checking' }
+  | { state: 'upToDate' }
+  | { state: 'available'; version: string }
+  | { state: 'downloading'; version: string; progress: number }
+  | { state: 'downloaded'; version: string }
+  | { state: 'error'; step: UpdateStep; failure: UpdateFailure };
 
 /** 单条主机连接事实，address 为 null 表示尚未就绪 */
 export interface HostConnection {
@@ -136,13 +139,13 @@ export interface WindowAPI {
   };
   updater: {
     getVersion: () => Promise<string>;
+    /** 查询当前状态，窗口刚挂载时在订阅之后调 */
+    getStatus: () => Promise<UpdateStatus>;
     checkForUpdates: () => Promise<void>;
     downloadUpdate: () => Promise<void>;
     installUpdate: () => Promise<void>;
+    /** 状态变化推送，返回退订函数 */
     onStatusChange: (callback: (status: UpdateStatus) => void) => () => void;
-    onDownloadProgress: (
-      callback: (progress: UpdateProgress) => void
-    ) => () => void;
   };
   /** 本地缓存读写与更新订阅，实现在主进程 cache-ipc */
   cache: {

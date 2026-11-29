@@ -1,0 +1,206 @@
+/**
+ * @fileoverview 更新流程纯状态机的转移测试，每种事件各测接得住与接不住的分支，接不住时原样返回同一个对象。
+ */
+
+import { describe, it, expect } from 'vitest';
+import { reduceUpdateStatus } from '../src/main/update-state';
+import type { UpdateStatus } from '@shared/api';
+
+const OFFLINE = {
+  kind: 'library',
+  message: 'net::ERR_INTERNET_DISCONNECTED',
+} as const;
+
+const idle: UpdateStatus = { state: 'idle' };
+const checking: UpdateStatus = { state: 'checking' };
+const upToDate: UpdateStatus = { state: 'upToDate' };
+const available: UpdateStatus = { state: 'available', version: '1.21.0' };
+const downloading: UpdateStatus = {
+  state: 'downloading',
+  version: '1.21.0',
+  progress: 0,
+};
+const downloaded: UpdateStatus = { state: 'downloaded', version: '1.21.0' };
+const checkFailed: UpdateStatus = {
+  state: 'error',
+  step: 'check',
+  failure: OFFLINE,
+};
+const downloadFailed: UpdateStatus = {
+  state: 'error',
+  step: 'download',
+  failure: OFFLINE,
+};
+
+describe('reduceUpdateStatus', () => {
+  describe('check', () => {
+    it.each([
+      ['idle', idle],
+      ['upToDate', upToDate],
+      ['available', available],
+      ['checkFailed', checkFailed],
+    ])('从 %s 进入检查中', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'check' })).toEqual({
+        state: 'checking',
+      });
+    });
+
+    it.each([
+      ['checking', checking],
+      ['downloading', downloading],
+      ['downloaded', downloaded],
+      ['downloadFailed', downloadFailed],
+    ])('从 %s 拦下', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'check' })).toBe(status);
+    });
+  });
+
+  describe('available 与 upToDate', () => {
+    it('检查的结果落到发现新版本', () => {
+      expect(
+        reduceUpdateStatus(checking, { type: 'available', version: '1.21.0' })
+      ).toEqual(available);
+    });
+
+    it('检查的结果落到已是最新', () => {
+      expect(reduceUpdateStatus(checking, { type: 'upToDate' })).toEqual(
+        upToDate
+      );
+    });
+
+    it.each([
+      ['idle', idle],
+      ['upToDate', upToDate],
+      ['available', available],
+      ['downloading', downloading],
+      ['downloaded', downloaded],
+      ['checkFailed', checkFailed],
+    ])('不在检查中时从 %s 拦下', (_, status) => {
+      expect(
+        reduceUpdateStatus(status, { type: 'available', version: '1.22.0' })
+      ).toBe(status);
+      expect(reduceUpdateStatus(status, { type: 'upToDate' })).toBe(status);
+    });
+  });
+
+  describe('download', () => {
+    it('从发现新版本开始下载，进度从零起', () => {
+      expect(
+        reduceUpdateStatus(available, { type: 'download', version: '1.21.0' })
+      ).toEqual(downloading);
+    });
+
+    it('下载失败后重新下载', () => {
+      expect(
+        reduceUpdateStatus(downloadFailed, {
+          type: 'download',
+          version: '1.21.0',
+        })
+      ).toEqual(downloading);
+    });
+
+    it.each([
+      ['idle', idle],
+      ['checking', checking],
+      ['upToDate', upToDate],
+      ['downloading', downloading],
+      ['downloaded', downloaded],
+      ['checkFailed', checkFailed],
+    ])('从 %s 拦下', (_, status) => {
+      expect(
+        reduceUpdateStatus(status, { type: 'download', version: '1.21.0' })
+      ).toBe(status);
+    });
+  });
+
+  describe('progress', () => {
+    it('取整后推进进度', () => {
+      expect(
+        reduceUpdateStatus(downloading, { type: 'progress', percent: 42.4 })
+      ).toEqual({ state: 'downloading', version: '1.21.0', progress: 42 });
+    });
+
+    it('取整后没变时返回同一个对象', () => {
+      const current: UpdateStatus = { ...downloading, progress: 42 };
+      expect(
+        reduceUpdateStatus(current, { type: 'progress', percent: 42.4 })
+      ).toBe(current);
+    });
+
+    it.each([
+      [-5, 0],
+      [150, 100],
+      [Number.NaN, 0],
+      [Number.POSITIVE_INFINITY, 0],
+    ])('%s 夹成 %s', (percent, expected) => {
+      expect(
+        reduceUpdateStatus(downloading, { type: 'progress', percent })
+      ).toEqual({
+        state: 'downloading',
+        version: '1.21.0',
+        progress: expected,
+      });
+    });
+
+    it('不在下载中时拦下', () => {
+      expect(
+        reduceUpdateStatus(downloaded, { type: 'progress', percent: 50 })
+      ).toBe(downloaded);
+    });
+  });
+
+  describe('downloaded', () => {
+    it('带着版本号落到下载完成', () => {
+      expect(
+        reduceUpdateStatus(
+          { ...downloading, progress: 100 },
+          {
+            type: 'downloaded',
+          }
+        )
+      ).toEqual(downloaded);
+    });
+
+    it.each([
+      ['idle', idle],
+      ['available', available],
+      ['downloaded', downloaded],
+      ['downloadFailed', downloadFailed],
+    ])('不在下载中时从 %s 拦下', (_, status) => {
+      expect(reduceUpdateStatus(status, { type: 'downloaded' })).toBe(status);
+    });
+  });
+
+  describe('failed', () => {
+    it('检查中失败落到检查失败', () => {
+      expect(
+        reduceUpdateStatus(checking, {
+          type: 'failed',
+          step: 'check',
+          failure: OFFLINE,
+        })
+      ).toEqual(checkFailed);
+    });
+
+    it('下载中失败落到下载失败', () => {
+      expect(
+        reduceUpdateStatus(downloading, {
+          type: 'failed',
+          step: 'download',
+          failure: OFFLINE,
+        })
+      ).toEqual(downloadFailed);
+    });
+
+    it.each([
+      ['检查失败落在下载中', downloading, 'check'],
+      ['下载失败落在检查中', checking, 'download'],
+      ['检查失败落在未检查', idle, 'check'],
+      ['下载失败落在发现新版本', available, 'download'],
+    ] as const)('%s 时拦下', (_, status, step) => {
+      expect(
+        reduceUpdateStatus(status, { type: 'failed', step, failure: OFFLINE })
+      ).toBe(status);
+    });
+  });
+});
