@@ -19,6 +19,7 @@ import type { UpdateStep } from '@shared/api';
 const ERROR_TITLE_KEY: Record<UpdateStep, string> = {
   check: 'config.updateError',
   download: 'config.updateDownloadFailed',
+  install: 'config.updateInstallFailed',
 };
 
 /** 我们自己判定的失败按种类取文案，库给的原文直接显示不翻译 */
@@ -68,6 +69,10 @@ export const VersionUpdateCard: React.FC = () => {
   const install = useUpdateStore((s) => s.install);
   const retry = useUpdateStore((s) => s.retry);
   const { state } = status;
+  /** 下载完成与正在重启共用一行，标题和第二行一样，变的只有按钮 */
+  const readyVersion =
+    state === 'downloaded' || state === 'restarting' ? status.version : null;
+  const restarting = state === 'restarting';
 
   return (
     <Card
@@ -141,18 +146,28 @@ export const VersionUpdateCard: React.FC = () => {
           </div>
         )}
 
-        {status.state === 'downloaded' && (
+        {readyVersion !== null && (
           <SettingRow
             label={t('config.downloadComplete')}
             desc={
               <>
-                v{status.version} <ReleaseLink version={status.version} />
+                v{readyVersion} <ReleaseLink version={readyVersion} />
               </>
             }
           >
-            <ActionButton variant="default" onClick={install}>
-              <Download className="w-3.5 h-3.5 mr-1.5" />
-              {t('config.restartAndInstall')}
+            <ActionButton
+              variant="default"
+              disabled={restarting}
+              onClick={install}
+            >
+              {restarting ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5 mr-1.5" />
+              )}
+              {restarting
+                ? t('config.updateRestarting')
+                : t('config.restartAndInstall')}
             </ActionButton>
           </SettingRow>
         )}
