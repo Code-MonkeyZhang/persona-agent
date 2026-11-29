@@ -51,6 +51,7 @@ type FakeUpdater = ReturnType<typeof makeUpdater>;
 
 let updater: FakeUpdater;
 let stopLocalServer: Mock<[], Promise<void>>;
+let restartLocalServer: Mock<[], Promise<void>>;
 let manager: UpdateManager;
 let statuses: UpdateStatus[];
 
@@ -94,11 +95,13 @@ beforeEach(() => {
   vi.useFakeTimers();
   updater = makeUpdater();
   stopLocalServer = vi.fn<[], Promise<void>>().mockResolvedValue(undefined);
+  restartLocalServer = vi.fn<[], Promise<void>>().mockResolvedValue(undefined);
   statuses = [];
   manager = new UpdateManager({
     updater: updater as unknown as AppUpdater,
     broadcast: (status) => statuses.push(status),
     stopLocalServer,
+    restartLocalServer,
   });
   manager.start();
 });
@@ -366,10 +369,16 @@ describe('UpdateManager', () => {
   });
 
   describe('安装', () => {
-    it('先停本机服务再调库退出安装', async () => {
+    /** 把状态推到正在重启，库的退出安装被探针截住，应用不会真的退出 */
+    async function reachRestarting(): Promise<void> {
       await reachDownloaded();
       await manager.install();
+    }
 
+    it('发布正在重启，先停本机服务再调库退出安装', async () => {
+      await reachRestarting();
+
+      expect(last()).toEqual({ state: 'restarting', version: VERSION });
       expect(stopLocalServer).toHaveBeenCalledTimes(1);
       expect(updater.quitAndInstall).toHaveBeenCalledTimes(1);
       expect(stopLocalServer.mock.invocationCallOrder[0]).toBeLessThan(
@@ -377,9 +386,70 @@ describe('UpdateManager', () => {
       );
     });
 
+    it('30 秒应用还没退出落到安装失败 timeout，并把本机服务拉回来', async () => {
+      await reachRestarting();
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(manager.getStatus().state).toBe('restarting');
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(last()).toEqual({
+        state: 'error',
+        step: 'install',
+        failure: TIMEOUT,
+      });
+      expect(restartLocalServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('库报错落到安装失败并带上原文，本机服务同样拉回来', async () => {
+      await reachRestarting();
+
+      updater.emit('error', OFFLINE);
+
+      expect(last()).toEqual({
+        state: 'error',
+        step: 'install',
+        failure: LIBRARY_FAILURE,
+      });
+      expect(restartLocalServer).toHaveBeenCalledTimes(1);
+    });
+
+    it('安装失败后重试再次进入正在重启并再次调库', async () => {
+      await reachRestarting();
+      updater.emit('error', OFFLINE);
+
+      await manager.install();
+
+      expect(updater.quitAndInstall).toHaveBeenCalledTimes(2);
+      expect(last()).toEqual({ state: 'restarting', version: VERSION });
+    });
+
+    it('正在重启时检查、下载、安装都不再调库', async () => {
+      await reachRestarting();
+      updater.checkForUpdates.mockClear();
+      updater.downloadUpdate.mockClear();
+      updater.quitAndInstall.mockClear();
+
+      await manager.check();
+      await manager.download();
+      await manager.install();
+
+      expect(updater.checkForUpdates).not.toHaveBeenCalled();
+      expect(updater.downloadUpdate).not.toHaveBeenCalled();
+      expect(updater.quitAndInstall).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['未检查时', async () => {}],
       ['发现新版本时', reachAvailable],
+      [
+        '下载中',
+        async () => {
+          await reachAvailable();
+          hold(updater.downloadUpdate);
+          void manager.download();
+        },
+      ],
       [
         '下载失败后',
         async () => {
@@ -398,6 +468,7 @@ describe('UpdateManager', () => {
 
       expect(stopLocalServer).not.toHaveBeenCalled();
       expect(updater.quitAndInstall).not.toHaveBeenCalled();
+      expect(statuses.map((s) => s.state)).not.toContain('restarting');
     });
   });
 

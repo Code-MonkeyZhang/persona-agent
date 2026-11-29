@@ -34,7 +34,7 @@ interface ProxyFetchResponse {
 }
 
 /** 更新流程里出错时错在哪一步，重试做的是同一步 */
-export type UpdateStep = 'check' | 'download';
+export type UpdateStep = 'check' | 'download' | 'install';
 
 /**
  * 出错原因。
@@ -54,6 +54,7 @@ export type UpdateStatus =
   | { state: 'available'; version: string }
   | { state: 'downloading'; version: string; progress: number }
   | { state: 'downloaded'; version: string }
+  | { state: 'restarting'; version: string }
   | { state: 'error'; step: UpdateStep; failure: UpdateFailure };
 
 /** 单条主机连接事实，address 为 null 表示尚未就绪 */

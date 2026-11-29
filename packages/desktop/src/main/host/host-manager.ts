@@ -21,7 +21,7 @@ import {
   migrateLegacyPartitions,
   foldPseudoLocalDir,
 } from '../cache/cache-layout';
-import { LocalHostProvider } from './local-host-provider';
+import type { LocalHostProvider } from './local-host-provider';
 import { DeviceRegistry } from './device-registry';
 
 /**
@@ -122,6 +122,25 @@ export class HostManager {
     log.info(
       `[host] Local connection is ${this.localConnection.status}, hostId=${hostId || 'unknown'}`
     );
+    this.emit();
+  }
+
+  /**
+   * 安装更新失败后把本机服务重新拉起来。
+   * 端口由 provider 重新挑选，本机那条连接跟着换地址。
+   * 当前连的就是本机时当前连接一起换，连着远程主机时只更新本机那条，不动当前连接也不动镜像库。
+   */
+  async restartLocal(): Promise<void> {
+    const address = await this.localProvider.start();
+    this.localConnection = {
+      ...this.localConnection,
+      address,
+      status: address ? 'connected' : 'disconnected',
+    };
+    if (this.currentConnection.hostId === this.localConnection.hostId) {
+      this.currentConnection = this.localConnection;
+    }
+    log.info(`[host] Local server restarted at ${address ?? 'unknown'}`);
     this.emit();
   }
 

@@ -3,7 +3,7 @@
  * @description 更新流程的唯一状态源
  * - 持有当前状态，接更新库的事件，经纯状态机推进，每次变化整份广播给所有窗口
  * - 注册 IPC，供渲染层查询状态与发起检查、下载、安装
- * - 更新库自己没有超时，检查与下载各有一个等待上限，超时后库晚到的事件按当前进行中的那一步拦掉
+ * - 更新库自己没有超时，检查、下载与安装交接各有一个等待上限，超时后库晚到的事件按当前进行中的那一步拦掉
  */
 import { app, ipcMain } from 'electron';
 import {
@@ -22,6 +22,8 @@ import { reduceUpdateStatus, type UpdateEvent } from './update-state';
 const CHECK_TIMEOUT_MS = 60_000;
 /** 下载多久没有新进度算停住，到了就取消这一次下载 */
 const DOWNLOAD_STALL_MS = 60_000;
+/** 点了重启并安装以后，应用多久还没退出算交接失败 */
+const INSTALL_HANDOFF_MS = 30_000;
 
 export interface UpdateManagerDeps {
   /** electron-updater 的实例，事件和方法都从这里来 */
@@ -30,6 +32,8 @@ export interface UpdateManagerDeps {
   broadcast: (status: UpdateStatus) => void;
   /** 安装前停掉本机服务 */
   stopLocalServer: () => Promise<void>;
+  /** 安装失败以后把本机服务拉回来 */
+  restartLocalServer: () => Promise<void>;
 }
 
 export class UpdateManager {
@@ -42,7 +46,7 @@ export class UpdateManager {
   private checkPromise: Promise<UpdateCheckResult | null> | null = null;
   /** 这一次下载的取消令牌，停住时取消它下载才真的停下 */
   private downloadToken: CancellationToken | null = null;
-  /** 检查与下载共用一个等待上限，同一时间只有一步在进行 */
+  /** 检查、下载与安装交接共用一个等待上限，同一时间只有一步在进行 */
   private stepTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly deps: UpdateManagerDeps) {}
@@ -112,11 +116,17 @@ export class UpdateManager {
     }
   }
 
-  /** 停掉本机服务后重启并安装，应用正常退出就到此为止 */
+  /**
+   * 停掉本机服务后重启并安装，应用正常退出就到此为止。
+   * 库在 mac 上先让 Squirrel 从本机代理取包再退出，在 Windows 上拉起安装器再退出，两边的失败都经 error 事件回来。
+   */
   async install(): Promise<void> {
-    if (this.status.state !== 'downloaded') return;
+    if (this.activity || this.foundVersion === null) return;
+    if (!this.apply({ type: 'restart', version: this.foundVersion })) return;
+    this.activity = 'install';
     log.info('[updater] installing update, stopping local server first');
     await this.deps.stopLocalServer();
+    this.armStep(INSTALL_HANDOFF_MS);
     this.deps.updater.quitAndInstall();
   }
 
@@ -172,6 +182,8 @@ export class UpdateManager {
     if (step === 'download') this.downloadToken?.cancel();
     if (step === 'check') this.checkPromise = null;
     this.apply({ type: 'failed', step, failure });
+    // 安装前已经停掉本机服务，没装成应用还要继续用
+    if (step === 'install') void this.deps.restartLocalServer();
   }
 
   /** 起这一步的等待上限，到点了按当前进行中的那一步落到对应的失败 */
@@ -220,6 +232,7 @@ function describeStatus(status: UpdateStatus): string {
   switch (status.state) {
     case 'available':
     case 'downloaded':
+    case 'restarting':
       return `${status.state} ${status.version}`;
     case 'downloading':
       return `downloading ${status.version} ${status.progress}%`;

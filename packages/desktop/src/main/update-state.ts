@@ -13,12 +13,14 @@ export type UpdateEvent =
   | { type: 'download'; version: string }
   | { type: 'progress'; percent: number }
   | { type: 'downloaded' }
+  | { type: 'restart'; version: string }
   | { type: 'failed'; step: UpdateStep; failure: UpdateFailure };
 
 /** 每一种出错之前必然处于的状态 */
 const STEP_STATE: Record<UpdateStep, UpdateStatus['state']> = {
   check: 'checking',
   download: 'downloading',
+  install: 'restarting',
 };
 
 /**
@@ -50,6 +52,10 @@ export function reduceUpdateStatus(
     case 'downloaded':
       return current.state === 'downloading'
         ? { state: 'downloaded', version: current.version }
+        : current;
+    case 'restart':
+      return current.state === 'downloaded' || isFailed(current, 'install')
+        ? { state: 'restarting', version: event.version }
         : current;
     case 'failed':
       return current.state === STEP_STATE[event.step]

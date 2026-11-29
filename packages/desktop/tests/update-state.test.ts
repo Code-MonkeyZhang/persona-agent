@@ -21,6 +21,7 @@ const downloading: UpdateStatus = {
   progress: 0,
 };
 const downloaded: UpdateStatus = { state: 'downloaded', version: '1.21.0' };
+const restarting: UpdateStatus = { state: 'restarting', version: '1.21.0' };
 const checkFailed: UpdateStatus = {
   state: 'error',
   step: 'check',
@@ -29,6 +30,11 @@ const checkFailed: UpdateStatus = {
 const downloadFailed: UpdateStatus = {
   state: 'error',
   step: 'download',
+  failure: OFFLINE,
+};
+const installFailed: UpdateStatus = {
+  state: 'error',
+  step: 'install',
   failure: OFFLINE,
 };
 
@@ -49,7 +55,9 @@ describe('reduceUpdateStatus', () => {
       ['checking', checking],
       ['downloading', downloading],
       ['downloaded', downloaded],
+      ['restarting', restarting],
       ['downloadFailed', downloadFailed],
+      ['installFailed', installFailed],
     ])('从 %s 拦下', (_, status) => {
       expect(reduceUpdateStatus(status, { type: 'check' })).toBe(status);
     });
@@ -74,6 +82,7 @@ describe('reduceUpdateStatus', () => {
       ['available', available],
       ['downloading', downloading],
       ['downloaded', downloaded],
+      ['restarting', restarting],
       ['checkFailed', checkFailed],
     ])('不在检查中时从 %s 拦下', (_, status) => {
       expect(
@@ -105,7 +114,9 @@ describe('reduceUpdateStatus', () => {
       ['upToDate', upToDate],
       ['downloading', downloading],
       ['downloaded', downloaded],
+      ['restarting', restarting],
       ['checkFailed', checkFailed],
+      ['installFailed', installFailed],
     ])('从 %s 拦下', (_, status) => {
       expect(
         reduceUpdateStatus(status, { type: 'download', version: '1.21.0' })
@@ -154,9 +165,7 @@ describe('reduceUpdateStatus', () => {
       expect(
         reduceUpdateStatus(
           { ...downloading, progress: 100 },
-          {
-            type: 'downloaded',
-          }
+          { type: 'downloaded' }
         )
       ).toEqual(downloaded);
     });
@@ -165,36 +174,54 @@ describe('reduceUpdateStatus', () => {
       ['idle', idle],
       ['available', available],
       ['downloaded', downloaded],
+      ['restarting', restarting],
       ['downloadFailed', downloadFailed],
     ])('不在下载中时从 %s 拦下', (_, status) => {
       expect(reduceUpdateStatus(status, { type: 'downloaded' })).toBe(status);
     });
   });
 
-  describe('failed', () => {
-    it('检查中失败落到检查失败', () => {
+  describe('restart', () => {
+    it.each([
+      ['downloaded', downloaded],
+      ['installFailed', installFailed],
+    ])('从 %s 进入正在重启', (_, status) => {
       expect(
-        reduceUpdateStatus(checking, {
-          type: 'failed',
-          step: 'check',
-          failure: OFFLINE,
-        })
-      ).toEqual(checkFailed);
+        reduceUpdateStatus(status, { type: 'restart', version: '1.21.0' })
+      ).toEqual(restarting);
     });
 
-    it('下载中失败落到下载失败', () => {
+    it.each([
+      ['idle', idle],
+      ['checking', checking],
+      ['upToDate', upToDate],
+      ['available', available],
+      ['downloading', downloading],
+      ['restarting', restarting],
+      ['checkFailed', checkFailed],
+      ['downloadFailed', downloadFailed],
+    ])('从 %s 拦下', (_, status) => {
       expect(
-        reduceUpdateStatus(downloading, {
-          type: 'failed',
-          step: 'download',
-          failure: OFFLINE,
-        })
-      ).toEqual(downloadFailed);
+        reduceUpdateStatus(status, { type: 'restart', version: '1.21.0' })
+      ).toBe(status);
+    });
+  });
+
+  describe('failed', () => {
+    it.each([
+      ['check', checking, checkFailed],
+      ['download', downloading, downloadFailed],
+      ['install', restarting, installFailed],
+    ] as const)('%s 中失败落到对应步骤的失败', (step, status, expected) => {
+      expect(
+        reduceUpdateStatus(status, { type: 'failed', step, failure: OFFLINE })
+      ).toEqual(expected);
     });
 
     it.each([
       ['检查失败落在下载中', downloading, 'check'],
       ['下载失败落在检查中', checking, 'download'],
+      ['安装失败落在下载完成', downloaded, 'install'],
       ['检查失败落在未检查', idle, 'check'],
       ['下载失败落在发现新版本', available, 'download'],
     ] as const)('%s 时拦下', (_, status, step) => {

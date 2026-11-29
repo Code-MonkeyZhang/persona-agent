@@ -146,7 +146,7 @@ function bootstrapApp(): void {
     createMainWindow: () => createWindow(),
   });
 
-  /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前经 provider 停掉本机服务 */
+  /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前后经 provider 与 HostManager 停起本机服务 */
   const updateManager = new UpdateManager({
     updater: autoUpdater,
     broadcast: (status) => {
@@ -157,6 +157,7 @@ function bootstrapApp(): void {
       }
     },
     stopLocalServer: () => localProvider.stop(),
+    restartLocalServer: () => hostManager.restartLocal(),
   });
 
   // 再次启动应用时唤回驻留窗口；启动未完成时窗口还没建，忽略即可由首窗接管
@@ -449,11 +450,14 @@ function bootstrapApp(): void {
       mainWindow.show();
     });
 
-    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、开关关闭、linux 与 mac 全屏放行原语义
+    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义
     mainWindow.on('close', (event) => {
       const hide = shouldHideOnClose({
         platform: process.platform,
-        quitting: trayController.isQuitting(),
+        // 安装更新时放行，mac 上库先关窗口再发 before-quit，托盘的退出标志这时还没置上
+        quitting:
+          trayController.isQuitting() ||
+          updateManager.getStatus().state === 'restarting',
         closeToTrayEnabled: trayController.getCloseToTray(),
         isFullScreen: mainWindow.isFullScreen(),
       });
