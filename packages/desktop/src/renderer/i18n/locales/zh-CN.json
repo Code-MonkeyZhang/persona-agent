@@ -167,7 +167,7 @@
   "config.gitBashHint": "安装完成后请重启 Persona 生效",
   "config.gitBashChecking": "检测中...",
   "config.uv": "工具环境",
-  "config.uvHint": "下载安装 MCP 和 Agent 所需要的 uv 和 Python 环境",
+  "config.uvHint": "下载安装 MCP 和 AgentApp 所需要的 uv 和 Python 环境",
   "config.uvReady": "已就绪",
   "config.uvDownload": "一键下载",
   "config.uvRetry": "重试",
