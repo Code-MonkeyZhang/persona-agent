@@ -15,6 +15,7 @@ const updater = vi.hoisted(() => {
     checkForUpdates: vi.fn().mockResolvedValue(undefined),
     downloadUpdate: vi.fn().mockResolvedValue(undefined),
     installUpdate: vi.fn().mockResolvedValue(undefined),
+    ignoreUpdate: vi.fn().mockResolvedValue(undefined),
     onStatusChange: vi.fn((callback: (status: UpdateStatus) => void) => {
       push = callback;
       return () => {};
@@ -24,17 +25,28 @@ const updater = vi.hoisted(() => {
   };
 });
 
-import { useUpdateStore, releasePageUrl } from '@/stores/updateStore';
+import {
+  useUpdateStore,
+  releasePageUrl,
+  updatePending,
+} from '@/stores/updateStore';
 
 const AVAILABLE: UpdateStatus = { state: 'available', version: '1.21.0' };
-const DOWNLOAD_FAILED: UpdateStatus = {
-  state: 'error',
-  step: 'download',
-  failure: { kind: 'library', message: 'offline' },
+const NEWER: UpdateStatus = { state: 'available', version: '1.22.0' };
+const DOWNLOADING: UpdateStatus = {
+  state: 'downloading',
+  version: '1.21.0',
+  progress: 10,
 };
+const DOWNLOADED: UpdateStatus = { state: 'downloaded', version: '1.21.0' };
 const CHECK_FAILED: UpdateStatus = {
   state: 'error',
   step: 'check',
+  failure: { kind: 'library', message: 'offline' },
+};
+const DOWNLOAD_FAILED: UpdateStatus = {
+  state: 'error',
+  step: 'download',
   failure: { kind: 'library', message: 'offline' },
 };
 
@@ -47,11 +59,12 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  // 只清三个命令的记录，init 那一次订阅与查询的记录要留着给用例断言
+  // 只清命令的记录，init 那一次订阅与查询的记录要留着给用例断言
   updater.checkForUpdates.mockClear();
   updater.downloadUpdate.mockClear();
   updater.installUpdate.mockClear();
-  useUpdateStore.setState({ status: { state: 'idle' } });
+  updater.ignoreUpdate.mockClear();
+  useUpdateStore.setState({ status: { state: 'idle' }, dismissed: false });
 });
 
 describe('updateStore', () => {
@@ -75,16 +88,18 @@ describe('updateStore', () => {
     expect(useUpdateStore.getState().status).toEqual(AVAILABLE);
   });
 
-  it('三个命令各自转发到 IPC', async () => {
+  it('四个命令各自转发到 IPC', async () => {
     const store = useUpdateStore.getState();
 
     await store.check();
     await store.download();
     await store.install();
+    await store.ignore();
 
     expect(updater.checkForUpdates).toHaveBeenCalledTimes(1);
     expect(updater.downloadUpdate).toHaveBeenCalledTimes(1);
     expect(updater.installUpdate).toHaveBeenCalledTimes(1);
+    expect(updater.ignoreUpdate).toHaveBeenCalledTimes(1);
   });
 
   it('重试调的是出错的那一步', async () => {
@@ -105,6 +120,68 @@ describe('updateStore', () => {
     expect(updater.checkForUpdates).not.toHaveBeenCalled();
     expect(updater.downloadUpdate).not.toHaveBeenCalled();
     expect(updater.installUpdate).not.toHaveBeenCalled();
+  });
+
+  describe('按 Esc 收起', () => {
+    it('同一个版本的状态再变也不出来', () => {
+      updater.emit(DOWNLOADING);
+      useUpdateStore.getState().dismiss();
+
+      updater.emit(DOWNLOADED);
+
+      expect(useUpdateStore.getState().status).toEqual(DOWNLOADED);
+      expect(useUpdateStore.getState().dismissed).toBe(true);
+    });
+
+    it('换了一个版本时重新出现', () => {
+      updater.emit(AVAILABLE);
+      useUpdateStore.getState().dismiss();
+
+      updater.emit(NEWER);
+
+      expect(useUpdateStore.getState().dismissed).toBe(false);
+    });
+
+    it('正在进行的下载出了错时重新出现', () => {
+      updater.emit(DOWNLOADING);
+      useUpdateStore.getState().dismiss();
+
+      updater.emit(DOWNLOAD_FAILED);
+
+      expect(useUpdateStore.getState().dismissed).toBe(false);
+    });
+
+    it('用户手动检查时重新出现', async () => {
+      useUpdateStore.setState({ dismissed: true });
+
+      await useUpdateStore.getState().check();
+
+      expect(useUpdateStore.getState().dismissed).toBe(false);
+    });
+  });
+
+  describe('绿点', () => {
+    it.each([
+      ['idle', { state: 'idle' } satisfies UpdateStatus],
+      ['checking', { state: 'checking' } satisfies UpdateStatus],
+      ['upToDate', { state: 'upToDate' } satisfies UpdateStatus],
+      ['downloading', DOWNLOADING],
+      [
+        'restarting',
+        { state: 'restarting', version: '1.21.0' } satisfies UpdateStatus,
+      ],
+      ['checkFailed', CHECK_FAILED],
+      ['downloadFailed', DOWNLOAD_FAILED],
+    ])('%s 时不亮', (_, status) => {
+      expect(updatePending(status)).toBe(false);
+    });
+
+    it.each([
+      ['available', AVAILABLE],
+      ['downloaded', DOWNLOADED],
+    ])('%s 时亮', (_, status) => {
+      expect(updatePending(status)).toBe(true);
+    });
   });
 
   it('Release 页面地址是 v 加版本号', () => {

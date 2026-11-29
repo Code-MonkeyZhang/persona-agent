@@ -196,6 +196,8 @@
   "config.updateError": "Check failed",
   "config.updateDownloadFailed": "Download failed",
   "config.updateInstallFailed": "Install failed",
+  "config.updateFailed": "Update Failed",
+  "config.updateIgnore": "Ignore",
   "config.updateViewDetails": "View Details",
   "config.updateRestarting": "Restarting...",
   "config.updateTimeout": "Timed out",

@@ -24,8 +24,10 @@ import { VoiceConfigPanel } from './VoiceConfigPanel';
 import { useConfigStore } from '../../stores/configStore';
 import { useProviderStore } from '../../stores/providerStore';
 import { useViewStore, type SettingsTab } from '../../stores/viewStore';
+import { useUpdatePending } from '../../stores/updateStore';
 import { cn } from '../../lib/utils';
 import { BackButton } from '../ui/BackButton';
+import { UnreadDot } from '../ui/StatusDot';
 
 const tabs: {
   key: SettingsTab;
@@ -82,6 +84,8 @@ export const SettingsPage: React.FC = () => {
   const setView = useViewStore((s) => s.setView);
   const activeTab = useViewStore((s) => s.settingsTab);
   const setActiveTab = useViewStore((s) => s.setSettingsTab);
+  /** 通用设置那一行在有新版本或下载完成时行尾亮未读点 */
+  const updatePending = useUpdatePending();
 
   useEffect(() => {
     loadConfig();
@@ -167,6 +171,9 @@ export const SettingsPage: React.FC = () => {
                     {t(tab.description)}
                   </span>
                 </span>
+                {tab.key === 'general' && updatePending && (
+                  <UnreadDot className="mt-1.5" />
+                )}
               </button>
             </div>
           ))}
