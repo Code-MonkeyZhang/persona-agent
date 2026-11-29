@@ -83,13 +83,21 @@ async function detect(): Promise<UvStatus> {
   return { ok: false, source: null, path: null };
 }
 
+/** 启动一个进程并收集输出的函数，和 spawnAndCollect 同一个签名，测试可以换成假的 */
+export type SpawnFn = typeof spawnAndCollect;
+
 /**
  * 让指定的 uv 在不联网的情况下找一下 Python，找得到返回 true。
  * 就绪判定和安装器最后的验证都用它，两处对环境是否可用的判断才是同一把尺子。
+ * @param bin uv 程序的路径
+ * @param spawnFn 启动进程的函数，默认是真的 spawnAndCollect，测试传假的，不用真的启动程序
  */
-export async function canFindPython(bin: string): Promise<boolean> {
+export async function canFindPython(
+  bin: string,
+  spawnFn: SpawnFn = spawnAndCollect
+): Promise<boolean> {
   try {
-    const result = await spawnAndCollect(
+    const result = await spawnFn(
       bin,
       [
         '--no-python-downloads',

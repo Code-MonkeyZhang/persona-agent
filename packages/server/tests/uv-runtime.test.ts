@@ -2,14 +2,18 @@
  * @fileoverview uv-runtime 单元测试。
  * 覆盖 uv 的版本表、就绪判定和不依赖网络的纯函数。
  * 整条安装链路依赖网络和真实二进制，留真机验收。
+ * 就绪判定用假的进程启动函数来测，不真的启动程序，每个平台的 CI 跑的都是同一条路。
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
+import { describe, it, expect } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { rmTempDir } from './temp-cleanup.js';
-import { buildSyncArgs, canFindPython } from '../src/util/uv-runtime.js';
+import {
+  buildSyncArgs,
+  canFindPython,
+  type SpawnFn,
+} from '../src/util/uv-runtime.js';
 import {
   UV_RELEASES,
   findUvBinary,
@@ -61,49 +65,60 @@ describe('uv release table', () => {
   });
 });
 
+/**
+ * 就绪判定把启动进程的函数当参数接收，这里传假的，只记下调用并按给定的退出码结束。
+ * 不靠真的启动一个脚本冒充 uv，Windows 上没有 shell 也能跑同样的断言。
+ */
 describe('canFindPython', () => {
-  let dir: string;
-  /** 假的 uv，只认就绪判定那一条命令，认出来按环境变量给的退出码退出 */
-  const FAKE_UV = `#!/bin/sh
-case "$*" in
-  "--no-python-downloads python find 3.12 --no-project") exit "\${FAKE_UV_EXIT:-0}" ;;
-  *) echo "unknown command: $*" >&2; exit 2 ;;
-esac
-`;
-  const fakeUv = (): string => path.join(dir, 'uv');
+  /** 就绪判定发给 uv 的命令行，不让 uv 联网，也不让它认项目目录 */
+  const PROBE_ARGS = [
+    '--no-python-downloads',
+    'python',
+    'find',
+    '3.12',
+    '--no-project',
+  ];
+  /** 一个不存在的路径，假的启动函数不会真的用它启动程序 */
+  const BIN = path.join(os.tmpdir(), 'fake-uv');
 
-  beforeAll(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uv-runtime-'));
-    fs.writeFileSync(fakeUv(), FAKE_UV, { mode: 0o755 });
-  });
-
-  afterAll(() => {
-    delete process.env.FAKE_UV_EXIT;
-    rmTempDir(dir);
-  });
+  /** 假的启动函数，记下每一次调用，并按给定的退出码和错误输出结束 */
+  function fakeSpawn(code: number | null, stderr = '') {
+    const calls: Array<{ bin: string; args: string[] }> = [];
+    const fn: SpawnFn = async (bin, args) => {
+      calls.push({ bin, args });
+      return { code, stdout: '', stderr };
+    };
+    return { fn, calls };
+  }
 
   it('is true when uv finds Python and exits with code 0', async () => {
-    delete process.env.FAKE_UV_EXIT;
-    expect(await canFindPython(fakeUv())).toBe(true);
+    const spawn = fakeSpawn(0);
+    expect(await canFindPython(BIN, spawn.fn)).toBe(true);
+    expect(spawn.calls).toEqual([{ bin: BIN, args: PROBE_ARGS }]);
   });
 
   it('is false when uv cannot find Python and exits with a non-zero code', async () => {
-    process.env.FAKE_UV_EXIT = '2';
-    expect(await canFindPython(fakeUv())).toBe(false);
+    const spawn = fakeSpawn(2, 'No interpreter found for Python 3.12');
+    expect(await canFindPython(BIN, spawn.fn)).toBe(false);
   });
 
   it('is false when uv is too old to know the command', async () => {
-    // 假 uv 对别的命令行一律报不认识并退出 2，顺带守住就绪判定发出的命令行
-    fs.writeFileSync(
-      fakeUv(),
-      '#!/bin/sh\necho "error: unexpected argument" >&2\nexit 2\n',
-      { mode: 0o755 }
-    );
-    expect(await canFindPython(fakeUv())).toBe(false);
+    // 老版本的 uv 不认识这条命令，报参数错误并以 2 退出
+    const spawn = fakeSpawn(2, 'error: unexpected argument');
+    expect(await canFindPython(BIN, spawn.fn)).toBe(false);
+  });
+
+  it('is false when the process cannot be started', async () => {
+    const fn: SpawnFn = async () => {
+      throw new Error('spawn uv ENOENT');
+    };
+    expect(await canFindPython(BIN, fn)).toBe(false);
   });
 
   it('is false when there is no uv at the given path', async () => {
-    expect(await canFindPython(path.join(dir, 'no-such-uv'))).toBe(false);
+    expect(
+      await canFindPython(path.join(os.tmpdir(), 'no-such-uv'))
+    ).toBe(false);
   });
 });
 
