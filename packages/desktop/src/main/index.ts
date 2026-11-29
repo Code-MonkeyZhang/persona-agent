@@ -24,7 +24,8 @@ import { HostManager } from './host/host-manager';
 import { LocalHostProvider } from './host/local-host-provider';
 import { IPC } from '@shared/channels';
 import type { ProxyFetchOptions, SelectFolderOptions } from '@shared/api';
-import { setupUpdater } from './updater';
+import { autoUpdater } from 'electron-updater';
+import { UpdateManager } from './updater';
 
 const isMac = process.platform === 'darwin';
 
@@ -143,6 +144,19 @@ function bootstrapApp(): void {
     store: initStore(),
     getMainWindow: () => BrowserWindow.getAllWindows()[0] ?? null,
     createMainWindow: () => createWindow(),
+  });
+
+  /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前经 provider 停掉本机服务 */
+  const updateManager = new UpdateManager({
+    updater: autoUpdater,
+    broadcast: (status) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC.UPDATER_STATUS_CHANGED, status);
+        }
+      }
+    },
+    stopLocalServer: () => localProvider.stop(),
   });
 
   // 再次启动应用时唤回驻留窗口；启动未完成时窗口还没建，忽略即可由首窗接管
@@ -370,10 +384,9 @@ function bootstrapApp(): void {
     // 缓存 IPC 注册一次不随切换重建，handler 经 getter 取当前库
     registerCacheIpc(() => hostManager.getCacheDb());
 
-    const mainWindow = createWindow();
-
-    // 安装更新前经 provider 优雅停止本机服务端进程
-    setupUpdater(mainWindow, () => localProvider.stop());
+    // 更新模块先于窗口就位，渲染层一挂载就要查询状态
+    updateManager.start();
+    createWindow();
 
     trayController.setupTray();
 
