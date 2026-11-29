@@ -167,7 +167,7 @@
   "config.gitBashHint": "Please restart Persona after installation",
   "config.gitBashChecking": "Checking...",
   "config.uv": "Tool Environment",
-  "config.uvHint": "Downloads and installs the uv and Python environment that MCP tools and Agents need",
+  "config.uvHint": "Downloads and installs the uv and Python environment that MCP tools and Agent Apps need",
   "config.uvReady": "Ready",
   "config.uvDownload": "Download",
   "config.uvRetry": "Retry",
