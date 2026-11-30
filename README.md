@@ -6,16 +6,22 @@
 
 <img src="assets/logo-rounded.png" width="150" height="150" alt="Persona Agent" />
 
+# Persona Agent
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-informational)
 [![Release](https://img.shields.io/github/v/release/Code-MonkeyZhang/persona-agent?include_prereleases)](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
----
+**一个完全可自定义的开源个人 AI 陪伴助手**
 
-**Persona Agent** 是一款结合AI角色扮演和Personal Agent的 AI聊天软件，提供 macOS、Windows、iOS 和 Android 全平台原生客户端。
+[🌐 官网](https://code-monkeyzhang.github.io/persona-agent/) · [📥 桌面端下载](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 手机端下载](#-移动端) · [🛒 Agent 商城](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 报告 Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
 </div>
+
+---
+
+Persona Agent 是一款结合AI角色扮演和Personal Agent的 AI聊天软件，支持 macOS、Windows、iOS 和 Android 全平台原生客户端。
 
 ## 📷 实机画面展示
 
