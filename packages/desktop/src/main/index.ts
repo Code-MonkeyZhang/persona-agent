@@ -24,8 +24,15 @@ import { HostManager } from './host/host-manager';
 import { LocalHostProvider } from './host/local-host-provider';
 import { IPC } from '@shared/channels';
 import type { ProxyFetchOptions, SelectFolderOptions } from '@shared/api';
-import { autoUpdater } from 'electron-updater';
+import pkg from 'electron-updater';
 import { UpdateManager } from './updater';
+
+/**
+ * electron-updater 是 CommonJS 包，autoUpdater 挂在 exports 的 getter 上。
+ * 主进程是 ESM，具名导入要靠 Node 静态分析认出这个名字，认不出时应用在加载阶段就抛错，
+ * 所以从默认导出上解构。
+ */
+const { autoUpdater } = pkg;
 
 const isMac = process.platform === 'darwin';
 
