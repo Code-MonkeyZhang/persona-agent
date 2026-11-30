@@ -50,20 +50,6 @@
 - **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
 - **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
 
-## 🧭 Architecture & Technical Capabilities
-
-| Module | Technology and capabilities |
-| --- | --- |
-| **Cross-platform architecture** | **Desktop**: built on **Electron + React + TypeScript**.<br>**Mobile**: built on **React Native + TypeScript**. |
-| **Remote communication** | Built-in **Cloudflare Tunnel** for QR-code pairing and cross-network traversal, with multi-device management, live device online-status probing, and runtime-state broadcast across devices; sessions and assets sync incrementally once back online. |
-| **Multi-agent and session isolation** | Every Agent independently holds its own persona, portraits and voice, long-term memory, and per-role assignment of MCP / Skill / App; a single Agent supports multiple parallel sessions. |
-| **Memory management** | Isolated persona context plus a dual-track **persistent / triggered memory** architecture; conversations are summarized and consolidated into long-term memory automatically, with a visual memory management page for reviewing and editing anytime. |
-| **Context management** | Built-in **automatic context compression** with live token-usage monitoring; as the window limit approaches, redundant history is tidied automatically, keeping long conversations coherent without overwriting core personas or key memories. |
-| **Extension protocols and plugin ecosystem** | One-click pulls and per-Agent assignment driven by the open-source `persona-agent-marketplace` catalog. Native **MCP** and **OAuth** authorization flows; **Agent Skills**, plus **Agent Apps** with dedicated interaction panels and event notifications. |
-| **LLM scheduling and multimodal runtime** | Built on the **pi-ai** unified multi-provider LLM interface, with images and files sent directly in chat. |
-| **Dual interface and companion performance engine** | Dynamic switching between the classic chat view and the companion view, with `lobe-icons` brand icons and a unified design system. The built-in companion performance engine manages multi-emotion portraits and background assets. |
-| **Voice synthesis pipeline** | Powered by **MiniMax TTS**, supporting preset voices, custom voice cloning from uploaded or recorded audio, cloned-voice management, bilingual audition, and multi-language TTS translation. |
-
 ## 🚀 Quick Start
 
 ### 1. Download and install the desktop app
