@@ -24,7 +24,15 @@ import { HostManager } from './host/host-manager';
 import { LocalHostProvider } from './host/local-host-provider';
 import { IPC } from '@shared/channels';
 import type { ProxyFetchOptions, SelectFolderOptions } from '@shared/api';
-import { setupUpdater } from './updater';
+import pkg from 'electron-updater';
+import { UpdateManager } from './updater';
+
+/**
+ * electron-updater 是 CommonJS 包，autoUpdater 挂在 exports 的 getter 上。
+ * 主进程是 ESM，具名导入要靠 Node 静态分析认出这个名字，认不出时应用在加载阶段就抛错，
+ * 所以从默认导出上解构。
+ */
+const { autoUpdater } = pkg;
 
 const isMac = process.platform === 'darwin';
 
@@ -42,13 +50,15 @@ if (!app.requestSingleInstanceLock()) {
  */
 function bootstrapApp(): void {
   // 日志配置。dev 与正式版统一写入用户数据目录 logs/desktop.log，与 server
-  // 的 agent-server.log 同目录，每次启动清空，路径规则与 server 侧 util/paths.ts 一致
+  // 的 agent-server.log 同目录，写到体积上限由 electron-log 自动滚动，路径规则与 server 侧 util/paths.ts 一致
   if (!xdgData) {
     throw new Error('Unable to determine XDG data directory');
   }
   const DATA_DIR = join(xdgData, 'persona-agent');
   const LOGS_DIR = join(DATA_DIR, 'logs');
   const LOG_FILE = join(LOGS_DIR, 'desktop.log');
+  /** 单个日志文件的体积上限，与服务端的 agent-server.log 一致 */
+  const LOG_MAX_BYTES = 5 * 1024 * 1024;
 
   /** 本机服务端的提供方式，HostManager 通过它拿到本机那条连接 */
   const localProvider = new LocalHostProvider();
@@ -77,6 +87,7 @@ function bootstrapApp(): void {
   /**
    * 从 server 的 config.yaml 读取日志开关
    * 文件由 server 侧 yaml.stringify 写出，行格式固定，按行匹配即可
+   * 读不到开关时按开处理，与服务端 config.ts 的默认值一致
    */
   function readEnableLogging(): boolean {
     try {
@@ -84,10 +95,9 @@ function bootstrapApp(): void {
         join(DATA_DIR, 'config', 'config.yaml'),
         'utf-8'
       );
-      const match = content.match(/^enableLogging:\s*(true|false)\s*$/m);
-      return match?.[1] === 'true';
+      return !/^enableLogging:\s*false\s*$/m.test(content);
     } catch {
-      return false;
+      return true;
     }
   }
 
@@ -102,10 +112,8 @@ function bootstrapApp(): void {
     log.transports.file.level = enabled ? 'info' : false;
   }
 
-  if (fs.existsSync(LOG_FILE)) {
-    fs.unlinkSync(LOG_FILE);
-  }
   log.transports.file.resolvePath = () => LOG_FILE;
+  log.transports.file.maxSize = LOG_MAX_BYTES;
   setFileLogging(readEnableLogging());
   if (is.dev) {
     log.transports.console.level = false;
@@ -143,6 +151,21 @@ function bootstrapApp(): void {
     store: initStore(),
     getMainWindow: () => BrowserWindow.getAllWindows()[0] ?? null,
     createMainWindow: () => createWindow(),
+  });
+
+  /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前后经 provider 与 HostManager 停起本机服务 */
+  const updateManager = new UpdateManager({
+    updater: autoUpdater,
+    broadcast: (status) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) {
+          win.webContents.send(IPC.UPDATER_STATUS_CHANGED, status);
+        }
+      }
+    },
+    stopLocalServer: () => localProvider.stop(),
+    restartLocalServer: () => hostManager.restartLocal(),
+    store: initStore(),
   });
 
   // 再次启动应用时唤回驻留窗口；启动未完成时窗口还没建，忽略即可由首窗接管
@@ -370,10 +393,9 @@ function bootstrapApp(): void {
     // 缓存 IPC 注册一次不随切换重建，handler 经 getter 取当前库
     registerCacheIpc(() => hostManager.getCacheDb());
 
-    const mainWindow = createWindow();
-
-    // 安装更新前经 provider 优雅停止本机服务端进程
-    setupUpdater(mainWindow, () => localProvider.stop());
+    // 更新模块先于窗口就位，渲染层一挂载就要查询状态
+    updateManager.start();
+    createWindow();
 
     trayController.setupTray();
 
@@ -436,11 +458,14 @@ function bootstrapApp(): void {
       mainWindow.show();
     });
 
-    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、开关关闭、linux 与 mac 全屏放行原语义
+    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义
     mainWindow.on('close', (event) => {
       const hide = shouldHideOnClose({
         platform: process.platform,
-        quitting: trayController.isQuitting(),
+        // 安装更新时放行，mac 上库先关窗口再发 before-quit，托盘的退出标志这时还没置上
+        quitting:
+          trayController.isQuitting() ||
+          updateManager.getStatus().state === 'restarting',
         closeToTrayEnabled: trayController.getCloseToTray(),
         isFullScreen: mainWindow.isFullScreen(),
       });

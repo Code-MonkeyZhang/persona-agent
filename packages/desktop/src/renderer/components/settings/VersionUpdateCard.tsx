@@ -1,88 +1,50 @@
 /**
  * @file src/renderer/components/settings/VersionUpdateCard.tsx
  * @description 版本与更新卡片
- * - 显示当前版本号
- * - 手动检查更新：检查 → 下载 → 重启安装
- * - 通过 IPC 与主进程的 electron-updater 交互
+ * - 卡片自己不记任何状态，全部读 updateStore，和右下角的更新卡片画的是同一份
+ * - 发现新版本和下载完成两行的版本号后面带「查看详情」，打开这个版本的 Release 页面
+ * - 出错的标题按检查、下载、安装分开写，下面是真正的原因，重试做的是出错的那一步
+ * - 「忽略」只在右下角的卡片上，这张卡片不加
  */
 
-import React, { useEffect, useState } from 'react';
-import { RefreshCw, Download, RotateCcw } from 'lucide-react';
+import { RefreshCw, Download, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SettingRow, HostChip } from '../common/SettingRow';
 import { ActionButton } from '../ui/ActionButton';
 import { Card } from '../ui/Card';
-import { logger } from '../../lib/logger';
+import {
+  ReleaseLink,
+  UpdateProgress,
+  failureText,
+} from '../shell/UpdateNotice';
 import { useCurrentDevice } from '../../stores/connectionStore';
-import type { UpdateStatus } from '@shared/api';
+import { useUpdateStore } from '../../stores/updateStore';
+import type { UpdateStep } from '@shared/api';
 
-/** 卡片内部状态，由主进程推送的 UpdateStatus 映射而来 */
-type CardState =
-  | { type: 'idle' }
-  | { type: 'checking' }
-  | { type: 'available'; version: string }
-  | { type: 'upToDate' }
-  | { type: 'downloading'; percent: number }
-  | { type: 'downloaded' }
-  | { type: 'error' };
+/** 出错标题按错在哪一步分开写 */
+const ERROR_TITLE_KEY: Record<UpdateStep, string> = {
+  check: 'config.updateError',
+  download: 'config.updateDownloadFailed',
+  install: 'config.updateInstallFailed',
+};
 
+/**
+ * 版本与更新卡片，按主进程给的八种状态渲染
+ */
 export const VersionUpdateCard: React.FC = () => {
   const { t } = useTranslation();
   const { remote } = useCurrentDevice();
-  const [version, setVersion] = useState('');
-  const [state, setState] = useState<CardState>({ type: 'idle' });
-
-  useEffect(() => {
-    window.api?.updater.getVersion().then(setVersion);
-
-    const unsubStatus = window.api?.updater.onStatusChange(
-      (status: UpdateStatus) => {
-        switch (status.type) {
-          case 'checking':
-            setState({ type: 'checking' });
-            break;
-          case 'update-available':
-            setState({ type: 'available', version: status.version });
-            break;
-          case 'update-not-available':
-            setState({ type: 'upToDate' });
-            break;
-          case 'downloaded':
-            setState({ type: 'downloaded' });
-            break;
-          case 'error':
-            setState({ type: 'error' });
-            break;
-        }
-      }
-    );
-
-    const unsubProgress = window.api?.updater.onDownloadProgress((progress) => {
-      setState({ type: 'downloading', percent: progress.percent });
-    });
-
-    return () => {
-      unsubStatus?.();
-      unsubProgress?.();
-    };
-  }, []);
-
-  const handleCheck = () => {
-    logger.info('updater', 'user triggered update check');
-    setState({ type: 'checking' });
-    window.api?.updater.checkForUpdates();
-  };
-
-  const handleDownload = () => {
-    logger.info('updater', 'user started update download');
-    setState({ type: 'downloading', percent: 0 });
-    window.api?.updater.downloadUpdate();
-  };
-
-  const handleInstall = () => {
-    logger.info('updater', 'user requested install and restart');
-    window.api?.updater.installUpdate();
-  };
+  const status = useUpdateStore((s) => s.status);
+  const currentVersion = useUpdateStore((s) => s.currentVersion);
+  const check = useUpdateStore((s) => s.check);
+  const download = useUpdateStore((s) => s.download);
+  const install = useUpdateStore((s) => s.install);
+  const retry = useUpdateStore((s) => s.retry);
+  const { state } = status;
+  /** 下载完成与正在重启共用一行，标题和第二行一样，变的只有按钮 */
+  const readyVersion =
+    state === 'downloaded' || state === 'restarting' ? status.version : null;
+  const restarting = state === 'restarting';
 
   return (
     <Card
@@ -96,95 +58,102 @@ export const VersionUpdateCard: React.FC = () => {
     >
       <div className="flex flex-col gap-4">
         <SettingRow label={t('config.currentVersion')} desc="Persona Desktop">
-          <span className="font-mono text-body text-muted-foreground">
-            v{version}
+          <span className="text-body text-muted-foreground">
+            v{currentVersion}
           </span>
         </SettingRow>
 
-        {state.type === 'idle' && (
-          <SettingRow label={t('config.checkUpdate')}>
-            <ActionButton
-              icon={<RefreshCw className="w-3 h-3" />}
-              label={t('config.checkUpdate')}
-              onClick={handleCheck}
-            />
+        {(state === 'idle' || state === 'upToDate') && (
+          <SettingRow
+            label={
+              state === 'upToDate'
+                ? t('config.upToDate')
+                : t('config.checkUpdate')
+            }
+          >
+            <ActionButton variant="outline" onClick={check}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              {t('config.checkUpdate')}
+            </ActionButton>
           </SettingRow>
         )}
 
-        {state.type === 'checking' && (
+        {state === 'checking' && (
           <SettingRow
             label={t('config.checkingUpdate')}
             desc={t('config.checkingDesc')}
           >
-            <div className="flex items-center gap-1.5 text-blue-500">
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              <span className="text-body">{t('config.checkingUpdate')}</span>
-            </div>
+            <span className="flex items-center gap-1.5 text-content text-primary">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {t('config.checkingUpdate')}
+            </span>
           </SettingRow>
         )}
 
-        {state.type === 'upToDate' && (
-          <SettingRow label={t('config.upToDate')}>
-            <ActionButton
-              icon={<RefreshCw className="w-3 h-3" />}
-              label={t('config.checkUpdate')}
-              onClick={handleCheck}
-            />
-          </SettingRow>
-        )}
-
-        {state.type === 'available' && (
+        {status.state === 'available' && (
           <SettingRow
             label={t('config.updateAvailable')}
-            desc={`v${state.version}`}
+            desc={
+              <>
+                v{status.version} <ReleaseLink version={status.version} />
+              </>
+            }
           >
-            <ActionButton
-              icon={<Download className="w-3 h-3" />}
-              label={t('config.downloadUpdate')}
-              onClick={handleDownload}
-            />
+            <ActionButton variant="default" onClick={download}>
+              <Download className="w-3.5 h-3.5 mr-1.5" />
+              {t('config.downloadUpdate')}
+            </ActionButton>
           </SettingRow>
         )}
 
-        {state.type === 'downloading' && (
+        {status.state === 'downloading' && (
           <div className="flex flex-col gap-2 py-1">
             <div className="flex items-center justify-between text-body">
               <span className="text-muted-foreground">
                 {t('config.downloading')}
               </span>
-              <span className="font-mono text-foreground">
-                {Math.round(state.percent)}%
-              </span>
+              <span className="text-foreground">{status.progress}%</span>
             </div>
-            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full rounded-full bg-primary transition-all duration-300 ease-out"
-                style={{ width: `${state.percent}%` }}
-              />
-            </div>
+            <UpdateProgress progress={status.progress} />
           </div>
         )}
 
-        {state.type === 'downloaded' && (
-          <SettingRow label={t('config.downloadComplete')} desc={`v${version}`}>
+        {readyVersion !== null && (
+          <SettingRow
+            label={t('config.downloadComplete')}
+            desc={
+              <>
+                v{readyVersion} <ReleaseLink version={readyVersion} />
+              </>
+            }
+          >
             <ActionButton
-              icon={<RotateCcw className="w-3 h-3" />}
-              label={t('config.restartAndInstall')}
-              onClick={handleInstall}
-            />
+              variant="default"
+              disabled={restarting}
+              onClick={install}
+            >
+              {restarting ? (
+                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5 mr-1.5" />
+              )}
+              {restarting
+                ? t('config.updateRestarting')
+                : t('config.restartAndInstall')}
+            </ActionButton>
           </SettingRow>
         )}
 
-        {state.type === 'error' && (
+        {status.state === 'error' && (
           <SettingRow
-            label={t('config.updateError')}
-            desc={t('config.updateErrorDesc')}
+            label={t(ERROR_TITLE_KEY[status.step])}
+            desc={failureText(status.failure, t)}
+            descClassName="break-all"
           >
-            <ActionButton
-              icon={<RefreshCw className="w-3 h-3" />}
-              label={t('config.retry')}
-              onClick={handleCheck}
-            />
+            <ActionButton variant="outline" onClick={retry}>
+              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              {t('config.retry')}
+            </ActionButton>
           </SettingRow>
         )}
       </div>

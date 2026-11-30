@@ -34,6 +34,7 @@ import type {
   ModelConfig,
   ProviderStatus,
 } from '@persona/shared';
+import { VOICE_LANGUAGES } from '@persona/shared';
 import { cn } from '../../lib/utils';
 import { logger } from '../../lib/logger';
 import {
@@ -53,35 +54,26 @@ import {
   getAgentAvatarUrl,
   type VoiceOption,
 } from '../../lib/api';
-import { getRandomPreviewText, getErrorMessage } from '../../lib/utils';
+import { getErrorMessage } from '../../lib/utils';
 import { verifyTtsApiKey, MINIMAX_DOCS_URL } from '../../lib/tts';
 import { toast } from '../../stores/toastStore';
 import { useProviderStore } from '../../stores/providerStore';
-import { useVoicePreview } from '../../hooks/useVoicePreview';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Textarea';
 import { PasswordInput } from '../ui/PasswordInput';
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '../ui/Select';
 import { SettingRow } from '../common/SettingRow';
 import { LabelWithTooltip } from '../common/LabelWithTooltip';
 import { ProviderMark, ModelMark } from '../common/ProviderMark';
+import { VoiceSelector } from '../common/VoiceSelector';
 
 const PAGE_COUNT = 4;
-
-const VOICE_LANGUAGES = [
-  { value: 'default', key: 'landing.langDefault' },
-  { value: 'zh', key: 'landing.langZh' },
-  { value: 'en', key: 'landing.langEn' },
-  { value: 'ja', key: 'landing.langJa' },
-];
 
 /** P4 概念块图标映射：Agent App 用与商城 tab 一致的 LayoutGrid */
 const CONCEPT_ICONS = { wrench: Wrench, sparkles: Sparkles, app: LayoutGrid };
@@ -102,27 +94,6 @@ const CONCEPT_ROWS = [
   { id: 'skill', icon: 'sparkles' },
   { id: 'app', icon: 'app' },
 ] as const;
-
-/**
- * key 获取地址提示行（ProviderStatus 不携带，静态维护与设置页供应商白名单对齐）。
- */
-const KEY_URLS: Record<string, string> = {
-  anthropic: 'console.anthropic.com/settings/keys',
-  google: 'aistudio.google.com/apikey',
-  openai: 'platform.openai.com/api-keys',
-  groq: 'console.groq.com/keys',
-  openrouter: 'openrouter.ai/keys',
-  zai: 'open.bigmodel.cn/usercenter/apikeys',
-  minimax: 'platform.minimaxi.com/user-center/basic-information/interface-key',
-  'minimax-cn':
-    'platform.minimaxi.com/user-center/basic-information/interface-key',
-  'kimi-coding': 'platform.moonshot.cn/console/api-keys',
-  deepseek: 'platform.deepseek.com/api_keys',
-  huggingface: 'huggingface.co/settings/tokens',
-  'openai-codex': 'platform.openai.com/api-keys',
-  moonshotai: 'platform.moonshot.ai/console/api-keys',
-  'moonshotai-cn': 'platform.moonshot.cn/console/api-keys',
-};
 
 interface LandingWizardProps {
   /** 向导目标 Agent ID（PUT 对象），首启为播种 Agent，重放为当前 Agent */
@@ -175,8 +146,6 @@ export function LandingWizard({
   const [voiceId, setVoiceId] = useState('Chinese (Mandarin)_Gentle_Senior');
   const [voiceLanguage, setVoiceLanguage] = useState('default');
   const [voices, setVoices] = useState<VoiceOption[]>([]);
-  const { playingId: previewingVoiceId, preview: previewVoice } =
-    useVoicePreview();
 
   /** 挂载即取播种 Agent 现值、音色列表与 TTS 配置状态（任一失败不阻塞向导） */
   useEffect(() => {
@@ -364,6 +333,18 @@ export function LandingWizard({
           </button>
         )}
 
+        {/* P1 表单态的返回画廊入口：固定在向导框左上角，不随表单内容滚动离开视野 */}
+        {step === 0 && provider && (
+          <button
+            type="button"
+            className="header-no-drag absolute top-4 left-4 flex h-8 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-caption font-semibold text-foreground hover:border-primary/60 transition-colors"
+            onClick={() => setSelectedProvider(null)}
+          >
+            <ArrowLeft className="w-4 h-4 text-muted-foreground" />
+            {t('landing.backToGallery')}
+          </button>
+        )}
+
         {/* ---- P1 密钥与模型：header 持久，画廊 ⇄ 表单同框切换 ---- */}
         {step === 0 && (
           <section className="flex-1 min-h-0 flex flex-col">
@@ -409,14 +390,6 @@ export function LandingWizard({
             ) : (
               /* 单个供应商的 key 表单：同一个框内切换，模型为该供应商自己的列表 */
               <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-                <button
-                  className="text-caption leading-none text-muted-foreground hover:text-foreground mb-3 flex items-center gap-1"
-                  onClick={() => setSelectedProvider(null)}
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  {t('landing.backToGallery')}
-                </button>
-
                 <div className="flex items-center gap-2.5 mb-1">
                   <ProviderMark
                     providerId={provider.id}
@@ -426,6 +399,24 @@ export function LandingWizard({
                   <span className="text-content font-semibold text-foreground">
                     {provider.name}
                   </span>
+                  {/* 供应商官网外链：与设置页和语音步同款规格，密钥页小字行由它替代 */}
+                  {provider.docUrl && (
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="ml-auto shrink-0 h-8 w-8 rounded-lg p-0 text-muted-foreground hover:text-foreground"
+                    >
+                      <a
+                        href={provider.docUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={t('provider.officialDocs')}
+                        aria-label={t('provider.officialDocs')}
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  )}
                 </div>
 
                 <label className="block text-caption text-muted-foreground mt-4 mb-1.5">
@@ -465,13 +456,6 @@ export function LandingWizard({
                 {keyVerified && (
                   <p className="text-caption text-emerald-600 mt-1.5">
                     ✓ {t('landing.keySaved', { name: provider.name })}
-                  </p>
-                )}
-                {KEY_URLS[provider.id] && (
-                  <p className="text-micro text-muted-foreground/70 mt-2">
-                    {t('landing.keyHelp', {
-                      url: KEY_URLS[provider.id],
-                    })}
                   </p>
                 )}
 
@@ -726,64 +710,12 @@ export function LandingWizard({
 
                 <div className="mt-4">
                   <SettingRow label={t('landing.voiceLabel')}>
-                    <div className="flex items-center gap-2">
-                      <Select value={voiceId} onValueChange={setVoiceId}>
-                        <SelectTrigger className="w-48 h-8 text-body">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {voices.filter((v) => v.group === 'cloned').length >
-                            0 && (
-                            <SelectGroup>
-                              <SelectLabel className="text-micro text-muted-foreground uppercase">
-                                {t('agentEditor.clonedVoices')}
-                              </SelectLabel>
-                              {voices
-                                .filter((v) => v.group === 'cloned')
-                                .map((v) => (
-                                  <SelectItem key={v.id} value={v.id}>
-                                    {v.name}
-                                  </SelectItem>
-                                ))}
-                            </SelectGroup>
-                          )}
-                          <SelectGroup>
-                            <SelectLabel className="text-micro text-muted-foreground uppercase">
-                              {t('agentEditor.presetVoices')}
-                            </SelectLabel>
-                            {voices
-                              .filter((v) => v.group === 'preset')
-                              .map((v) => (
-                                <SelectItem key={v.id} value={v.id}>
-                                  {t(`voicePreset.${v.id}`)} ·{' '}
-                                  {v.gender === 'male'
-                                    ? t('agentEditor.male')
-                                    : v.gender === 'female'
-                                      ? t('agentEditor.female')
-                                      : ''}
-                                </SelectItem>
-                              ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                      <button
-                        onClick={() => {
-                          const text = getRandomPreviewText(t);
-                          previewVoice(voiceId, text, {
-                            noKey: t('common.configureApiKeyInSettings'),
-                            failed: t('common.previewFailed'),
-                          });
-                        }}
-                        disabled={!voiceId || !!previewingVoiceId}
-                        className="rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {previewingVoiceId ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Volume2 className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
+                    <VoiceSelector
+                      voices={voices}
+                      voiceId={voiceId}
+                      onChange={setVoiceId}
+                      voiceLanguage={voiceLanguage}
+                    />
                   </SettingRow>
                   {/* 无分隔线，用上边距保持行间距 */}
                   <div className="mt-2.5">
@@ -800,7 +732,7 @@ export function LandingWizard({
                           <SelectContent>
                             {VOICE_LANGUAGES.map((l) => (
                               <SelectItem key={l.value} value={l.value}>
-                                {t(l.key)}
+                                {t(l.labelKey)}
                               </SelectItem>
                             ))}
                           </SelectContent>

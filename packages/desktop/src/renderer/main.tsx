@@ -7,6 +7,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { setupGlobalErrorLogging } from './lib/logger';
+import { useUpdateStore } from './stores/updateStore';
 import 'highlight.js/styles/github.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
@@ -16,6 +17,7 @@ import './assets/styles/index.css';
 import './i18n';
 
 setupGlobalErrorLogging();
+useUpdateStore.getState().init();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
