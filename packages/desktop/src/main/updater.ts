@@ -7,12 +7,13 @@
  * - 更新库自己没有超时，检查、下载与安装交接各有一个等待上限，超时后库晚到的事件按当前进行中的那一步拦掉
  */
 import { app, ipcMain, powerMonitor } from 'electron';
-import {
+import pkg from 'electron-updater';
+import type {
+  AppUpdater,
   CancellationToken,
-  type AppUpdater,
-  type ProgressInfo,
-  type UpdateCheckResult,
-  type UpdateInfo,
+  ProgressInfo,
+  UpdateCheckResult,
+  UpdateInfo,
 } from 'electron-updater';
 import type Store from 'electron-store';
 import log from 'electron-log';
@@ -23,6 +24,13 @@ import {
   reduceUpdateStatus,
   type UpdateEvent,
 } from './update-state';
+
+/**
+ * electron-updater 是 CommonJS 包，autoUpdater 挂在 exports 的 getter 上。
+ * 主进程是 ESM，具名导入要靠 Node 静态分析认出这个名字，认不出时应用在加载阶段就抛错，
+ * 所以值一律从默认导出上解构，类型走 import type，构造函数另起一个名字，不和类型重名。
+ */
+const { CancellationToken: CancellationTokenCtor } = pkg;
 
 /** 启动后等多久查第一次，再加一段随机，不让所有用户同一秒去问 GitHub */
 const STARTUP_DELAY_MS = 15_000;
@@ -178,7 +186,7 @@ export class UpdateManager {
     if (this.activity || this.foundVersion === null) return;
     if (!this.apply({ type: 'download', version: this.foundVersion })) return;
     this.activity = 'download';
-    const token = new CancellationToken();
+    const token = new CancellationTokenCtor();
     this.downloadToken = token;
     this.armStep(DOWNLOAD_STALL_MS);
     try {
