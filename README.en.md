@@ -13,15 +13,13 @@
 [![Release](https://img.shields.io/github/v/release/Code-MonkeyZhang/persona-agent?include_prereleases)](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
-**An open-source personal AI companion you can fully customize**
+**Persona Agent is an AI chat app that blends AI role-play with a personal agent, with native clients for macOS, Windows, iOS, and Android.**
 
 [🌐 Website](https://code-monkeyzhang.github.io/persona-agent/) · [📥 Desktop Download](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 Mobile Download](#-mobile) · [🛒 Agent Marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 Report a Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
 </div>
 
 ---
-
-Persona Agent is an AI chat app that blends AI role-play with a personal agent, with native clients for macOS, Windows, iOS, and Android.
 
 ## 📷 Screenshots
 
