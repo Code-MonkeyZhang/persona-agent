@@ -35,7 +35,7 @@ import { AppearanceCard } from './AppearanceCard';
 import { ModelConfigCard } from './ModelConfigCard';
 import { VoiceCard } from './VoiceCard';
 import { WorkspaceCard } from './WorkspaceCard';
-import type { PoseImage } from './PoseImageCardList';
+import type { PoseImage } from '../../types/agent';
 
 interface AgentEditorProps {
   editingAgentId: string | null;

@@ -24,8 +24,11 @@ const iconSizeMap = {
   lg: 28,
 };
 
+/** 头像组件只消费 AgentConfig 的这三个字段，调用方不必拼出完整 Agent */
+export type AvatarAgent = Pick<AgentConfig, 'id' | 'name' | 'avatarHash'>;
+
 interface AgentAvatarProps {
-  agent: AgentConfig;
+  agent: AvatarAgent;
   size?: 'sm' | 'md' | 'md-plus' | 'lg';
   className?: string;
   editingPreviewUrl?: string;

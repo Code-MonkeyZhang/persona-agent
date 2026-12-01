@@ -7,14 +7,13 @@ import React from 'react';
 import { Camera, PenLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IMAGE_INPUT_ACCEPT } from '@persona/shared';
-import { AgentAvatar } from '../common/AgentAvatar';
+import { AgentAvatar, type AvatarAgent } from '../common/AgentAvatar';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { useImageFileInput } from '../../hooks/useImageFileInput';
-import type { AgentConfig } from '../../types/agent';
 
 interface BasicInfoCardProps {
-  previewAgent: AgentConfig;
+  previewAgent: AvatarAgent;
   avatarPreviewUrl?: string;
   name: string;
   onNameChange: (value: string) => void;
