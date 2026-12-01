@@ -12,7 +12,7 @@ import { ImageAddTile } from '../ui/ImageAddTile';
 import { Card } from '../ui/Card';
 import { LabelWithTooltip } from '../common/LabelWithTooltip';
 import { PoseImageCardList } from './PoseImageCardList';
-import type { PoseImage } from './PoseImageCardList';
+import type { PoseImage } from '../../types/agent';
 
 interface AppearanceCardProps {
   agentId: string | null;
