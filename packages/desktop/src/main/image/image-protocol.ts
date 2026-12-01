@@ -51,6 +51,7 @@ export function registerImageProtocol(
 
     const cache = getCache();
     if (!cache) {
+      log.warn(`No image cache for persona-image request: ${request.url}`);
       return new Response('Image unavailable', { status: 502 });
     }
     const image = await cache.resolve(hash, src);

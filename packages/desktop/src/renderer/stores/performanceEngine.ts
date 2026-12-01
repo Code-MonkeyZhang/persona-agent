@@ -62,7 +62,7 @@ export interface PerformanceState {
   aspect: number;
   /** 本次落图是否跳过淡化，会话恢复的瞬切为 true */
   instant: boolean;
-  /** 首张立绘都加载失败，没有任何脸可显示 */
+  /** 没有任何脸可显示，首张立绘全部加载失败或着色层的图在舞台上加载失败时置真，下一次落图成功清除 */
   failed: boolean;
   /** 动作层，key 变化即重播，playing 随归位回调复位 */
   motion: { name: MotionName | null; key: number; playing: boolean };
@@ -192,6 +192,21 @@ export class PerformanceEngine<TTimer> {
     this.publish({
       motion: { name: null, key: this.state.motion.key, playing: false },
     });
+  }
+
+  /**
+   * 舞台上的立绘 img 加载失败时由渲染层回调，离屏门控与舞台 img 是同一地址的两次独立加载
+   * 失败的是着色层时用户眼前的脸已经没了，置 failed 让舞台改显失败文案，下一次落图成功时自动清除
+   * 未着色层不承担当前的显示，失败只落日志
+   * @param layer 失败的图层
+   */
+  faceLost(layer: PoseLayer): void {
+    if (layer !== this.state.active) {
+      this.deps.log.warn('unlit layer image failed', { layer });
+      return;
+    }
+    this.deps.log.warn('face lost', { pose: this.state.shownPose, layer });
+    if (!this.state.failed) this.publish({ failed: true });
   }
 
   /** 发起一次门控流程，依赖实现里的意外异常收在引擎内只落日志，不外泄成未处理的拒绝 */

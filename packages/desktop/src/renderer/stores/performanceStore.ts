@@ -19,6 +19,7 @@ import {
   type GeneratingPhase,
   type PerformanceLog,
   type PerformanceState,
+  type PoseLayer,
 } from './performanceEngine';
 import { useAgentStore } from './agentStore';
 
@@ -41,6 +42,8 @@ interface PerformanceStore extends PerformanceState {
   /** 思考气泡开关的入口，引擎不读设置库，由舞台的桥接注入 */
   setThinkingEnabled: (enabled: boolean) => void;
   motionEnded: () => void;
+  /** 舞台上的立绘 img 加载失败时由渲染层回调，着色层失败时舞台改显失败文案 */
+  faceLost: (layer: PoseLayer) => void;
 }
 
 /** 立绘清单按 Agent 缓存，值是在途或已完成的请求，同一 Agent 只走一次网络 */
@@ -140,10 +143,13 @@ export const usePerformanceStore = create<PerformanceStore>((set) => {
             },
           });
         })
-        .catch(() => {
-          if (seq === bindSeq) {
-            set({ assets: { hasPoses: false, bgUrl: '' } });
-          }
+        .catch((error: unknown) => {
+          if (seq !== bindSeq) return;
+          logger.warn('performance', 'catalog load failed, empty state shown', {
+            agentId,
+            error: String(error),
+          });
+          set({ assets: { hasPoses: false, bgUrl: '' } });
         });
     },
 
@@ -152,5 +158,6 @@ export const usePerformanceStore = create<PerformanceStore>((set) => {
     setPhase: (phase) => engine.setPhase(phase),
     setThinkingEnabled: (enabled) => engine.setThinkingEnabled(enabled),
     motionEnded: () => engine.motionEnded(),
+    faceLost: (layer) => engine.faceLost(layer),
   };
 });
