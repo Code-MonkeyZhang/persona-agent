@@ -147,7 +147,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
       {/* - Header：Agent 信息块，整块可点击进入编辑 */}
       <div className="h-[65px] px-4 border-b border-border flex items-center shrink-0">
         <button
-          onClick={() => currentAgent && openAgentEditor(currentAgent.id)}
+          onClick={() => currentAgent && openAgentEditor(currentAgent)}
           className="w-full flex items-center gap-3.5"
         >
           {currentAgent ? (

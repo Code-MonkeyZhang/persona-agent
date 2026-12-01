@@ -28,7 +28,6 @@ const agentsGuard = new LoadGuard();
 interface AgentStore {
   agents: AgentConfig[];
   currentAgent: AgentConfig | null;
-  agentAvatarPreviews: Record<string, string>;
   /** 名下存在未读会话的 agent 清单，头像角标消费 */
   unreadAgentIds: string[];
 
@@ -44,8 +43,6 @@ interface AgentStore {
   /** 重取单个 agent 补正 store 身份，头像上传后调用 */
   refreshAgentById: (id: string) => Promise<void>;
   deleteAgentById: (id: string) => Promise<boolean>;
-  setAvatarPreview: (id: string, base64: string) => void;
-  removeAvatarPreview: (id: string) => void;
   assignSkill: (agentId: string, skillName: string) => Promise<void>;
   unassignSkill: (agentId: string, skillName: string) => Promise<void>;
   updateAgentSkillNames: (
@@ -57,7 +54,6 @@ interface AgentStore {
 export const useAgentStore = create<AgentStore>((set, get) => ({
   agents: [],
   currentAgent: null,
-  agentAvatarPreviews: {},
   unreadAgentIds: [],
 
   loadAgents: async () => {
@@ -216,17 +212,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     } catch {
       return false;
     }
-  },
-
-  setAvatarPreview: (id: string, base64: string) => {
-    const { agentAvatarPreviews } = get();
-    set({ agentAvatarPreviews: { ...agentAvatarPreviews, [id]: base64 } });
-  },
-
-  removeAvatarPreview: (id: string) => {
-    const { agentAvatarPreviews } = get();
-    const { [id]: _, ...rest } = agentAvatarPreviews;
-    set({ agentAvatarPreviews: rest });
   },
 
   /** 仅更新 Agent 的 Skill 分配 */
