@@ -1,7 +1,7 @@
 /**
  * @file src/renderer/components/shell/AgentSidebar.tsx
  * @description 左侧 Agent 列表侧边栏，展示所有 Agent 头像、添加按钮、设备入口、远程访问入口和设置入口。
- * 选中态使用 framer-motion 共享布局动画，切换 Agent 时白色卡片和蓝色竖条弹性滑动。
+ * 选中态使用 framer-motion 共享布局动画，切换 Agent 时白色卡片和蓝色竖条弹性滑动，新建 Agent 时滑到添加按钮。
  * 名下有会话运行的头像外挂全圈呼吸运行圈，数据来自运行族广播维护的 runningAgents。
  * 两颗连接入口用图标本身的颜色做指示：设备图标跟当前连接且本机恒灰，路由器图标跟本机隧道的四态。
  * 底部齿轮在有新版本或下载完成时右上角亮未读点，数据来自 updateStore。
@@ -38,6 +38,24 @@ const springTransition = {
   stiffness: 500,
   damping: 35,
 };
+
+/** 选中态白色卡片与蓝色竖条，layoutId 让高亮在 Agent 头像与添加按钮之间弹性滑动 */
+const SelectedHighlight: React.FC = () => (
+  <>
+    {/* 选中态白色卡片，通过 layoutId 在 Agent 头像与添加按钮之间弹性滑动 */}
+    <motion.div
+      layoutId="agent-selected-bg"
+      transition={springTransition}
+      className="absolute left-0 top-2 bottom-2 right-3 rounded-r-2xl bg-background shadow-soft"
+    />
+    {/* 选中态蓝色竖条，跟随卡片一起滑动 */}
+    <motion.div
+      layoutId="agent-selected-bar"
+      transition={springTransition}
+      className="absolute left-0 top-2 bottom-2 w-1 bg-primary rounded-r z-10"
+    />
+  </>
+);
 
 /** 设备图标的连接取色档位，灰为本机常态，绿为远程在线，黄为连接过程，红为异常 */
 type ConnTone = 'idle' | 'ok' | 'busy' | 'error';
@@ -97,7 +115,14 @@ function deriveTunnelIconStatus(
 export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const { t } = useTranslation();
   const { agents, currentAgent, switchAgent, unreadAgentIds } = useAgentStore();
-  const { currentView, setView, openAgentEditor } = useViewStore();
+  const currentView = useViewStore((s) => s.currentView);
+  const setView = useViewStore((s) => s.setView);
+  const openAgentEditor = useViewStore((s) => s.openAgentEditor);
+  const requestLeaveAgentEditor = useViewStore(
+    (s) => s.requestLeaveAgentEditor
+  );
+  /** 新建 Agent 时选中态让给添加按钮，只订阅这一个布尔值，草稿字段的输入不重渲染本组件 */
+  const isCreating = useViewStore((s) => s.agentDraft?.agentId === null);
   const [devicePopoverOpen, setDevicePopoverOpen] = useState(false);
   const [deviceManageOpen, setDeviceManageOpen] = useState(false);
   const [serverModalOpen, setServerModalOpen] = useState(false);
@@ -131,17 +156,19 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
       deriveTunnelIconStatus(tunnelStatus, tunnelHealth, mobileOnline)
     ];
 
-  /** 点击 Agent 头像切换到对应 Agent，如果在非聊天视图则同时切回聊天 */
-  const handleAgentClick = async (id: string) => {
-    if (currentView !== 'chat') {
-      setView('chat');
-    }
-    await switchAgent(id);
+  /** 点击 Agent 头像切换到对应 Agent，如果在非聊天视图则同时切回聊天。编辑期间经离开守卫 */
+  const handleAgentClick = (id: string) => {
+    requestLeaveAgentEditor(() => {
+      if (currentView !== 'chat') {
+        setView('chat');
+      }
+      void switchAgent(id);
+    });
   };
 
-  /** 点击添加按钮，打开空白 Agent 编辑页面 */
+  /** 点击添加按钮，打开空白 Agent 编辑页面。已在编辑时经离开守卫重置草稿 */
   const handleAddClick = () => {
-    openAgentEditor(null);
+    requestLeaveAgentEditor(() => openAgentEditor(null));
   };
 
   /** 切换到设置视图 */
@@ -153,7 +180,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
     <aside className="w-[72px] h-full bg-gradient-to-b from-muted via-muted to-muted/60 border-r border-border flex flex-col shrink-0">
       <div className="flex-1 overflow-y-auto py-2">
         {agents.map((agent) => {
-          const isSelected = currentAgent?.id === agent.id;
+          const isSelected = !isCreating && currentAgent?.id === agent.id;
           const isRunning = runningAgents.includes(agent.id);
           return (
             <div key={agent.id} className="relative">
@@ -161,14 +188,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                 onClick={() => handleAgentClick(agent.id)}
                 className="w-full h-auto py-3 flex flex-col items-center relative"
               >
-                {/* 选中态白色圆角卡片，通过 layoutId 在 Agent 间弹性滑动 */}
-                {isSelected && (
-                  <motion.div
-                    layoutId="agent-selected-bg"
-                    transition={springTransition}
-                    className="absolute left-0 top-2 bottom-2 right-3 rounded-r-2xl bg-background shadow-soft"
-                  />
-                )}
+                {isSelected && <SelectedHighlight />}
                 <div className="relative z-10 inline-flex">
                   {/* 运行圈外扩 3pt 绝对定位，全圈呼吸，运行族广播起停 */}
                   {isRunning && (
@@ -192,14 +212,6 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                     <UnreadDot className="absolute -top-0.5 -right-0.5" />
                   )}
                 </div>
-                {/* 选中态蓝色竖条，跟随卡片一起滑动 */}
-                {isSelected && (
-                  <motion.div
-                    layoutId="agent-selected-bar"
-                    transition={springTransition}
-                    className="absolute left-0 top-2 bottom-2 w-1 bg-primary rounded-r z-10"
-                  />
-                )}
               </button>
             </div>
           );
@@ -207,8 +219,9 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
 
         <button
           onClick={handleAddClick}
-          className="w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
+          className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
         >
+          {isCreating && <SelectedHighlight />}
           <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">
             <Plus className="w-5 h-5" />
           </div>
