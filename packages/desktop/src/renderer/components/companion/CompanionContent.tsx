@@ -3,7 +3,7 @@
  *
  * 作为聊天视图右侧 pane 渲染四层舞台：背景图、外层身体动作、中层呼吸、内层双图层换脸、独立气泡层。
  * 不包含输入框与回复气泡，那些由外层浮层统一承载。
- * 换脸的门控、竞态保护与回退逻辑都在 performanceStore 的引擎里，本组件只按 state 渲染。
+ * 换脸的门控、竞态保护与回退逻辑都在 performanceStore 的引擎里，本组件只按 state 渲染，舞台 img 的加载失败也回调给引擎处置。
  * 气泡层的思考气泡由生成相位驱动，本组件订阅当前会话的实时状态与思考气泡开关推进引擎，是相位进入引擎的唯一桥接。
  */
 import { useLayoutEffect, useState, useEffect, useRef } from 'react';
@@ -46,6 +46,7 @@ export function CompanionContent({ agent }: CompanionContentProps) {
   const bubble = usePerformanceStore((s) => s.bubble);
   const bindAgent = usePerformanceStore((s) => s.bindAgent);
   const motionEnded = usePerformanceStore((s) => s.motionEnded);
+  const faceLost = usePerformanceStore((s) => s.faceLost);
   const setPhase = usePerformanceStore((s) => s.setPhase);
   const setThinkingEnabled = usePerformanceStore((s) => s.setThinkingEnabled);
   const breathEnabled = useSettingsStore((s) => s.breathEnabled);
@@ -160,7 +161,13 @@ export function CompanionContent({ agent }: CompanionContentProps) {
                     instant && 'perf-pose-instant'
                   )}
                 >
-                  {layers[layer] && <img src={layers[layer]} alt="" />}
+                  {layers[layer] && (
+                    <img
+                      src={layers[layer]}
+                      alt=""
+                      onError={() => faceLost(layer)}
+                    />
+                  )}
                 </div>
               ))}
             </div>

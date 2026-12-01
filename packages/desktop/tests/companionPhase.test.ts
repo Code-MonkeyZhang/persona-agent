@@ -6,7 +6,7 @@
  * 落图经真实的 restore 走引擎，舞台只在有过落图后挂载这一渲染门由此锁定
  */
 import { StrictMode, createElement } from 'react';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/logger', () => ({
@@ -45,8 +45,10 @@ vi.mock('@/lib/api', () => ({
 
 import { THINKING_BUBBLE, type AgentConfig } from '@persona/shared';
 import { EFFECT_URLS } from '@/assets/effects';
-import { getPoseImageUrl, listPoses } from '@/lib/api';
 import { CompanionContent } from '@/components/companion/CompanionContent';
+import i18n from '@/i18n';
+import { getPoseImageUrl, listPoses } from '@/lib/api';
+import { logger } from '@/lib/logger';
 import { useAgentStore } from '@/stores/agentStore';
 import { useChatStore } from '@/stores/chatStore';
 import { BUBBLE_FADE_MS, INITIAL_STATE } from '@/stores/performanceEngine';
@@ -186,6 +188,23 @@ describe('CompanionContent 舞台渲染门', () => {
     expect(active).toBe('b');
     expect(layers).toEqual({ a: '', b: 'persona-image://face' });
     expect(img.getAttribute('src')).toBe('persona-image://face');
+    view.unmount();
+  });
+
+  it('着色层的 img 加载失败后舞台改显失败文案并落日志', async () => {
+    const view = await mountAgentStage();
+    const img = await landFace(view);
+    const { active } = usePerformanceStore.getState();
+
+    fireEvent.error(img);
+    expect(view.container.querySelector('.perf-pose')).toBeNull();
+    expect(view.container.textContent).toContain(
+      i18n.t('companion.poseLoadError')
+    );
+    expect(logger.warn).toHaveBeenCalledWith('performance', 'face lost', {
+      pose: 'default',
+      layer: active,
+    });
     view.unmount();
   });
 });
