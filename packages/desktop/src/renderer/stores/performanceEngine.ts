@@ -47,12 +47,15 @@ export interface PerformanceDeps<TTimer> {
   log: PerformanceLog;
 }
 
+/** 双图层的标识，着色层显示在画面上，另一层承接下一张脸 */
+export type PoseLayer = 'a' | 'b';
+
 /** 演出状态，引擎每次变化整体发布，store 原样落进状态库 */
 export interface PerformanceState {
   /** 双图层各自的图片地址 */
-  layers: { a: string; b: string };
+  layers: Record<PoseLayer, string>;
   /** 当前着色的图层 */
-  active: 'a' | 'b';
+  active: PoseLayer;
   /** 已实际显示的立绘名，门控完成后才更新，空串表示还没有脸 */
   shownPose: string;
   /** 立绘挂载点宽高比，跟随当前立绘自然尺寸 */

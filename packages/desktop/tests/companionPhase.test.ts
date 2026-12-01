@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * @file 陪伴舞台相位桥接的集成测试
+ * @file 陪伴舞台相位桥接与渲染门的集成测试
  * 真实的 chatStore、settingsStore 与 performanceStore 同台上场，只替换网络与日志
  * ws 事件经 liveRun 推出相位推进引擎，思考气泡随之出入场，开关拨动、舞台卸载的归位与气泡地址拼 key 一并锁定
+ * 落图经真实的 restore 走引擎，舞台只在有过落图后挂载这一渲染门由此锁定
  */
 import { StrictMode, createElement } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
@@ -44,13 +45,18 @@ vi.mock('@/lib/api', () => ({
 
 import { THINKING_BUBBLE, type AgentConfig } from '@persona/shared';
 import { EFFECT_URLS } from '@/assets/effects';
+import { getPoseImageUrl, listPoses } from '@/lib/api';
 import { CompanionContent } from '@/components/companion/CompanionContent';
+import { useAgentStore } from '@/stores/agentStore';
 import { useChatStore } from '@/stores/chatStore';
 import { BUBBLE_FADE_MS, INITIAL_STATE } from '@/stores/performanceEngine';
 import { usePerformanceStore } from '@/stores/performanceStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 
 const SESSION = 'bridge-session';
+
+/** 有 id 的 Agent，清单拉取与地址解析都按它走 */
+const AGENT = { id: 'bridge-agent' } as AgentConfig;
 
 /** 通过订阅恢复广播把会话切到生成态并设为当前会话 */
 function startRun(): void {
@@ -113,21 +119,78 @@ function elapse(ms: number): void {
   vi.advanceTimersByTime(ms);
 }
 
+/** 挂一个带 Agent 的舞台并等清单落地，返回视图供后续落图与断言 */
+async function mountAgentStage() {
+  const view = mountStage(AGENT);
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  return view;
+}
+
+/** 经真实的 restore 落一张脸，图层由引擎决定，测试没有机会把地址放进某一层绕开渲染门，返回着色层的 img */
+async function landFace(
+  view: ReturnType<typeof mountStage>
+): Promise<HTMLImageElement> {
+  await act(() => {
+    usePerformanceStore.getState().restore('default');
+    return vi.advanceTimersByTimeAsync(0);
+  });
+  const img = view.container.querySelector<HTMLImageElement>(
+    '.perf-pose-on img'
+  );
+  if (!img) throw new Error('lit layer has no img');
+  return img;
+}
+
 const bubble = () => usePerformanceStore.getState().bubble;
 
-describe('CompanionContent 相位桥接', () => {
+beforeEach(() => {
+  vi.useFakeTimers();
+  useSettingsStore.getState().setThinkingBubbleEnabled(true);
+});
+
+afterEach(() => {
+  // 引擎是模块级单例，卸载舞台会留下在途的淡出定时器，切回真实定时器前先把它跑完，不然句柄失效气泡层卡住
+  cleanup();
+  act(() => vi.runAllTimers());
+  vi.useRealTimers();
+});
+
+describe('CompanionContent 舞台渲染门', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
-    useSettingsStore.getState().setThinkingBubbleEnabled(true);
+    useChatStore.getState().setCurrentSessionId(null);
+    useAgentStore.setState({ currentAgent: AGENT });
+    usePerformanceStore.setState({ ...INITIAL_STATE, assets: null });
+    vi.mocked(listPoses).mockResolvedValue({
+      poses: [{ name: 'default', hash: 'face' }],
+      backgroundHash: '',
+    });
+    vi.mocked(getPoseImageUrl).mockReturnValue('persona-image://face');
+    // jsdom 没有实现 decode，离屏门控在测试里直接放行
+    Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+      value: () => Promise.resolve(),
+      configurable: true,
+    });
   });
 
   afterEach(() => {
-    // 引擎是模块级单例，卸载舞台会留下在途的淡出定时器，切回真实定时器前先把它跑完，不然句柄失效气泡层卡住
-    cleanup();
-    act(() => vi.runAllTimers());
-    vi.useRealTimers();
+    useAgentStore.setState({ currentAgent: null });
   });
 
+  it('落图前舞台不存在，只落图一次后脸在 b 层，舞台照常渲染', async () => {
+    const view = await mountAgentStage();
+    expect(view.container.querySelector('.perf-pose')).toBeNull();
+
+    const img = await landFace(view);
+    // 引擎是模块级单例，这是文件里第一次落图，从初态出发必然写进 b 层，正是旧判断漏掉的情形
+    const { layers, active } = usePerformanceStore.getState();
+    expect(active).toBe('b');
+    expect(layers).toEqual({ a: '', b: 'persona-image://face' });
+    expect(img.getAttribute('src')).toBe('persona-image://face');
+    view.unmount();
+  });
+});
+
+describe('CompanionContent 相位桥接', () => {
   it('会话进入生成态即挂上思考气泡，工具步让位，步落行回场，回合结束收起', () => {
     startRun();
     const view = mountStage();
