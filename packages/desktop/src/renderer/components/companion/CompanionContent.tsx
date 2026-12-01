@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { MOTION_NAMES, type AgentConfig } from '@persona/shared';
 import { cn } from '../../lib/utils';
 import { EFFECT_URLS } from '../../assets/effects';
+import { type PoseLayer } from '../../stores/performanceEngine';
 import { usePerformanceStore } from '../../stores/performanceStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useChatStore } from '../../stores/chatStore';
@@ -25,6 +26,9 @@ const MOTION_CLASSES = MOTION_NAMES.map((name) => `perf-run-${name}`);
 
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
 
+/** 两个图层按固定顺序叠放，着色层靠类名切换，空地址的层不挂 img */
+const POSE_LAYERS: readonly PoseLayer[] = ['a', 'b'];
+
 /**
  * 陪伴内容展示 pane，渲染背景图、四层舞台与空态
  * @param props.agent - 当前 Agent，为 null 时直接返回 null，气泡偏移取它的两个微调字段
@@ -37,6 +41,7 @@ export function CompanionContent({ agent }: CompanionContentProps) {
   const aspect = usePerformanceStore((s) => s.aspect);
   const instant = usePerformanceStore((s) => s.instant);
   const failed = usePerformanceStore((s) => s.failed);
+  const shownPose = usePerformanceStore((s) => s.shownPose);
   const motion = usePerformanceStore((s) => s.motion);
   const bubble = usePerformanceStore((s) => s.bubble);
   const bindAgent = usePerformanceStore((s) => s.bindAgent);
@@ -105,7 +110,8 @@ export function CompanionContent({ agent }: CompanionContentProps) {
     );
   }
 
-  const showStage = !failed && layers.a !== '';
+  /** 舞台只在有过落图后挂载，首张脸必然落在 b 层，判断只问有没有脸，不问脸在哪一层 */
+  const showStage = !failed && shownPose !== '';
 
   return (
     <div
@@ -145,24 +151,18 @@ export function CompanionContent({ agent }: CompanionContentProps) {
               )}
             >
               {/* 内层换脸，双图层叠放交叉淡化 300ms linear */}
-              <div
-                className={cn(
-                  'perf-pose absolute inset-0',
-                  active === 'a' && 'perf-pose-on',
-                  instant && 'perf-pose-instant'
-                )}
-              >
-                <img src={layers.a} alt="" />
-              </div>
-              <div
-                className={cn(
-                  'perf-pose absolute inset-0',
-                  active === 'b' && 'perf-pose-on',
-                  instant && 'perf-pose-instant'
-                )}
-              >
-                {layers.b && <img src={layers.b} alt="" />}
-              </div>
+              {POSE_LAYERS.map((layer) => (
+                <div
+                  key={layer}
+                  className={cn(
+                    'perf-pose absolute inset-0',
+                    active === layer && 'perf-pose-on',
+                    instant && 'perf-pose-instant'
+                  )}
+                >
+                  {layers[layer] && <img src={layers[layer]} alt="" />}
+                </div>
+              ))}
             </div>
           </div>
           {/* 气泡独立一层，不挂动作层里，立绘跳的时候气泡不动，偏移是挂载点宽高的百分比 */}
