@@ -126,7 +126,6 @@ function ViewLayer({ children }: { children: React.ReactNode }) {
 function AppContent() {
   const companionVisible = useCompanionStore((s) => s.visible);
   const currentView = useViewStore((s) => s.currentView);
-  const editingAgentId = useViewStore((s) => s.editingAgentId);
   const activeNav = useViewStore((s) => s.activeNav);
   const phonePanelCollapsed = useViewStore((s) => s.phonePanelCollapsed);
   const phonePanelSize = useViewStore((s) => s.phonePanelSize);
@@ -809,10 +808,7 @@ function AppContent() {
                     </div>
                   )}
                   {activeNav === 'agent-settings' && (
-                    <AgentEditor
-                      editingAgentId={editingAgentId}
-                      onDelete={handleDeleteAgent}
-                    />
+                    <AgentEditor onDelete={handleDeleteAgent} />
                   )}
                   {activeNav === 'memory' && <MemoryPage />}
                   {activeNav === 'tools' && <AgentToolsView />}

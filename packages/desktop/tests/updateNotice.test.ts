@@ -21,6 +21,11 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+/** viewStore 的离开守卫直接读 i18n 取确认文案，这里只替换翻译 */
+vi.mock('@/i18n', () => ({
+  default: { t: (key: string) => key },
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));

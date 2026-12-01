@@ -373,6 +373,7 @@
   "agentEditor.confirmDelete": "确定要删除此 Agent 吗？",
   "agentEditor.save": "保存",
   "agentEditor.add": "添加",
+  "agentEditor.discardConfirm": "放弃未保存的修改？",
   "agentEditor.systemPrompt": "系统提示词",
   "agentEditor.systemPromptTooltip": "定义 Agent 的角色定位、行为规范和约束条件",
   "agentEditor.systemPromptPlaceholder": "定义 Agent 的角色和行为规范...",
