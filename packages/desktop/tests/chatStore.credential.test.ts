@@ -47,7 +47,7 @@ const SESSION_ID = 'no-key';
 /** 角色默认落在 deepseek，会话不自带模型，回合就用角色的默认 */
 const AGENT = {
   id: 'agent-1',
-  name: '鲸鱼娘',
+  name: '大肥鱼',
   defaultModel: { provider: 'deepseek', model: 'deepseek-v4-flash' },
 } as AgentConfig;
 
@@ -146,7 +146,7 @@ describe('供应商没有密钥或角色没有默认模型时的发送', () => {
     expect(sendChatMessage).not.toHaveBeenCalled();
     expect(timeline()).toEqual([
       'user:你好',
-      `error:${i18n.t('inputBox.modelMissing', { name: '鲸鱼娘' })}`,
+      `error:${i18n.t('inputBox.modelMissing', { name: '大肥鱼' })}`,
     ]);
   });
 

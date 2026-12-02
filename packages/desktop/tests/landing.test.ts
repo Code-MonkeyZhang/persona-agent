@@ -67,10 +67,10 @@ function makeTemplate(name: string, voiceId: string): LandingTemplateProfile {
   };
 }
 
-const whaleGirlAgent = makeAgent('wg-1', '鲸鱼娘');
+const whaleGirlAgent = makeAgent('wg-1', '大肥鱼');
 const templates = {
-  'whale-girl': makeTemplate('鲸鱼娘', 'female-shaonv-jingpin'),
-  'deepseek-d': makeTemplate('鲸鱼男', 'Chinese (Mandarin)_Reliable_Executive'),
+  'whale-girl': makeTemplate('大肥鱼', 'female-shaonv-jingpin'),
+  'deepseek-d': makeTemplate('D老师', 'Chinese (Mandarin)_Reliable_Executive'),
 };
 
 describe('shouldAutoShowWizard', () => {
@@ -109,7 +109,7 @@ describe('resolveLandingLang', () => {
 
 describe('resolveLandingCharacters', () => {
   it('takes everything from the agents themselves when both exist', () => {
-    const agents = [whaleGirlAgent, makeAgent('ds-1', '鲸鱼男')];
+    const agents = [whaleGirlAgent, makeAgent('ds-1', 'D老师')];
     const characters = resolveLandingCharacters(
       { ...done, agentIds: ['wg-1', 'ds-1'] },
       agents,
@@ -123,9 +123,9 @@ describe('resolveLandingCharacters', () => {
     expect(characters.map((c) => c.source)).toEqual(['wg-1', 'ds-1']);
     expect(characters.map((c) => c.agent?.id)).toEqual(['wg-1', 'ds-1']);
     expect(characters[0]!.profile).toEqual({
-      name: '鲸鱼娘',
-      description: '鲸鱼娘 的简介',
-      systemPrompt: '鲸鱼娘 的提示词',
+      name: '大肥鱼',
+      description: '大肥鱼 的简介',
+      systemPrompt: '大肥鱼 的提示词',
       voiceId: 'female-shaonv-jingpin',
       voiceLanguage: 'zh',
     });
@@ -143,13 +143,13 @@ describe('resolveLandingCharacters', () => {
     expect(characters[1]!.source).toEqual({ template: 'deepseek-d' });
     expect(characters[1]!.agent).toBeNull();
     expect(characters[1]!.profile).toEqual({
-      name: '鲸鱼男',
-      description: '鲸鱼男 的模板简介',
-      systemPrompt: '鲸鱼男 的模板提示词',
+      name: 'D老师',
+      description: 'D老师 的模板简介',
+      systemPrompt: 'D老师 的模板提示词',
       voiceId: 'Chinese (Mandarin)_Reliable_Executive',
       voiceLanguage: 'zh',
     });
-    expect(characters[1]!.avatarHash).toBe('鲸鱼男-template-hash');
+    expect(characters[1]!.avatarHash).toBe('D老师-template-hash');
   });
 
   it('uses templates for both when neither exists', () => {
@@ -160,8 +160,8 @@ describe('resolveLandingCharacters', () => {
       { template: 'deepseek-d' },
     ]);
     expect(characters.map((c) => c.profile?.name)).toEqual([
-      '鲸鱼娘',
-      '鲸鱼男',
+      '大肥鱼',
+      'D老师',
     ]);
   });
 
@@ -204,7 +204,7 @@ describe('landingCharacterAgentId and hasMissingLandingCharacter', () => {
     expect(
       hasMissingLandingCharacter({ ...done, agentIds: ['wg-1', 'ds-1'] }, [
         whaleGirlAgent,
-        makeAgent('ds-1', '鲸鱼男'),
+        makeAgent('ds-1', 'D老师'),
       ])
     ).toBe(false);
   });
@@ -212,7 +212,7 @@ describe('landingCharacterAgentId and hasMissingLandingCharacter', () => {
 
 describe('diffLandingProfile', () => {
   const baseline: IdentityDraft = {
-    name: '鲸鱼娘',
+    name: '大肥鱼',
     description: '简介',
     systemPrompt: '提示词',
     voiceId: 'voice-a',

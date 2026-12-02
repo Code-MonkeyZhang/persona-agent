@@ -1,6 +1,6 @@
 {
-  "name": "Whale Boy",
-  "description": "A researcher of few words. Never smiles, but formidable.",
+  "name": "Deepseek Guy",
+  "description": "A male personification of the DeepSeek model family",
   "defaultModel": null,
   "maxSteps": 30,
   "skillNames": [],

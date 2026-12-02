@@ -1,6 +1,6 @@
 {
-  "name": "Whale Girl",
-  "description": "An all-round maid who talks a lot. Coding, math, reading docs, leave it to her.",
+  "name": "Deepseek Girl",
+  "description": "A female personification of the DeepSeek model family",
   "defaultModel": null,
   "maxSteps": 30,
   "skillNames": [],

@@ -193,7 +193,7 @@ describe('Landing Router Tests', () => {
       }>;
     };
     expect(templates.map((t) => t.name)).toEqual(['whale-girl', 'deepseek-d']);
-    expect(templates[0]!.profile.name).toBe('Whale Girl');
+    expect(templates[0]!.profile.name).toBe('Deepseek Girl');
     expect(templates[0]!.profile.voiceLanguage).toBe('en');
     expect(templates[0]!.profile.avatarHash).toMatch(/^[0-9a-f]{64}$/);
   });

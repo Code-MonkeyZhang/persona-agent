@@ -16,7 +16,7 @@ const reduce: Reduce = (actions) =>
   actions.reduce(landingReducer, initialLandingState());
 
 const baseline: IdentityDraft = {
-  name: '鲸鱼娘',
+  name: '大肥鱼',
   description: '简介',
   systemPrompt: '提示词',
   voiceId: 'voice-a',
@@ -306,7 +306,7 @@ describe('identity drafts', () => {
         type: 'patchDraft',
         template: 'deepseek-d',
         patch: { voiceLanguage: 'en' },
-        baseline: { ...baseline, name: '鲸鱼男' },
+        baseline: { ...baseline, name: 'D老师' },
       },
     ]);
 
@@ -317,7 +317,7 @@ describe('identity drafts', () => {
     });
     expect(state.drafts['deepseek-d']).toEqual({
       ...baseline,
-      name: '鲸鱼男',
+      name: 'D老师',
       voiceLanguage: 'en',
     });
   });
