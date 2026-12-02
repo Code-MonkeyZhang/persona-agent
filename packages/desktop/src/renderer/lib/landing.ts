@@ -102,6 +102,20 @@ export function landingTemplateProfile(template: InitialAgentTemplate) {
   return LANDING_TEMPLATE_PROFILES[template];
 }
 
+/** 默认窗口下角色栏的尺寸，窗口默认 800 高减去 36 的标题栏。取景框按栏高封顶时以这组尺寸为基准 */
+const STAGE_REFERENCE = { width: 360, height: 764 } as const;
+
+/**
+ * 取景框高度上限的栏宽倍数。
+ * 取景框平时按栏高的百分比定高，窗口比默认窄时栏宽跟着容器收窄，框高改按这个倍数乘栏宽算，
+ * 人物随栏宽等比缩小而不是被左右裁掉更多。倍数由该角色的 height 百分比在默认窗口下的取景反推，
+ * 所以默认窗口下上限与按栏高算出的高度相等，两套算法在基准处接上。
+ */
+export function landingFrameHeightCap(frameHeight: number): number {
+  const scale = STAGE_REFERENCE.height / STAGE_REFERENCE.width;
+  return Number(((frameHeight / 100) * scale).toFixed(3));
+}
+
 /**
  * 判断凭据是否可信，决定提交时是否把选中的模型写成角色的默认模型。
  * 当次验证通过，或该供应商已配置过密钥，都视为可信。
