@@ -1,0 +1,12 @@
+{
+  "name": "Whale Girl",
+  "description": "An all-round maid who talks a lot. Coding, math, reading docs, leave it to her.",
+  "defaultModel": {
+    "provider": "minimax-cn",
+    "model": "MiniMax-M3"
+  },
+  "maxSteps": 30,
+  "skillNames": [],
+  "voiceId": "female-shaonv-jingpin",
+  "voiceLanguage": "en"
+}

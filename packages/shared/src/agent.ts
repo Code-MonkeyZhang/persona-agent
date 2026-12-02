@@ -80,19 +80,68 @@ export const AgentConfigUpdateSchema = AgentConfigInputSchema.partial().extend({
 /** Partial of AgentConfigInput, used for PUT (update) requests. */
 export type AgentConfigUpdate = z.infer<typeof AgentConfigUpdateSchema>;
 
+/** 随包分发的初始角色模板名，顺序即开场页卡片的顺序，与 packages/server/templates 下的目录名一致 */
+export const INITIAL_AGENT_TEMPLATES = ['whale-girl', 'deepseek-d'] as const;
+export type InitialAgentTemplate = (typeof INITIAL_AGENT_TEMPLATES)[number];
+
+/** 收窄未知值到模板名，服务端路由与桌面端解析记录文件时共用 */
+export function isInitialAgentTemplate(
+  value: unknown
+): value is InitialAgentTemplate {
+  return (INITIAL_AGENT_TEMPLATES as readonly unknown[]).includes(value);
+}
+
 /**
- * 初始 Agent 播种状态（server config/agent-seed.json）。
- *
- * 双布尔各管一件事：seeded 记播种发生过没有，防止删除后复活；
- * onboarded 记首启引导完成没有，由渲染端经回写端点翻转。
- * 其余字段自解释并为将来「模板升级重播」留门；
- * agentId 供渲染端判断播种 Agent 是否仍在列表。
+ * 初始角色记录文件 config/agent-seed.json。
+ * 只回答引导走完没有与哪两个是初始角色。
+ * agentIds 与 templates 同序，位置上还没有角色时记 null。
  */
 export interface AgentSeedStatus {
-  seeded: boolean;
-  onboarded?: boolean;
-  template?: string;
-  lang?: 'zh-CN' | 'en';
-  agentId?: string;
-  seededAt?: number;
+  onboarded: boolean;
+  templates: string[];
+  agentIds: Array<string | null>;
+}
+
+/** 档案的五个可编辑字段，创建与更新都走它们 */
+const LANDING_PROFILE_FIELDS = {
+  name: z.string().min(1),
+  description: z.string(),
+  systemPrompt: z.string(),
+  voiceId: z.string(),
+  voiceLanguage: z.string(),
+};
+
+/** 提交时只带改过的字段，缺省的字段不进请求 */
+export const LandingProfileSchema = z.object(LANDING_PROFILE_FIELDS).partial();
+export type LandingProfile = z.infer<typeof LandingProfileSchema>;
+
+/** 按语言从安装目录读出的模板档案，供引导预填 */
+export const LandingTemplateProfileSchema = z.object({
+  ...LANDING_PROFILE_FIELDS,
+  defaultModel: ModelConfigSchema,
+  /** 头像文件的内容哈希，与角色列表的 avatarHash 同一口径，缺失为空串 */
+  avatarHash: z.string(),
+});
+export type LandingTemplateProfile = z.infer<
+  typeof LandingTemplateProfileSchema
+>;
+
+export const LandingCommitCharacterSchema = z.object({
+  template: z.enum(INITIAL_AGENT_TEMPLATES),
+  /** 已有角色的编号，null 表示照模板新建 */
+  agentId: z.string().nullable(),
+  profile: LandingProfileSchema.optional(),
+  defaultModel: ModelConfigSchema.optional(),
+});
+
+export const LandingCommitSchema = z.object({
+  lang: z.enum(['zh-CN', 'en']),
+  characters: z.array(LandingCommitCharacterSchema),
+});
+export type LandingCommit = z.infer<typeof LandingCommitSchema>;
+
+export interface LandingCommitResult {
+  status: AgentSeedStatus;
+  /** 失败的角色与原因，空数组表示全部成功 */
+  errors: Array<{ template: string; message: string }>;
 }
