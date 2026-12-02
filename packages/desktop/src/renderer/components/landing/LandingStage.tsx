@@ -4,7 +4,6 @@
  * 立绘走演出引擎，与陪伴舞台同一个 PerformanceEngine，这里自建第二个实例并自持状态，不进 zustand
  * 换素材来源走 restore 瞬切，同一来源换表情走 perform 交叉淡化，解码门控与回退 default 都是引擎现成的
  * 整栏可点，点立绘或气泡都切到台本的下一句，键盘的 Enter 与空格等价
- * 身份页试听期间 speaking 为真，栏顶的气泡换成声浪，没有台词
  * 立绘只要在场就一直呼吸，与陪伴舞台同一组 perf-breath 关键帧，跟聊天设置里的呼吸开关走
  * 宽度按容器的三档收放，窗口 1000 以上 360px，760 到 1000 收到 240px，760 以下整栏收起但组件仍挂载
  */
@@ -34,16 +33,11 @@ interface LandingStageProps {
   pose: string;
   /** 栏顶气泡里的台词，为 null 时不渲染台词气泡 */
   line: string | null;
-  /** 身份页正在试听音色，栏顶显示声浪气泡 */
-  speaking?: boolean;
   /** 点立绘或气泡时切到台本的下一句 */
   onAdvance?: () => void;
   /** 整栏作为按钮时的无障碍名字 */
   nextLabel?: string;
 }
-
-/** 声浪的根数与每根的起始延迟，错开之后才有波动感，声音页音色块里的小声浪也用它 */
-export const WAVE_BARS = [0, 0.15, 0.3, 0.45];
 
 /** 素材来源的稳定键，模板对象每次渲染都是新引用，effect 的依赖与引擎的来源比对都用它 */
 const sourceKey = (source: LandingCharacter['source']): string =>
@@ -75,7 +69,7 @@ function Fade({
   );
 }
 
-/** 栏顶气泡的外壳，尾巴朝下指向角色，内容是台词或声浪 */
+/** 栏顶气泡的外壳，尾巴朝下指向角色，内容是台词 */
 function Bubble({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative rounded-[18px] border border-white/90 bg-white/85 px-4 py-3 shadow-[0_2px_14px_rgba(30,70,130,0.1)] backdrop-blur-xl">
@@ -89,7 +83,6 @@ export function LandingStage({
   character,
   pose,
   line,
-  speaking = false,
   onAdvance,
   nextLabel,
 }: LandingStageProps) {
@@ -182,34 +175,15 @@ export function LandingStage({
           />
         )}
       </div>
-      {/* 试听期间声浪优先于台词，试听结束台词回来；台词变了按文案交叉淡化 */}
-      {speaking ? (
-        <Fade id="speaking" className="absolute inset-x-4 top-4 z-10">
+      {/* 台词变了按文案交叉淡化 */}
+      {line && (
+        <Fade id={line} className="absolute inset-x-4 top-4 z-10">
           <Bubble>
-            <div
-              className="flex h-5 items-center justify-center gap-[3px]"
-              data-testid="landing-wave"
-            >
-              {WAVE_BARS.map((delay) => (
-                <span
-                  key={delay}
-                  className="h-3 w-1 origin-center rounded-full bg-primary animate-[landing-wave_1s_ease-in-out_infinite]"
-                  style={{ animationDelay: `${delay}s` }}
-                />
-              ))}
-            </div>
+            <p className="text-[15px] leading-relaxed text-foreground">
+              {line}
+            </p>
           </Bubble>
         </Fade>
-      ) : (
-        line && (
-          <Fade id={line} className="absolute inset-x-4 top-4 z-10">
-            <Bubble>
-              <p className="text-[15px] leading-relaxed text-foreground">
-                {line}
-              </p>
-            </Bubble>
-          </Fade>
-        )
       )}
     </div>
   );

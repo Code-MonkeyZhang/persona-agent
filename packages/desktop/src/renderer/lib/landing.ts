@@ -52,7 +52,7 @@ export type LandingScriptScope =
 const LANDING_SCRIPT_LINES: Record<LandingScriptScope, number> = {
   open: 1,
   'model.grid': 2,
-  'model.form': 1,
+  'model.form': 2,
   voice: 4,
   identity: 4,
   highlights: 2,
@@ -103,9 +103,10 @@ export function landingTemplateProfile(template: InitialAgentTemplate) {
 }
 
 /**
- * 判断凭据是否可信，同时驱动模型页继续按钮与提交时默认模型的携带。
+ * 判断凭据是否可信，决定提交时是否把选中的模型写成角色的默认模型。
  * 当次验证通过，或该供应商已配置过密钥，都视为可信。
  * 首次打开与重放共用同一规则，已配置密钥与设置页同一信任级别。
+ * 密钥不是翻页的条件，模型页不配置也能继续，没有密钥的约束由聊天页在发消息时把关。
  */
 export function isCredentialTrusted(
   keyVerified: boolean,

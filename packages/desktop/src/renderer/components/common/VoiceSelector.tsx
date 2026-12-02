@@ -40,10 +40,8 @@ interface VoiceSelectorProps {
   triggerClassName?: string;
   /** 根节点的追加样式，引导身份页用它让选择器撑满剩余宽度 */
   className?: string;
-  /** 试听开始与结束时回传正在试听的音色 id，结束时为 null，供外部驱动别的动画 */
-  onPreviewingChange?: (voiceId: string | null) => void;
-  /** 禁用试听按钮，引导在语音密钥未验证时传真，否则点了会弹设置页的缺 Key 提示 */
-  previewDisabled?: boolean;
+  /** 试听按钮的追加样式，引导身份页用它把按钮放大到与下拉同高 */
+  buttonClassName?: string;
 }
 
 /**
@@ -58,12 +56,11 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
   allowNone = false,
   triggerClassName,
   className,
-  onPreviewingChange,
-  previewDisabled = false,
+  buttonClassName,
 }) => {
   const { t } = useTranslation();
   const { playingId: previewingVoiceId, preview: previewVoice } =
-    useVoicePreview(onPreviewingChange);
+    useVoicePreview();
   const groups = groupVoices(voices);
   const clonedGroup = groups.find((g) => g.key === 'cloned');
   /** 「不启用语音」项与克隆组是用户自己的区段，它与预设音色之间画一条分隔线 */
@@ -134,8 +131,11 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
             voiceLanguage
           )
         }
-        disabled={!voiceId || !!previewingVoiceId || previewDisabled}
-        className="rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        disabled={!voiceId || !!previewingVoiceId}
+        className={cn(
+          'rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+          buttonClassName
+        )}
       >
         {previewingVoiceId ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
