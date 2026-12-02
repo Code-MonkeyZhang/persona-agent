@@ -16,6 +16,7 @@ import {
   landingScriptKeys,
   resolveLandingPose,
   landingTemplateProfile,
+  landingFrameHeightCap,
   type IdentityDraft,
   type KeyStatus,
   type LandingCharacter,
@@ -469,5 +470,17 @@ describe('landingTemplateProfile', () => {
       frame: { top: 9, height: 168.5 },
       failPose: '无奈',
     });
+  });
+});
+
+describe('landingFrameHeightCap', () => {
+  it('matches the height-based frame at the default window so both rules meet there', () => {
+    for (const template of ['whale-girl', 'deepseek-d'] as const) {
+      const { frame } = landingTemplateProfile(template);
+      const byHeight = (frame.height / 100) * 764;
+      const byWidth = landingFrameHeightCap(frame.height) * 360;
+
+      expect(Math.abs(byHeight - byWidth)).toBeLessThan(1);
+    }
   });
 });

@@ -5,7 +5,8 @@
  * 换素材来源走 restore 瞬切，同一来源换表情走 perform 交叉淡化，解码门控与回退 default 都是引擎现成的
  * 整栏可点，点立绘或气泡都切到台本的下一句，键盘的 Enter 与空格等价
  * 立绘只要在场就一直呼吸，与陪伴舞台同一组 perf-breath 关键帧，跟聊天设置里的呼吸开关走
- * 宽度按容器的三档收放，窗口 1000 以上 360px，760 到 1000 收到 240px，760 以下整栏收起但组件仍挂载
+ * 宽度按容器宽连续收放，栏宽是容器宽的 32%，下限 240 上限 360，默认窗口下正好 360，容器 688px 以下整栏收起但组件仍挂载
+ * 取景框按栏高定高但不超过栏宽的一个倍数，窗口比默认窄时人物随栏宽等比缩小，与陪伴舞台同一思路
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -13,6 +14,7 @@ import { cn } from '../../lib/utils';
 import { getBackgroundImageUrl } from '../../lib/api';
 import { logger } from '../../lib/logger';
 import {
+  landingFrameHeightCap,
   landingTemplateProfile,
   type LandingCharacter,
 } from '../../lib/landing';
@@ -137,9 +139,15 @@ export function LandingStage({
   return (
     <div
       className={cn(
-        'relative hidden w-[240px] shrink-0 overflow-hidden border-r border-border bg-[#EAF3FC] [@container(min-width:688px)]:block [@container(min-width:928px)]:w-[360px]',
+        'relative hidden shrink-0 overflow-hidden border-r border-border bg-[#EAF3FC] [@container(min-width:688px)]:block',
         onAdvance && 'cursor-pointer select-none'
       )}
+      style={
+        {
+          '--stage-w': 'clamp(240px, 32cqw, 360px)',
+          width: 'var(--stage-w)',
+        } as React.CSSProperties
+      }
       data-testid="landing-stage"
       role={onAdvance ? 'button' : undefined}
       tabIndex={onAdvance ? 0 : undefined}
@@ -157,12 +165,14 @@ export function LandingStage({
           <img src={bgUrl} alt="" className="h-full w-full object-cover" />
         </Fade>
       )}
-      {/* 取景框按栏高的百分比定高，宽度随引擎发布的宽高比自算，再位移居中，下沿被栏底切掉不裁图。呼吸层与双图层都在 PoseLayers 里，呼吸作用于框内的整张立绘 */}
+      {/* 取景框按栏高的百分比定高，宽度随引擎发布的宽高比自算，再位移居中，下沿被栏底切掉不裁图。
+          框高另有一道按栏宽算的上限，栏比默认窗口窄时上限先到，框跟着栏宽等比缩小，头顶高度不变。
+          呼吸层与双图层都在 PoseLayers 里，呼吸作用于框内的整张立绘 */}
       <div
         className="pointer-events-none absolute left-1/2 -translate-x-1/2"
         style={{
           top: `${frame.top}%`,
-          height: `${frame.height}%`,
+          height: `min(${frame.height}%, calc(${landingFrameHeightCap(frame.height)} * var(--stage-w)))`,
           aspectRatio: perf.aspect,
         }}
       >
