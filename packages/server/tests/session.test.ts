@@ -400,9 +400,10 @@ describe('Session Module Integration Tests', () => {
         store.setHasUnread('unread-change', true);
 
         const row = getDb()
-          .query<{ kind: string; session_id: string }>(
-            "SELECT kind, session_id FROM changes WHERE kind = 'session_updated' AND session_id = ?"
-          )
+          .query<{
+            kind: string;
+            session_id: string;
+          }>("SELECT kind, session_id FROM changes WHERE kind = 'session_updated' AND session_id = ?")
           .get('unread-change');
         expect(row).not.toBeNull();
       });
@@ -946,6 +947,15 @@ describe('Session Module Integration Tests', () => {
         const agentConfig = getAgentConfig(agentId)!;
 
         expect(manager.ensureModel('no-such-session', agentConfig)).toBeNull();
+      });
+
+      /** 角色没有默认模型时无从固化,会话模型保持空并返回 null */
+      it('should leave the session model empty when the agent has no default', () => {
+        const session = manager.createSession();
+        const agentConfig = { ...getAgentConfig(agentId)!, defaultModel: null };
+
+        expect(manager.ensureModel(session.id, agentConfig)).toBeNull();
+        expect(manager.getSession(session.id)?.model).toBeUndefined();
       });
     });
   });

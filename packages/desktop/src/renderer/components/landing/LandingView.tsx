@@ -458,7 +458,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
         trusted: credentialTrusted,
         touched: state.modelTouched,
       },
-      protagonist: character.template,
     });
     logger.info('[Landing] commit start', {
       mode,

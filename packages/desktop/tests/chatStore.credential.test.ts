@@ -1,5 +1,5 @@
 /**
- * @fileoverview 供应商没有密钥时 sendMessage 的拦截行为：本地落提示、不发起回合、有密钥或未知供应商放行
+ * @fileoverview 供应商没有密钥或角色没有默认模型时 sendMessage 的拦截行为：本地落提示、不发起回合、有密钥、会话自带模型或未知供应商放行
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -47,6 +47,7 @@ const SESSION_ID = 'no-key';
 /** 角色默认落在 deepseek，会话不自带模型，回合就用角色的默认 */
 const AGENT = {
   id: 'agent-1',
+  name: '鲸鱼娘',
   defaultModel: { provider: 'deepseek', model: 'deepseek-v4-flash' },
 } as AgentConfig;
 
@@ -85,7 +86,7 @@ beforeEach(() => {
   vi.mocked(sendChatMessage).mockResolvedValue({ success: true });
 });
 
-describe('供应商没有密钥时的发送', () => {
+describe('供应商没有密钥或角色没有默认模型时的发送', () => {
   it('本地落一条提示，用户消息保留，不发起回合', async () => {
     useProviderStore.setState({ providers: [provider({ hasAuth: false })] });
 
@@ -133,5 +134,36 @@ describe('供应商没有密钥时的发送', () => {
     await useChatStore.getState().sendMessage('你好', []);
 
     expect(sendChatMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('角色没有默认模型时本地落一条带角色名的提示，不发起回合', async () => {
+    useAgentStore.setState({
+      agents: [{ ...AGENT, defaultModel: null }],
+    });
+
+    await useChatStore.getState().sendMessage('你好', []);
+
+    expect(sendChatMessage).not.toHaveBeenCalled();
+    expect(timeline()).toEqual([
+      'user:你好',
+      `error:${i18n.t('inputBox.modelMissing', { name: '鲸鱼娘' })}`,
+    ]);
+  });
+
+  it('角色没有默认模型但会话自带模型时照常发起回合', async () => {
+    useAgentStore.setState({
+      agents: [{ ...AGENT, defaultModel: null }],
+    });
+    useProviderStore.setState({ providers: [provider({ hasAuth: true })] });
+    useSessionStore.setState({
+      sessions: [
+        sessionWithModel({ provider: 'deepseek', model: 'deepseek-v4-flash' }),
+      ],
+    });
+
+    await useChatStore.getState().sendMessage('你好', []);
+
+    expect(sendChatMessage).toHaveBeenCalledTimes(1);
+    expect(timeline()).toEqual(['user:你好']);
   });
 });

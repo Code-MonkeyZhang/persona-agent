@@ -253,10 +253,7 @@ describe('readTemplateProfile', () => {
     );
     expect(profile.voiceId).toBe('female-shaonv-jingpin');
     expect(profile.voiceLanguage).toBe('zh');
-    expect(profile.defaultModel).toEqual({
-      provider: 'minimax-cn',
-      model: 'MiniMax-M3',
-    });
+    expect(profile.defaultModel).toBeNull();
     expect(profile.systemPrompt.split('\n')[0]).toBe('## 你是谁');
     expect(profile.avatarHash).toMatch(/^[0-9a-f]{64}$/);
   });

@@ -15,7 +15,7 @@ import type {
   UsageSnapshot,
   CompressionFailReason,
   CompressionRecord,
-  ProviderStatus,
+  ModelConfig,
 } from '@persona/shared';
 import {
   buildPreviewText,
@@ -259,20 +259,20 @@ function appendLocalRejection(
 }
 
 /**
- * 这一回合要用的供应商在本地凭证表里的那一项。
- * 会话自带模型优先，否则取角色默认，与服务端拼运行配置的取法一致。
- * 供应商不在表里时返回 undefined，由调用方放行交给服务端判断。
+ * 这一回合要用的模型，会话自带优先，否则取角色默认，与服务端拼运行配置的取法一致。
+ * 两处都没有时返回 null，角色照模板建出来又跳过了模型页就是这种情况。
  */
-function resolveTurnProvider(
+function resolveTurnModel(
   agentId: string,
   sessionId: string
-): ProviderStatus | undefined {
-  const providerId =
-    useSessionStore.getState().sessions.find((s) => s.id === sessionId)?.model
-      ?.provider ??
-    useAgentStore.getState().agents.find((a) => a.id === agentId)?.defaultModel
-      .provider;
-  return useProviderStore.getState().providers.find((p) => p.id === providerId);
+): ModelConfig | null {
+  return (
+    useSessionStore.getState().sessions.find((s) => s.id === sessionId)
+      ?.model ??
+    useAgentStore.getState().agents.find((a) => a.id === agentId)
+      ?.defaultModel ??
+    null
+  );
 }
 
 /** 单个 session 的聊天状态 */
@@ -500,22 +500,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
         return;
       }
 
-      /** 没有密钥的供应商发不出回合，服务端拼运行配置时会抛错，这里在本地先拦下并把原因说清楚 */
-      const turnProvider = resolveTurnProvider(agentId, sessionId);
-      if (turnProvider && !turnProvider.hasAuth) {
-        logger.warn('Turn rejected, provider has no key', {
-          sessionId,
-          provider: turnProvider.id,
-        });
-        appendLocalRejection(
-          sessionId,
-          content,
-          messageExtra,
-          i18n.t('inputBox.providerKeyMissing', { provider: turnProvider.name })
-        );
-        return;
-      }
-
       /** 会话预览文本：块数组取文字与文件名，纯附件消息预览来自文件名 */
       const previewText =
         typeof payload === 'string'
@@ -554,6 +538,44 @@ export const useChatStore = create<ChatStore>((set, get) => {
         } catch {
           toast.error(i18n.t('inputBox.queueFailed'));
         }
+        return;
+      }
+
+      // 发起新回合前的两项本地预检。忙时插话进的是正在跑的回合，模型在回合开始时已经固化，不走这里
+      /** 会话与角色都没有模型时发不出回合，角色照模板建出来又跳过了模型页就是这种情况 */
+      const turnModel = resolveTurnModel(agentId, sessionId);
+      if (!turnModel) {
+        logger.warn('Turn rejected, no model for the turn', {
+          sessionId,
+          agentId,
+        });
+        const agentName = useAgentStore
+          .getState()
+          .agents.find((a) => a.id === agentId)?.name;
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          i18n.t('inputBox.modelMissing', { name: agentName ?? agentId })
+        );
+        return;
+      }
+
+      /** 没有密钥的供应商发不出回合，服务端拼运行配置时会抛错，这里在本地先拦下并把原因说清楚 */
+      const turnProvider = useProviderStore
+        .getState()
+        .providers.find((p) => p.id === turnModel.provider);
+      if (turnProvider && !turnProvider.hasAuth) {
+        logger.warn('Turn rejected, provider has no key', {
+          sessionId,
+          provider: turnProvider.id,
+        });
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          i18n.t('inputBox.providerKeyMissing', { provider: turnProvider.name })
+        );
         return;
       }
 

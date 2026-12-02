@@ -28,6 +28,7 @@ import { useTunnelStore } from '../../stores/tunnelStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useCurrentDevice } from '../../stores/connectionStore';
 import { useUpdatePending } from '../../stores/updateStore';
+import { useScrollFade } from '../../hooks/useScrollFade';
 import { AgentAvatar } from '../common/AgentAvatar';
 import { UnreadDot } from '../ui/StatusDot';
 import { ServerManagerModal } from './ServerManagerModal';
@@ -143,6 +144,8 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const runningAgents = useChatStore((s) => s.runningAgents);
   const { remote } = useCurrentDevice();
   const updatePending = useUpdatePending();
+  /** 头像列表隐藏滚动条，边缘渐隐指示可滚方向，与会话栏同一套 */
+  const { scrollRef, maskImage } = useScrollFade();
 
   /**
    * 设备图标的取色由本机身份与连接状态合成。
@@ -215,57 +218,69 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
 
   return (
     <aside className="w-[72px] h-full bg-gradient-to-b from-muted via-muted to-muted/60 border-r border-border flex flex-col shrink-0">
-      <div className="flex-1 overflow-y-auto py-2">
-        {agents.map((agent) => {
-          const isSelected = !isCreating && highlightedAgentId === agent.id;
-          const isRunning = runningAgents.includes(agent.id);
-          return (
-            <div key={agent.id} className="relative">
-              <button
-                onClick={() => handleAgentClick(agent.id)}
-                className="w-full h-auto py-3 flex flex-col items-center relative"
-              >
-                {isSelected && <SelectedHighlight />}
-                <div className="relative z-10 inline-flex">
-                  {/* 运行圈外扩 3pt 绝对定位，全圈呼吸，运行族广播起停 */}
-                  {isRunning && (
-                    <svg
-                      viewBox="0 0 46 46"
-                      className="pointer-events-none absolute -inset-[3px] h-[46px] w-[46px]"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx="23"
-                        cy="23"
-                        r="22"
-                        fill="none"
-                        strokeWidth="2"
-                        className="agent-running-ring"
-                      />
-                    </svg>
-                  )}
-                  <AgentAvatar agent={agent} size="md" />
-                  {unreadAgentIds.includes(agent.id) && (
-                    <UnreadDot className="absolute -top-0.5 -right-0.5" />
-                  )}
-                </div>
-              </button>
-            </div>
-          );
-        })}
+      <div
+        ref={scrollRef}
+        className="min-h-0 scroll-hidden overflow-y-auto py-2"
+        style={{
+          flexGrow: 1,
+          flexBasis: 0,
+          maskImage,
+          WebkitMaskImage: maskImage,
+        }}
+      >
+        {/* 内层包住整段内容，useScrollFade 只观察容器的第一个子元素，条目增减靠它触发 */}
+        <div className="pb-1">
+          {agents.map((agent) => {
+            const isSelected = !isCreating && highlightedAgentId === agent.id;
+            const isRunning = runningAgents.includes(agent.id);
+            return (
+              <div key={agent.id} className="relative">
+                <button
+                  onClick={() => handleAgentClick(agent.id)}
+                  className="w-full h-auto py-3 flex flex-col items-center relative"
+                >
+                  {isSelected && <SelectedHighlight />}
+                  <div className="relative z-10 inline-flex">
+                    {/* 运行圈外扩 3pt 绝对定位，全圈呼吸，运行族广播起停 */}
+                    {isRunning && (
+                      <svg
+                        viewBox="0 0 46 46"
+                        className="pointer-events-none absolute -inset-[3px] h-[46px] w-[46px]"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="23"
+                          cy="23"
+                          r="22"
+                          fill="none"
+                          strokeWidth="2"
+                          className="agent-running-ring"
+                        />
+                      </svg>
+                    )}
+                    <AgentAvatar agent={agent} size="md" />
+                    {unreadAgentIds.includes(agent.id) && (
+                      <UnreadDot className="absolute -top-0.5 -right-0.5" />
+                    )}
+                  </div>
+                </button>
+              </div>
+            );
+          })}
 
-        {/* 首次打开时角色列表本来就是空的，加号与底部入口整块不渲染 */}
-        {!firstRun && (
-          <button
-            onClick={handleAddClick}
-            className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
-          >
-            {isCreating && <SelectedHighlight />}
-            <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">
-              <Plus className="w-5 h-5" />
-            </div>
-          </button>
-        )}
+          {/* 首次打开时角色列表本来就是空的，加号与底部入口整块不渲染 */}
+          {!firstRun && (
+            <button
+              onClick={handleAddClick}
+              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
+            >
+              {isCreating && <SelectedHighlight />}
+              <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">
+                <Plus className="w-5 h-5" />
+              </div>
+            </button>
+          )}
+        </div>
       </div>
 
       {!firstRun && (

@@ -265,7 +265,7 @@ export interface LandingModelChoice {
 
 /**
  * 把两个角色的模板、编号、草稿与模型选择拼成一次提交。
- * 首次打开把模型写到两个角色，主动打开只在用户真正选过时写到主角。
+ * 模型页的选择是给两个初始角色一起设的，首次打开凭据可信就写两个角色，主动打开只在用户真正选过时写，也写两个。
  * 草稿只带与底稿不同的字段，没有草稿的角色不带档案字段。
  */
 export function buildLandingCommit(input: {
@@ -274,9 +274,8 @@ export function buildLandingCommit(input: {
   characters: LandingCharacter[];
   drafts: Partial<Record<InitialAgentTemplate, IdentityDraft>>;
   model: LandingModelChoice;
-  protagonist: InitialAgentTemplate;
 }): LandingCommit {
-  const { mode, lang, characters, drafts, model, protagonist } = input;
+  const { mode, lang, characters, drafts, model } = input;
   const modelChosen =
     model.trusted &&
     model.providerId !== null &&
@@ -284,10 +283,7 @@ export function buildLandingCommit(input: {
   return {
     lang,
     characters: characters.map((character) => {
-      const writeModel =
-        modelChosen &&
-        model.providerId !== null &&
-        (mode === 'first-run' || character.template === protagonist);
+      const writeModel = modelChosen && model.providerId !== null;
       return {
         template: character.template,
         agentId: character.agent?.id ?? null,
