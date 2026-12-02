@@ -14,10 +14,10 @@ export {
 } from './agent-config-store.js';
 export { withAvatarHash, listAgentsWithHashes } from './agent-list.js';
 export {
-  seedInitialAgent,
+  ensureFirstRunRecord,
   readAgentSeedStatus,
-  markSeedOnboarded,
-  resolveSeedLang,
+  readTemplateProfile,
+  commitLanding,
 } from './agent-seeder.js';
 export {
   AgentConfigSchema,
