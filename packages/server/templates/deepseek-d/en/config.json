@@ -1,10 +1,7 @@
 {
   "name": "Whale Boy",
   "description": "A researcher of few words. Never smiles, but formidable.",
-  "defaultModel": {
-    "provider": "minimax-cn",
-    "model": "MiniMax-M3"
-  },
+  "defaultModel": null,
   "maxSteps": 30,
   "skillNames": [],
   "voiceId": "Chinese (Mandarin)_Reliable_Executive",

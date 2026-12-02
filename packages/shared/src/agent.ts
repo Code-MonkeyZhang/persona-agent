@@ -7,7 +7,12 @@ export const AgentConfigSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   systemPrompt: z.string(),
-  defaultModel: ModelConfigSchema,
+  /**
+   * 角色的默认模型，没有就是 null。
+   * 初始角色照模板建出来时为空，用户在引导里选了模型或在角色编辑器里选了才有值。
+   * 可空而不是可选，因为更新接口按字段合并，省略等于保留原值，清空只能传 null。
+   */
+  defaultModel: ModelConfigSchema.nullable(),
   maxSteps: z.number().int().positive(),
   defaultWorkspacePath: z.string().optional(),
   skillNames: z.array(z.string()).default([]),
@@ -115,10 +120,10 @@ const LANDING_PROFILE_FIELDS = {
 export const LandingProfileSchema = z.object(LANDING_PROFILE_FIELDS).partial();
 export type LandingProfile = z.infer<typeof LandingProfileSchema>;
 
-/** 按语言从安装目录读出的模板档案，供引导预填 */
+/** 按语言从安装目录读出的模板档案，供引导预填，模板不带默认模型时为 null */
 export const LandingTemplateProfileSchema = z.object({
   ...LANDING_PROFILE_FIELDS,
-  defaultModel: ModelConfigSchema,
+  defaultModel: ModelConfigSchema.nullable(),
   /** 头像文件的内容哈希，与角色列表的 avatarHash 同一口径，缺失为空串 */
   avatarHash: z.string(),
 });

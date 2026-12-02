@@ -46,6 +46,7 @@
   "inputBox.queueMessage": "发送，将插入当前回复",
   "inputBox.queueFailed": "插话发送失败",
   "inputBox.providerKeyMissing": "还没有配置 {{provider}} 的 API Key，在设置里补上后才能对话。",
+  "inputBox.modelMissing": "{{name}} 还没有默认模型，先在下方选一个模型再发送。",
   "inputBox.dropToAttach": "释放文件以附件加入",
   "inputBox.dropLimitHint": "最多 {{max}} 个附件，单个不超过 {{size}}MB",
   "inputBox.dropBlocked": "连接已断开，无法添加附件",

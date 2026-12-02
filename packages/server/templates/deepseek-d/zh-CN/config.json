@@ -1,10 +1,7 @@
 {
   "name": "鲸鱼男",
   "description": "话少面冷的研究员。不苟言笑，但极强。",
-  "defaultModel": {
-    "provider": "minimax-cn",
-    "model": "MiniMax-M3"
-  },
+  "defaultModel": null,
   "maxSteps": 30,
   "skillNames": [],
   "voiceId": "Chinese (Mandarin)_Reliable_Executive",

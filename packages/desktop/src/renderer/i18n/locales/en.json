@@ -46,6 +46,7 @@
   "inputBox.queueMessage": "Send — will join the current reply",
   "inputBox.queueFailed": "Failed to queue message",
   "inputBox.providerKeyMissing": "{{provider}} has no API key yet. Add one in Settings before chatting.",
+  "inputBox.modelMissing": "{{name}} has no default model yet. Pick one below before sending.",
   "inputBox.dropToAttach": "Drop files to attach",
   "inputBox.dropLimitHint": "Up to {{max}} attachments, each under {{size}}MB",
   "inputBox.dropBlocked": "Connection lost, can't add attachments",

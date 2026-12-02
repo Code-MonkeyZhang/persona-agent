@@ -220,6 +220,10 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
     hydrateAgentDraft({ saving: true });
     try {
       let savedId = draft.agentId;
+      /** 没选模型就不写默认模型，角色没有默认模型时聊天页会让用户先选一个 */
+      const defaultModel = draft.modelId
+        ? { provider: draft.provider, model: draft.modelId }
+        : null;
 
       if (draft.agentId) {
         if (draft.pendingAvatarFile) {
@@ -229,7 +233,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         const input: AgentConfigUpdate = {
           name: draft.name.trim(),
           description: draft.description.trim() || undefined,
-          defaultModel: { provider: draft.provider, model: draft.modelId },
+          defaultModel,
           systemPrompt: draft.systemPrompt,
           maxSteps: parseInt(draft.maxSteps) || 50,
           defaultWorkspacePath: draft.defaultWorkspacePath || '',
@@ -241,7 +245,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         const input: AgentConfigInput = {
           name: draft.name.trim(),
           description: draft.description.trim() || undefined,
-          defaultModel: { provider: draft.provider, model: draft.modelId },
+          defaultModel,
           systemPrompt: draft.systemPrompt,
           skillNames: [],
           maxSteps: parseInt(draft.maxSteps) || 50,

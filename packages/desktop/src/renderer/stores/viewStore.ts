@@ -97,6 +97,7 @@ export interface AgentDraft {
 
 /**
  * 由打开时的 Agent 拼出草稿初值，null 走新建默认值。
+ * 角色没有默认模型时供应商与模型都留空，新建时供应商预选 deepseek。
  * 立绘清单与背景哈希异步到达，这里先置空，编辑器挂载后补入。
  */
 function createAgentDraft(agent: AgentConfig | null): AgentDraft {
@@ -107,8 +108,8 @@ function createAgentDraft(agent: AgentConfig | null): AgentDraft {
     description: agent?.description ?? '',
     avatarPreviewUrl: undefined,
     pendingAvatarFile: null,
-    provider: agent?.defaultModel.provider ?? 'deepseek',
-    modelId: agent?.defaultModel.model ?? '',
+    provider: agent?.defaultModel?.provider ?? (agent ? '' : 'deepseek'),
+    modelId: agent?.defaultModel?.model ?? '',
     systemPrompt: agent?.systemPrompt ?? '',
     maxSteps: String(agent?.maxSteps ?? 50),
     defaultWorkspacePath: agent?.defaultWorkspacePath,

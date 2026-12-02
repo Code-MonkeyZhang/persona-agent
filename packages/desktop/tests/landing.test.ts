@@ -62,7 +62,7 @@ function makeTemplate(name: string, voiceId: string): LandingTemplateProfile {
     systemPrompt: `${name} 的模板提示词`,
     voiceId,
     voiceLanguage: 'zh',
-    defaultModel: { provider: 'minimax-cn', model: 'MiniMax-M3' },
+    defaultModel: null,
     avatarHash: `${name}-template-hash`,
   };
 }
@@ -262,7 +262,6 @@ describe('buildLandingCommit', () => {
       characters,
       drafts: {},
       model,
-      protagonist: 'whale-girl',
     });
 
     expect(commit.lang).toBe('zh-CN');
@@ -277,21 +276,19 @@ describe('buildLandingCommit', () => {
     ]);
   });
 
-  it('writes the model only to the protagonist on replay', () => {
+  it('writes the model to both characters on replay once the user touched it', () => {
     const commit = buildLandingCommit({
       mode: 'replay',
       lang: 'en',
       characters,
       drafts: {},
       model: { ...model, touched: true },
-      protagonist: 'deepseek-d',
     });
 
-    expect(commit.characters[0]!.defaultModel).toBeUndefined();
-    expect(commit.characters[1]!.defaultModel).toEqual({
-      provider: 'openai',
-      model: 'gpt-4',
-    });
+    expect(commit.characters.map((c) => c.defaultModel)).toEqual([
+      { provider: 'openai', model: 'gpt-4' },
+      { provider: 'openai', model: 'gpt-4' },
+    ]);
   });
 
   it('omits the model on replay when the user never touched it', () => {
@@ -301,7 +298,6 @@ describe('buildLandingCommit', () => {
       characters,
       drafts: {},
       model,
-      protagonist: 'whale-girl',
     });
 
     expect(commit.characters.every((c) => c.defaultModel === undefined)).toBe(
@@ -315,7 +311,6 @@ describe('buildLandingCommit', () => {
       lang: 'zh-CN' as const,
       characters,
       drafts: {},
-      protagonist: 'whale-girl' as const,
     };
     expect(
       buildLandingCommit({
@@ -344,7 +339,6 @@ describe('buildLandingCommit', () => {
       characters: withAgents,
       drafts: { 'whale-girl': { ...baseline, name: '小鲸鱼' } },
       model: { ...model, touched: true },
-      protagonist: 'whale-girl',
     });
 
     expect(commit.characters.map((c) => c.agentId)).toEqual(['wg-1', null]);
