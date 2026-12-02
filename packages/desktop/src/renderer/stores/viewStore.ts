@@ -5,6 +5,8 @@
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { INITIAL_AGENT_TEMPLATES } from '@persona/shared';
+import type { AgentSeedStatus, InitialAgentTemplate } from '@persona/shared';
 import { logger } from '../lib/logger';
 import type { LandingMode } from '../lib/landing';
 import i18n from '../i18n';
@@ -49,10 +51,16 @@ export type SettingsTab =
   | 'mcp'
   | 'skills';
 
-/** 向导打开状态：agentId 为空表示不弹，mode 区分首启与重放 */
+/**
+ * 引导打开状态，不进 partialize，跨应用重启保持关闭。
+ * mode 为 null 表示没打开。
+ * status 是记录文件的内容，本机连接后读一次，远程连接为 null。
+ * character 是引导当前的主角，按模板名标识。
+ */
 interface LandingState {
-  agentId: string | null;
-  mode: LandingMode;
+  mode: LandingMode | null;
+  status: AgentSeedStatus | null;
+  character: InitialAgentTemplate | null;
 }
 
 /**
@@ -169,7 +177,9 @@ interface ViewStore {
   hydrateAgentDraft: (patch: Partial<AgentDraft>) => void;
   /** 离开编辑器的统一出口，草稿有改动先确认，放行后关闭编辑器再执行 next */
   requestLeaveAgentEditor: (next?: () => void) => void;
-  openLanding: (agentId: string, mode: LandingMode) => void;
+  setLandingStatus: (status: AgentSeedStatus) => void;
+  openLanding: (mode: LandingMode) => void;
+  selectLandingCharacter: (template: InitialAgentTemplate) => void;
   closeLanding: () => void;
 }
 
@@ -183,7 +193,7 @@ export const useViewStore = create<ViewStore>()(
       sessionSidebarWidth: SESSION_SIDEBAR_DEFAULT_PX,
       phonePanelCollapsed: true,
       phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT,
-      landing: { agentId: null, mode: 'first-run' },
+      landing: { mode: null, status: null, character: null },
       agentDraft: null,
 
       setView: (view) => set({ currentView: view }),
@@ -270,19 +280,33 @@ export const useViewStore = create<ViewStore>()(
         next?.();
       },
 
+      /** 写入记录文件的内容，本机连接后由 App 的门控读一次 */
+      setLandingStatus: (status) =>
+        set({ landing: { ...get().landing, status } }),
       /**
-       * 打开向导。首启由 App 的门控触发，重放由设置页入口触发，共用此 action。
+       * 打开引导，主角落在第一个角色。首次打开由 App 的门控触发，重放由设置页入口触发，共用此 action。
        */
-      openLanding: (agentId, mode) => {
-        logger.info(`[Landing] wizard opened: mode=${mode}, agent=${agentId}`);
-        set({ landing: { agentId, mode } });
+      openLanding: (mode) => {
+        logger.info(`[Landing] opened: mode=${mode}`);
+        set({
+          landing: {
+            ...get().landing,
+            mode,
+            character: INITIAL_AGENT_TEMPLATES[0],
+          },
+        });
+      },
+      /** 换主角，只在开场页发生 */
+      selectLandingCharacter: (template) => {
+        logger.info(`[Landing] character selected: ${template}`);
+        set({ landing: { ...get().landing, character: template } });
       },
       /**
-       * 关闭向导且不落任何持久标记，重放取消后下次启动不会意外弹窗。
+       * 关闭引导且不发任何请求，mode 与主角清回 null，记录文件内容保留给设置页的说明行。
        */
       closeLanding: () => {
-        logger.info('[Landing] wizard closed');
-        set({ landing: { agentId: null, mode: 'first-run' } });
+        logger.info('[Landing] closed');
+        set({ landing: { ...get().landing, mode: null, character: null } });
       },
     }),
     {

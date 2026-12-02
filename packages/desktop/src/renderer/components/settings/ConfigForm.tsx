@@ -1,6 +1,6 @@
 /**
  * @file src/renderer/components/settings/ConfigForm.tsx
- * @description 应用通用配置表单，包括语言切换、日志开关、关闭驻留、首启引导重放入口和存储路径展示
+ * @description 应用通用配置表单，包括语言切换、日志开关、关闭驻留、启动引导重放入口和存储路径展示
  * 压缩偏好与思考过程入口开关已迁入同级的 ChatSettingsForm
  * 使用卡片分组 + Switch 组件 + SettingRow 统一行布局
  */
@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfigStore } from '../../stores/configStore';
 import { useAgentStore } from '../../stores/agentStore';
 import { useViewStore } from '../../stores/viewStore';
+import { hasMissingLandingCharacter } from '../../lib/landing';
 import {
   useConnectionStore,
   useCurrentDevice,
@@ -55,14 +56,15 @@ function PathRow({ label, path }: { label: string; path: string }) {
 export const ConfigForm: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { config, updateField, saveConfig } = useConfigStore();
-  const currentAgent = useAgentStore((s) => s.currentAgent);
+  const agents = useAgentStore((s) => s.agents);
+  const landingStatus = useViewStore((s) => s.landing.status);
   /** 关闭驻留开关，事实在主进程 electron-store，此处只持展示镜像 */
   const [closeToTray, setCloseToTray] = useState(true);
   useEffect(() => {
     window.api?.getCloseToTray().then(setCloseToTray);
   }, []);
   /**
-   * 重放引导会向所连 server 写凭据，闸门与首启向导同口径，仅本机连接可用
+   * 重放引导会向所连 server 写角色与凭据，闸门与首次打开同口径，仅本机连接可用
    * 连远程时该行整行不渲染
    */
   const isLocalConnection = useConnectionStore(
@@ -152,21 +154,20 @@ export const ConfigForm: React.FC = () => {
               onCheckedChange={handleToggleCloseToTray}
             />
           </SettingRow>
-          {/* 重看首启引导：远程主机上的引导要在那台主机本机重看，连远程时整行不渲染，说明只在本地且没有 Agent 时出现 */}
+          {/* 重看启动引导：远程主机上的引导要在那台主机本机重看，连远程时整行不渲染，说明只在初始角色缺失时出现 */}
           {isLocalConnection && (
             <SettingRow
               label={t('config.replayLanding')}
               desc={
-                currentAgent ? undefined : t('config.replayLandingEmptyDesc')
+                landingStatus &&
+                hasMissingLandingCharacter(landingStatus, agents)
+                  ? t('config.replayLandingMissingDesc')
+                  : undefined
               }
             >
               <ActionButton
                 variant="secondary"
-                disabled={!currentAgent}
-                onClick={() =>
-                  currentAgent &&
-                  useViewStore.getState().openLanding(currentAgent.id, 'replay')
-                }
+                onClick={() => useViewStore.getState().openLanding('replay')}
               >
                 {t('config.replayLandingOpen')}
               </ActionButton>

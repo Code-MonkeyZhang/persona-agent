@@ -11,11 +11,11 @@ import { useTranslation } from 'react-i18next';
 import { MOTION_NAMES, type AgentConfig } from '@persona/shared';
 import { cn } from '../../lib/utils';
 import { EFFECT_URLS } from '../../assets/effects';
-import { type PoseLayer } from '../../stores/performanceEngine';
 import { usePerformanceStore } from '../../stores/performanceStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useChatStore } from '../../stores/chatStore';
 import { deriveLivePhase } from '../chat/LiveStrip';
+import { PoseLayers } from './PoseLayers';
 
 interface CompanionContentProps {
   agent: AgentConfig | null;
@@ -25,9 +25,6 @@ interface CompanionContentProps {
 const MOTION_CLASSES = MOTION_NAMES.map((name) => `perf-run-${name}`);
 
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
-
-/** 两个图层按固定顺序叠放，着色层靠类名切换，空地址的层不挂 img */
-const POSE_LAYERS: readonly PoseLayer[] = ['a', 'b'];
 
 /**
  * 陪伴内容展示 pane，渲染背景图、四层舞台与空态
@@ -49,7 +46,6 @@ export function CompanionContent({ agent }: CompanionContentProps) {
   const faceLost = usePerformanceStore((s) => s.faceLost);
   const setPhase = usePerformanceStore((s) => s.setPhase);
   const setThinkingEnabled = usePerformanceStore((s) => s.setThinkingEnabled);
-  const breathEnabled = useSettingsStore((s) => s.breathEnabled);
   const thinkingEnabled = useSettingsStore((s) => s.thinkingBubbleEnabled);
   const currentSessionId = useChatStore((s) => s.currentSessionId);
   const liveRun = useChatStore((s) =>
@@ -144,33 +140,13 @@ export function CompanionContent({ agent }: CompanionContentProps) {
               if (e.target === e.currentTarget) motionEnded();
             }}
           >
-            {/* 中层呼吸，缩放原点顶部中心，关闭后立绘完全静止 */}
-            <div
-              className={cn(
-                'perf-breath absolute inset-0',
-                breathEnabled && 'perf-breath-on'
-              )}
-            >
-              {/* 内层换脸，双图层叠放交叉淡化 300ms linear */}
-              {POSE_LAYERS.map((layer) => (
-                <div
-                  key={layer}
-                  className={cn(
-                    'perf-pose absolute inset-0',
-                    active === layer && 'perf-pose-on',
-                    instant && 'perf-pose-instant'
-                  )}
-                >
-                  {layers[layer] && (
-                    <img
-                      src={layers[layer]}
-                      alt=""
-                      onError={() => faceLost(layer)}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
+            {/* 中层呼吸包着内层换脸，两层都在 PoseLayers 里 */}
+            <PoseLayers
+              layers={layers}
+              active={active}
+              instant={instant}
+              onFaceLost={faceLost}
+            />
           </div>
           {/* 气泡独立一层，不挂动作层里，立绘跳的时候气泡不动，偏移是挂载点宽高的百分比 */}
           {bubble.name && (
