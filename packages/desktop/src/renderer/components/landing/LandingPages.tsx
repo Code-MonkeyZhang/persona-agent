@@ -3,14 +3,14 @@
  * 开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪
  * 每页都是页头贴顶、中段撑满、页脚贴底，中段的内容区按容器的宽度决定单列还是双列
  * 角色来自外壳按记录文件解析出的两个 LandingCharacter，角色存在时读它自己的，否则读模板档案
- * 模型页分两步，先在网格里点一家，再进密钥表单，报错内联在输入框下方，凭据可信才能继续，首次打开的目录全是未配置，主动打开才认已配置
- * 声音页是一张密钥卡加一块音色区，密钥验证通过前音色区置灰，通过后可以挑音色、点试听，只列预设音色，带对勾的块进页时滚到可视区中间
+ * 模型页分两步，先在网格里点一家，再进密钥表单，表单从 API Key 输入开始，可用模型清单撑满卡片剩余高度，行与聊天页的模型选择器同一个样子，报错内联在输入框下方，凭据可信才能继续，首次打开的目录全是未配置，主动打开才认已配置
+ * 声音页是一张密钥卡加一块试听区，密钥验证通过前试听区置灰且页脚不能继续，通过后点一块播一段样本，只播样本不改默认音色，默认音色在身份页改，只列预设音色
  * 两页的密钥、验证状态、备忘与试听状态都在外壳的 reducer 里，页面只读状态派发动作，验证本身由外壳接真实接口
  * 身份页按主角的底稿预填，草稿按模板名存在 reducer 里，收尾时只把与底稿不同的字段写回
  * 一切就绪页是四条亮点，出口只有页脚的开始对话
  */
 
-import { useEffect, useRef, type Dispatch } from 'react';
+import type { Dispatch } from 'react';
 import {
   ArrowLeft,
   BookHeart,
@@ -37,6 +37,7 @@ import { orderProviders } from '../../lib/providerOrder';
 import { cn } from '../../lib/utils';
 import { AgentAvatar } from '../common/AgentAvatar';
 import { ModelMark, ProviderMark } from '../common/ProviderMark';
+import { ModelRow } from '../common/ModelRow';
 import { VoiceSelector } from '../common/VoiceSelector';
 import { PasswordInput } from '../ui/PasswordInput';
 import {
@@ -52,7 +53,6 @@ import type {
   KeyStatus,
   LandingCharacter,
 } from '../../lib/landing';
-import { WAVE_BARS } from './LandingStage';
 import type { LandingAction, LandingState } from './landingReducer';
 
 /** 容器宽度够时的双列，容器是外壳给右区的 inline-size 容器 */
@@ -158,26 +158,22 @@ function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-/** 密钥卡的品牌行：供应商图标、名字、一句配置说明，右侧是文档外链，模型页与声音页共用 */
+/** 声音页密钥卡的品牌行：MiniMax 图标、名字、一句配置说明，右侧是文档外链，与设置页的语音服务面板同款 */
 function ProviderHead({
   providerId,
   name,
-  size,
-  nameClass,
   docUrl,
 }: {
   providerId: string;
   name: string;
-  size: number;
-  nameClass: string;
   docUrl: string;
 }) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3.5">
-      <ProviderMark providerId={providerId} name={name} size={size} />
+      <ProviderMark providerId={providerId} name={name} size={56} />
       <div className="min-w-0">
-        <div className={cn('font-bold text-foreground', nameClass)}>{name}</div>
+        <div className="text-xl font-bold text-foreground">{name}</div>
         <div className="mt-0.5 text-[12.5px] text-muted-foreground">
           {t('landing.configureKey', { name })}
         </div>
@@ -196,13 +192,18 @@ function ProviderHead({
   );
 }
 
-/** 密钥输入、验证并保存与常驻一行的反馈位，模型与声音两页共用。通过后按钮换成已验证的绿标，没应答与密钥无效都走同一行红字 */
+/**
+ * 密钥输入、验证并保存与常驻一行的反馈位，模型与声音两页共用。通过后按钮换成已验证的绿标，没应答与密钥无效都走同一行红字
+ * 传 docUrl 时取密钥的文档外链挂在小标题行的右端，模型页没有品牌行，靠它指路
+ */
 interface ApiKeyRowProps {
   providerName: string;
   apiKey: string;
   status: KeyStatus;
   onApiKeyChange: (value: string) => void;
   onVerify: () => void;
+  /** 取密钥的官方文档地址，不传则小标题行没有外链 */
+  docUrl?: string;
 }
 
 function ApiKeyRow({
@@ -211,13 +212,28 @@ function ApiKeyRow({
   status,
   onApiKeyChange,
   onVerify,
+  docUrl,
 }: ApiKeyRowProps) {
   const { t } = useTranslation();
   return (
     <div>
-      <label className="mb-2 block text-[15px] font-bold text-foreground">
-        {t('landing.apiKeyLabel')}
-      </label>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[15px] font-bold text-foreground">
+          {t('landing.apiKeyLabel')}
+        </span>
+        {docUrl && (
+          <a
+            href={docUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={t('provider.officialDocs')}
+            className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t('provider.officialDocs')}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        )}
+      </div>
       <div className="flex gap-2.5">
         <div className="min-w-0 flex-1">
           <PasswordInput
@@ -304,7 +320,7 @@ function ProviderGrid({
   );
 }
 
-/** 模型和供应商：网格与密钥表单同框切换，验证状态在外壳的 reducer 里 */
+/** 模型和供应商：网格与密钥表单同框切换，验证状态在外壳的 reducer 里。表单从 API Key 输入开始，没有品牌行，占位符说明是哪家供应商 */
 interface LandingModelPageProps {
   state: LandingState;
   dispatch: Dispatch<LandingAction>;
@@ -347,34 +363,25 @@ export function LandingModelPage({
   }
 
   const models = provider.models;
-  const vision = new Set(provider.visionModelIds ?? []);
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="landing-page">
+    <div className="flex flex-1 flex-col" data-testid="landing-page">
       <BackLink
         label={t('landing.providers')}
         onClick={() => dispatch({ type: 'backToProviders' })}
       />
-      <section className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-border bg-white px-7 pb-5 pt-7">
-        <ProviderHead
-          providerId={provider.id}
-          name={provider.name}
-          size={48}
-          nameClass="text-lg"
+      <section className="mt-4 flex flex-1 flex-col rounded-2xl border border-border bg-white px-7 pb-5 pt-6">
+        <ApiKeyRow
+          providerName={provider.name}
+          apiKey={state.apiKey}
+          status={state.keyStatus}
+          onApiKeyChange={(value) => dispatch({ type: 'setApiKey', value })}
+          onVerify={onVerify}
           docUrl={provider.docUrl}
         />
-        <div className="mt-5">
-          <ApiKeyRow
-            providerName={provider.name}
-            apiKey={state.apiKey}
-            status={state.keyStatus}
-            onApiKeyChange={(value) => dispatch({ type: 'setApiKey', value })}
-            onVerify={onVerify}
-          />
-        </div>
 
-        <label className="mb-2 mt-[22px] block text-[15px] font-bold text-foreground">
+        <div className="mb-2 mt-[22px] text-[15px] font-bold text-foreground">
           {t('landing.modelLabel')}
-        </label>
+        </div>
         <Select
           value={state.modelId}
           onValueChange={(modelId) => dispatch({ type: 'setModel', modelId })}
@@ -394,48 +401,39 @@ export function LandingModelPage({
           </SelectTrigger>
           <SelectContent>
             {models.map((m) => (
-              <SelectItem key={m} value={m}>
-                <span className="flex items-center gap-2.5">
-                  <ModelMark
-                    modelId={m}
-                    providerId={provider.id}
-                    name={provider.name}
-                    size={18}
-                  />
-                  {m}
-                </span>
+              <SelectItem
+                key={m}
+                value={m}
+                className="group h-[58px] py-0 pr-2.5"
+              >
+                <ModelRow provider={provider} modelId={m} check />
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        <label className="mb-2 mt-[22px] block text-[15px] font-bold text-foreground">
-          {t('landing.availableModels')}
-        </label>
-        <div className="max-h-28 divide-y divide-border/60 overflow-y-auto rounded-[10px] border border-border/60">
-          {models.map((m) => (
-            <div
-              key={m}
-              className="flex h-10 items-center gap-2.5 px-3 font-mono text-[12.5px] text-foreground"
-            >
-              <ModelMark
-                modelId={m}
-                providerId={provider.id}
-                name={provider.name}
-                size={18}
-              />
-              <span className="truncate">{m}</span>
-              {vision.has(m) && (
-                <span className="ml-auto rounded-full bg-secondary px-2 py-0.5 font-sans text-[11px] text-muted-foreground">
-                  {t('landing.visionPill')}
-                </span>
-              )}
-            </div>
-          ))}
+        <div className="mb-2 mt-[22px] flex items-baseline justify-between">
+          <span className="text-[15px] font-bold text-foreground">
+            {t('landing.availableModels')}
+          </span>
+          <span className="text-[12px] text-muted-foreground">
+            {t('landing.availableModelsCount', { count: models.length })}
+          </span>
         </div>
-        <p className="mt-auto pt-3.5 text-caption text-muted-foreground/75">
-          {t('landing.keyNote')}
-        </p>
+        {/* 清单撑满卡片剩余的高度，在内部滚动。行与聊天页的模型选择器同一个，只读，选默认模型走上面的下拉。
+            外壳撑住最小两行，清单本体绝对定位铺满外壳，窗口矮到两行都放不下时卡片不再缩，改为整页滚动 */}
+        <div
+          data-testid="landing-model-list"
+          className="relative min-h-[118px] flex-1 rounded-[10px] border border-border/60"
+        >
+          <div className="absolute inset-0 overflow-y-auto">
+            {models.map((m) => (
+              <div key={m} className="flex h-[58px] items-center px-3">
+                <ModelRow provider={provider} modelId={m} />
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -446,11 +444,13 @@ function voiceName(voice: VoiceOption, t: (key: string) => string): string {
   return t(`voicePreset.${voice.id}`);
 }
 
-/** MiniMax 语音服务：一张密钥卡加一块音色区，密钥状态只停在本页不门控，音色写进主角的草稿，与身份页同源 */
+/** 声浪的根数与每根的起始延迟，错开之后才有波动感，声音页试听块里正在播的那块用它 */
+const WAVE_BARS = [0, 0.15, 0.3, 0.45];
+
+/** MiniMax 语音服务：一张密钥卡加一块试听区，密钥状态停在本页，验证通过前页脚不能继续。试听只播样本，不改默认音色，默认音色在身份页改 */
 interface LandingVoiceProviderPageProps {
   state: LandingState;
   dispatch: Dispatch<LandingAction>;
-  character: LandingCharacter;
   /** 只含预设音色，克隆留在设置页 */
   voices: VoiceOption[];
   onVerify: () => void;
@@ -459,49 +459,19 @@ interface LandingVoiceProviderPageProps {
 export function LandingVoiceProviderPage({
   state,
   dispatch,
-  character,
   voices,
   onVerify,
 }: LandingVoiceProviderPageProps) {
   const { t } = useTranslation();
-  const gridRef = useRef<HTMLDivElement>(null);
-  const { template, profile } = character;
   const status = state.voiceKeyStatus;
   const unlocked = status === 'saved';
-  /** 当前音色先看草稿，没有草稿看底稿，不在预设清单时退到清单第一把 */
-  const chosen = state.drafts[template]?.voiceId ?? profile?.voiceId ?? '';
-  const selectedVoiceId = voices.some((v) => v.id === chosen)
-    ? chosen
-    : (voices[0]?.id ?? '');
 
-  /** 进页与换主角时把带对勾的那块滚到可视区中间。默认音色排在预设表中段，网格停在顶部就看不到对勾。只滚网格自己，不动外层 */
-  useEffect(() => {
-    const grid = gridRef.current;
-    const tile = grid?.querySelector<HTMLElement>(
-      '[data-testid=voice-tile][aria-pressed="true"]'
-    );
-    if (!grid || !tile) return;
-    const top =
-      tile.getBoundingClientRect().top -
-      grid.getBoundingClientRect().top +
-      grid.scrollTop;
-    grid.scrollTop = top - (grid.clientHeight - tile.offsetHeight) / 2;
-  }, [selectedVoiceId]);
-
-  /** 点试听：正在播的就停，否则从这一块开始播，顺手把它选为音色 */
+  /** 点一块：正在播的就停，否则从这一块开始播 */
   const togglePreview = (voiceId: string) => {
     const playing = state.previewingVoiceId === voiceId;
-    if (profile)
-      dispatch({
-        type: 'patchDraft',
-        template,
-        patch: { voiceId },
-        baseline: profile,
-      });
     dispatch({ type: playing ? 'previewStop' : 'previewStart', voiceId });
   };
 
-  if (!profile) return null;
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="landing-page">
       <PageHead
@@ -512,8 +482,6 @@ export function LandingVoiceProviderPage({
         <ProviderHead
           providerId="minimax"
           name="MiniMax"
-          size={56}
-          nameClass="text-xl"
           docUrl={MINIMAX_DOCS_URL}
         />
         <div className="mt-[18px]">
@@ -527,9 +495,6 @@ export function LandingVoiceProviderPage({
             onVerify={onVerify}
           />
         </div>
-        <p className="mt-3 text-caption text-muted-foreground/75">
-          {t('landing.voiceKeyNote')}
-        </p>
       </section>
       <section className="mt-4 flex min-h-0 flex-1 flex-col rounded-2xl border border-border bg-white px-6 pb-5 pt-[18px]">
         <div className="flex shrink-0 items-center gap-2.5">
@@ -544,7 +509,6 @@ export function LandingVoiceProviderPage({
           )}
         </div>
         <div
-          ref={gridRef}
           data-testid="voice-grid"
           className={cn(
             'mt-1 -mx-2 grid min-h-40 flex-1 auto-rows-[52px] grid-cols-1 content-start gap-2 overflow-y-auto px-2 pt-2',
@@ -553,47 +517,23 @@ export function LandingVoiceProviderPage({
           )}
         >
           {voices.map((v) => {
-            const selected = v.id === selectedVoiceId;
             const playing = state.previewingVoiceId === v.id;
             return (
               <div
                 key={v.id}
                 role="button"
                 tabIndex={0}
-                aria-pressed={selected}
                 data-testid="voice-tile"
                 data-voice-id={v.id}
-                onClick={() =>
-                  dispatch({
-                    type: 'patchDraft',
-                    template,
-                    patch: { voiceId: v.id },
-                    baseline: profile,
-                  })
-                }
+                onClick={() => togglePreview(v.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    dispatch({
-                      type: 'patchDraft',
-                      template,
-                      patch: { voiceId: v.id },
-                      baseline: profile,
-                    });
+                    togglePreview(v.id);
                   }
                 }}
-                className={cn(
-                  'relative flex items-center gap-2.5 rounded-xl border-[1.5px] bg-white pl-3.5 pr-2 text-left transition-colors hover:border-primary/50',
-                  selected
-                    ? 'border-primary shadow-[0_0_0_3px_rgba(44,127,221,0.14)]'
-                    : 'border-border'
-                )}
+                className="flex items-center gap-2.5 rounded-xl border border-border bg-white pl-3.5 pr-2 text-left transition-colors hover:border-primary/50"
               >
-                {selected && (
-                  <span className="absolute -left-[7px] -top-[7px] grid h-5 w-5 place-items-center rounded-full bg-primary text-white shadow-[0_0_0_2px_white]">
-                    <Check className="h-3 w-3" strokeWidth={3.5} />
-                  </span>
-                )}
                 <span className="min-w-0">
                   <span className="block truncate text-body font-semibold text-foreground">
                     {voiceName(v, t)}
@@ -665,26 +605,24 @@ interface LandingIdentityPageProps {
   draft: IdentityDraft | undefined;
   voices: VoiceOption[];
   onPatch: (patch: Partial<IdentityDraft>) => void;
-  /** 试听开始与结束时回传正在试听的音色 id，结束时为 null */
-  onPreviewingChange: (voiceId: string | null) => void;
-  /** 语音密钥未验证时禁用试听，否则点了会弹设置页的缺 Key 提示 */
-  previewDisabled: boolean;
 }
+
+/** 音色行试听按钮的宽度，朗读语言行右侧留同样宽的空位，两个下拉的右缘才对齐 */
+const PREVIEW_SLOT = 'w-10';
 
 export function LandingIdentityPage({
   character,
   draft,
   voices,
   onPatch,
-  onPreviewingChange,
-  previewDisabled,
 }: LandingIdentityPageProps) {
   const { t } = useTranslation();
   const form = draft ?? character.profile;
   if (!form) return null;
 
+  /** 名字输入框没有写宽度时按 size 与字体平均字宽取固有宽度，Windows 的字体比 Mac 宽几像素会伸出卡片，所以撑满所在轨道并允许收到 0 */
   const inputClass =
-    'h-8 rounded-lg border border-border px-3 text-body focus:outline-none focus:ring-2 focus:ring-primary/40';
+    'h-8 w-full min-w-0 rounded-lg border border-border px-3 text-body focus:outline-none focus:ring-2 focus:ring-primary/40';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="landing-page">
@@ -707,8 +645,8 @@ export function LandingIdentityPage({
               size="lg"
               className="h-24 w-24 shrink-0 border border-border"
             />
-            {/* 标签列取最宽标签，两行控件左缘对齐。名字是单行输入，简介是多行文本域，高度随内容长，标签贴首行对齐 */}
-            <div className="grid min-w-0 flex-1 grid-cols-[max-content_1fr] items-start gap-x-3 gap-y-2.5">
+            {/* 标签列取最宽标签，两行控件左缘对齐。控件列的轨道下限是 0，不随内容的固有宽度撑开。名字是单行输入，简介是多行文本域，高度随内容长，标签贴首行对齐 */}
+            <div className="grid min-w-0 flex-1 grid-cols-[max-content_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5">
               <span className="pt-[6px] text-body text-muted-foreground">
                 {t('landing.nameLabel')}
               </span>
@@ -723,7 +661,7 @@ export function LandingIdentityPage({
               <Textarea
                 data-testid="identity-desc"
                 rows={2}
-                className="min-h-0 resize-none rounded-lg border-border px-3 py-1.5 text-[13px] leading-[1.5] [field-sizing:content] focus-visible:ring-primary/40"
+                className="min-h-0 min-w-0 resize-none rounded-lg border-border px-3 py-1.5 text-[13px] leading-[1.5] [field-sizing:content] focus-visible:ring-primary/40"
                 value={form.description}
                 onChange={(e) => onPatch({ description: e.target.value })}
               />
@@ -733,7 +671,7 @@ export function LandingIdentityPage({
           <h3 className="mb-1 text-[15px] font-bold text-foreground">
             {t('landing.voiceSection')}
           </h3>
-          {/* 两行都是标签 64 宽加控件撑满，无分隔线，用上边距保持行距 */}
+          {/* 两行都是标签 64 宽加控件，无分隔线，用上边距保持行距。音色行的下拉右侧是试听按钮，朗读语言行的下拉与音色下拉同宽，右侧留出同样宽的空位，两个下拉的右缘对齐 */}
           <div className="mt-2 flex items-center gap-3">
             <span className="w-16 shrink-0 text-[13px] text-[#444]">
               {t('landing.voiceLabel')}
@@ -742,32 +680,38 @@ export function LandingIdentityPage({
               voices={voices}
               voiceId={form.voiceId}
               onChange={(voiceId) => onPatch({ voiceId })}
-              onPreviewingChange={onPreviewingChange}
-              previewDisabled={previewDisabled}
               voiceLanguage={form.voiceLanguage}
               className="min-w-0 flex-1"
               triggerClassName="h-10 w-full rounded-[10px]"
+              buttonClassName={cn(
+                'h-10 rounded-[10px] text-primary',
+                PREVIEW_SLOT
+              )}
             />
           </div>
           <div className="mt-2.5 flex items-center gap-3">
             <span className="w-16 shrink-0 text-[13px] text-[#444]">
               {t('landing.voiceLanguage')}
             </span>
-            <Select
-              value={form.voiceLanguage}
-              onValueChange={(voiceLanguage) => onPatch({ voiceLanguage })}
-            >
-              <SelectTrigger className="h-10 w-full rounded-[10px] text-body">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {VOICE_LANGUAGES.map((l) => (
-                  <SelectItem key={l.value} value={l.value}>
-                    {t(l.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <Select
+                value={form.voiceLanguage}
+                onValueChange={(voiceLanguage) => onPatch({ voiceLanguage })}
+              >
+                <SelectTrigger className="h-10 w-full rounded-[10px] text-body">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VOICE_LANGUAGES.map((l) => (
+                    <SelectItem key={l.value} value={l.value}>
+                      {t(l.labelKey)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {/* 试听按钮的空位，宽度与音色行的按钮一致 */}
+              <span className={cn('shrink-0', PREVIEW_SLOT)} aria-hidden />
+            </div>
           </div>
         </section>
 
@@ -797,12 +741,13 @@ const HIGHLIGHTS = [
 ];
 
 /** 亮点块的句子比别的卡片长，双列时每块要留得下一截带逗号的话，所以这页的断点比别的页高；之下改单列，图标在左句子在右的横排 */
+/** 双列时两行按内容定高，整块在中段垂直居中。safe 让中段不够高时退回顶对齐，上面那行不会被裁掉 */
 const HL_GRID_TWO_COLS =
-  '[@container(min-width:640px)]:grid-cols-2 [@container(min-width:640px)]:grid-rows-2';
+  '[@container(min-width:640px)]:grid-cols-2 [@container(min-width:640px)]:[align-content:safe_center]';
 const HL_TILE_TWO_COLS =
-  '[@container(min-width:640px)]:min-h-[200px] [@container(min-width:640px)]:flex-col [@container(min-width:640px)]:items-stretch [@container(min-width:640px)]:justify-center [@container(min-width:640px)]:gap-0 [@container(min-width:640px)]:px-8 [@container(min-width:640px)]:py-7';
+  '[@container(min-width:640px)]:min-h-[168px] [@container(min-width:640px)]:flex-col [@container(min-width:640px)]:items-stretch [@container(min-width:640px)]:justify-center [@container(min-width:640px)]:gap-0 [@container(min-width:640px)]:px-7 [@container(min-width:640px)]:py-6';
 
-/** 一切就绪：四条亮点各配一枚图标与一句定稿文案，双列时两行两列撑满中段，单列时四行横排，出口只有页脚的开始对话 */
+/** 一切就绪：四条亮点各配一枚图标与一句定稿文案，双列时两行两列按内容定高并在中段垂直居中，单列时四行横排，出口只有页脚的开始对话 */
 export function LandingHighlightsPage() {
   const { t } = useTranslation();
   return (
@@ -825,11 +770,11 @@ export function LandingHighlightsPage() {
               HL_TILE_TWO_COLS
             )}
           >
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#F5FAFF] text-primary">
-              <Icon className="h-[26px] w-[26px]" />
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-[#F5FAFF] text-primary">
+              <Icon className="h-[22px] w-[22px]" />
             </span>
             {/* 句子只在逗号后折行不拆词，窄窗口下一截放不下才兜底硬断 */}
-            <p className="text-[18px] font-semibold leading-[1.6] text-foreground [word-break:keep-all] [overflow-wrap:anywhere] [@container(min-width:640px)]:mt-[18px]">
+            <p className="text-[17px] font-semibold leading-[1.6] text-foreground [word-break:keep-all] [overflow-wrap:anywhere] [@container(min-width:640px)]:mt-[14px]">
               {t(key)}
             </p>
           </div>

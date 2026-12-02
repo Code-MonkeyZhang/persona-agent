@@ -70,7 +70,7 @@ function makeTemplate(name: string, voiceId: string): LandingTemplateProfile {
 const whaleGirlAgent = makeAgent('wg-1', '鲸鱼娘');
 const templates = {
   'whale-girl': makeTemplate('鲸鱼娘', 'female-shaonv-jingpin'),
-  'deepseek-d': makeTemplate('鲸鱼男', 'lengdan_xiongzhang'),
+  'deepseek-d': makeTemplate('鲸鱼男', 'Chinese (Mandarin)_Reliable_Executive'),
 };
 
 describe('shouldAutoShowWizard', () => {
@@ -146,7 +146,7 @@ describe('resolveLandingCharacters', () => {
       name: '鲸鱼男',
       description: '鲸鱼男 的模板简介',
       systemPrompt: '鲸鱼男 的模板提示词',
-      voiceId: 'lengdan_xiongzhang',
+      voiceId: 'Chinese (Mandarin)_Reliable_Executive',
       voiceLanguage: 'zh',
     });
     expect(characters[1]!.avatarHash).toBe('鲸鱼男-template-hash');
@@ -405,6 +405,7 @@ describe('landingScriptKeys', () => {
     ]);
     expect(landingScriptKeys('model', 'openai')).toEqual([
       'landing.script.model.form.1',
+      'landing.script.model.form.2',
     ]);
     expect(landingScriptKeys('voice', null)).toEqual([
       'landing.script.voice.1',
@@ -419,7 +420,7 @@ describe('landingScriptKeys', () => {
     ]);
   });
 
-  it('adds up to the fourteen lines of the script across the whole walk', () => {
+  it('adds up to the fifteen lines of the script across the whole walk', () => {
     const keys = [
       ...landingScriptKeys('open', null),
       ...landingScriptKeys('model', null),
@@ -428,8 +429,8 @@ describe('landingScriptKeys', () => {
       ...landingScriptKeys('identity', null),
       ...landingScriptKeys('highlights', null),
     ];
-    expect(keys).toHaveLength(14);
-    expect(new Set(keys).size).toBe(14);
+    expect(keys).toHaveLength(15);
+    expect(new Set(keys).size).toBe(15);
   });
 });
 

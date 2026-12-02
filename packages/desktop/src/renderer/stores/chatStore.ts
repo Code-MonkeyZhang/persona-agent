@@ -15,6 +15,7 @@ import type {
   UsageSnapshot,
   CompressionFailReason,
   CompressionRecord,
+  ProviderStatus,
 } from '@persona/shared';
 import {
   buildPreviewText,
@@ -39,6 +40,7 @@ import { useAgentStore } from './agentStore';
 import { useSessionStore, stripLastTextThought } from './sessionStore';
 import { usePerformanceStore } from './performanceStore';
 import { useVoiceStore } from './voiceStore';
+import { useProviderStore } from './providerStore';
 
 /**
  * 将 step_complete 消息中的思考过程和工具调用转换为 Thought 数组。
@@ -224,6 +226,53 @@ function withLoadingState(sessionState: SessionChatState): SessionChatState {
     isLoading: true,
     liveRun: { steps: [] },
   };
+}
+
+/**
+ * 发送前的本地拒收：用户消息照常上屏，紧跟一条红底提示，不进生成态也不发起回合。
+ * 断连与供应商没有密钥两种情况共用，提示文案由调用方给。
+ */
+function appendLocalRejection(
+  sessionId: string,
+  content: string,
+  messageExtra: Partial<UIMessage> | undefined,
+  reason: string
+): void {
+  useChatStore.setState((state) => {
+    const newStates = new Map(state.sessionStates);
+    const sessionState = newStates.get(sessionId) || {
+      messages: [],
+      isLoading: false,
+      ...emptyPending(),
+    };
+    newStates.set(sessionId, {
+      messages: [
+        ...sessionState.messages,
+        createMessage('user', content, messageExtra),
+        createMessage('error', reason),
+      ],
+      isLoading: false,
+      ...emptyPending(),
+    });
+    return { sessionStates: newStates };
+  });
+}
+
+/**
+ * 这一回合要用的供应商在本地凭证表里的那一项。
+ * 会话自带模型优先，否则取角色默认，与服务端拼运行配置的取法一致。
+ * 供应商不在表里时返回 undefined，由调用方放行交给服务端判断。
+ */
+function resolveTurnProvider(
+  agentId: string,
+  sessionId: string
+): ProviderStatus | undefined {
+  const providerId =
+    useSessionStore.getState().sessions.find((s) => s.id === sessionId)?.model
+      ?.provider ??
+    useAgentStore.getState().agents.find((a) => a.id === agentId)?.defaultModel
+      .provider;
+  return useProviderStore.getState().providers.find((p) => p.id === providerId);
 }
 
 /** 单个 session 的聊天状态 */
@@ -441,28 +490,29 @@ export const useChatStore = create<ChatStore>((set, get) => {
       const messageExtra = attachments.length > 0 ? { attachments } : undefined;
 
       if (connectionStatus !== 'connected') {
-        set((state) => {
-          const newStates = new Map(state.sessionStates);
-          const sessionState = newStates.get(sessionId) || {
-            messages: [],
-            isLoading: false,
-            ...emptyPending(),
-          };
-          newStates.set(sessionId, {
-            messages: [
-              ...sessionState.messages,
-              createMessage('user', content, messageExtra),
-              createMessage(
-                'error',
-                'Cannot connect to server. Please ensure Agent Server is running.'
-              ),
-            ],
-            isLoading: false,
-            ...emptyPending(),
-          });
-          return { sessionStates: newStates };
-        });
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          'Cannot connect to server. Please ensure Agent Server is running.'
+        );
         toast.error('Cannot connect to server');
+        return;
+      }
+
+      /** 没有密钥的供应商发不出回合，服务端拼运行配置时会抛错，这里在本地先拦下并把原因说清楚 */
+      const turnProvider = resolveTurnProvider(agentId, sessionId);
+      if (turnProvider && !turnProvider.hasAuth) {
+        logger.warn('Turn rejected, provider has no key', {
+          sessionId,
+          provider: turnProvider.id,
+        });
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          i18n.t('inputBox.providerKeyMissing', { provider: turnProvider.name })
+        );
         return;
       }
 

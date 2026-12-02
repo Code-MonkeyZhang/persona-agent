@@ -6,8 +6,8 @@
  * 翻页按走向决定滑入方向，前进从右进，退回从左进
  * 角色按记录文件解析，角色存在读它自己的，否则读模板档案，两个都在时不请求模板
  * 角色栏按页序与验证结果推导表情，按页序取台本，每页进页说第一句，点立绘或气泡切下一句循环，密钥判为无效时换失败表情并用失败句盖住台本
- * 两页的密钥验证接真实接口，通过才落盘。模型页的继续按钮与提交时默认模型的携带共用凭据可信这一个判断
- * 声音页的试听只播样本，角色栏不出声浪，身份页的试听让栏顶气泡换成声浪，换主角与翻页立即停掉
+ * 两页的密钥验证接真实接口，通过才落盘，验证通过前两页的继续都禁用。模型页的继续按钮与提交时默认模型的携带共用凭据可信这一个判断
+ * 声音页的试听只播样本，不改默认音色，角色栏不出声浪，换主角与翻页立即停掉
  * 读出声只在身份页与一切就绪页，音色跟着主角当前的那把走，声音页与退回前几页都静音
  * 点开始对话把两个角色拼成一次提交发给提交接口，成功后交给 App 关引导、刷列表并落到主角，部分失败停在最后一页红字重试
  * 首次打开不设跳过，主动打开右上角可关闭，Esc 等价，关闭回到打开前的视图且不发任何请求
@@ -383,8 +383,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
     state.voiceKeyStatus,
     landingTemplateProfile(character.template).failPose
   );
-  /** 声浪气泡只跟身份页的试听走，声音页点音色只播样本，立绘顶上不出气泡 */
-  const speaking = state.step === 'identity' && !!state.previewingVoiceId;
 
   /** 读出声的音色与朗读语言跟主角当前的那把走，草稿优先于底稿 */
   const readVoiceId =
@@ -401,12 +399,8 @@ export function LandingView({ onComplete }: LandingViewProps) {
    * 失败只落日志，不打断流程。
    */
   useEffect(() => {
-    if (
-      (state.step !== 'identity' && state.step !== 'highlights') ||
-      !line ||
-      state.voiceKeyStatus !== 'saved'
-    )
-      return;
+    if (state.step !== 'identity' && state.step !== 'highlights') return;
+    if (!line) return;
     const { apiKey, model } = ttsRef.current;
     if (!apiKey || !readVoiceId) return;
     const languageBoost = getLanguageBoost(readLanguage);
@@ -425,7 +419,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
       cancelled = true;
       audioPlayer.stop();
     };
-  }, [line, state.step, state.voiceKeyStatus]);
+  }, [line, state.step]);
 
   /** 进表单的模型预填：角色存在时 defaultModel 是它自己的现值，所以主动打开时进它用的那家预填的就是现值 */
   const onOpenProvider = (providerId: string) => {
@@ -513,6 +507,12 @@ export function LandingView({ onComplete }: LandingViewProps) {
       void finish();
       return;
     }
+    // 两项可选配置的状态跟着翻页一起记下，用户跳过密钥后再报聊天不可用时据此回溯
+    logger.info('[Landing] main', {
+      step: state.step,
+      modelTrusted: credentialTrusted,
+      voiceKey: state.voiceKeyStatus,
+    });
     setDir(1);
     dispatch({ type: 'next' });
   };
@@ -557,7 +557,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
           <LandingVoiceProviderPage
             state={state}
             dispatch={dispatch}
-            character={character}
             voices={presetVoices}
             onVerify={() => void verifyVoiceKey()}
           />
@@ -578,13 +577,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
                 });
               }
             }}
-            onPreviewingChange={(voiceId) =>
-              dispatch({
-                type: voiceId ? 'previewStart' : 'previewStop',
-                voiceId: voiceId ?? '',
-              })
-            }
-            previewDisabled={state.voiceKeyStatus !== 'saved'}
           />
         );
       case 'highlights':
@@ -602,7 +594,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
         character={character}
         pose={pose}
         line={line}
-        speaking={speaking}
         onAdvance={onAdvance}
         nextLabel={t('landing.nextLine')}
       />
@@ -618,8 +609,8 @@ export function LandingView({ onComplete }: LandingViewProps) {
             <X className="h-4 w-4" />
           </button>
         )}
-        {/* 右区自己当容器，页内的网格按它的宽度决定几列，内容超出时正常滚动 */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto [container-type:inline-size]">
+        {/* 右区自己当容器，页内的网格按它的宽度决定几列，内容超出时纵向正常滚动。翻页动画横移 8px，横向溢出会出滚动条，Windows 上一闪可见，横向藏掉 */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [container-type:inline-size]">
           {ready && (
             // custom 要同时给 AnimatePresence 与页面自己：前者管退出中的页，后者管新挂载的页
             <AnimatePresence mode="wait" initial={false} custom={dir}>
@@ -638,7 +629,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
             </AnimatePresence>
           )}
         </div>
-        {/* 页脚三栏，步骤点落在中栏，对右区居中，不被两侧按钮的宽度带偏。模型页凭据不可信时主按钮禁用 */}
+        {/* 页脚三栏，步骤点落在中栏，对右区居中，不被两侧按钮的宽度带偏。密钥不是翻页的条件，模型页与声音页不配置也能继续，主按钮只在提交中与身份页名字为空时禁用 */}
         <footer className="mt-6 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-border/60 pt-[22px]">
           {canBack && (
             <Button
@@ -677,11 +668,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
             )}
             <Button
               data-testid="landing-main"
-              disabled={
-                finishing ||
-                (state.step === 'model' && !credentialTrusted) ||
-                identityNameEmpty
-              }
+              disabled={finishing || identityNameEmpty}
               onClick={onMain}
             >
               {mainLabel}
