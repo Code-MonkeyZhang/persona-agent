@@ -247,10 +247,8 @@ describe('readTemplateProfile', () => {
   it('projects the zh-CN whale-girl profile with an avatar hash', () => {
     const profile = readTemplateProfile('whale-girl', 'zh-CN');
 
-    expect(profile.name).toBe('鲸鱼娘');
-    expect(profile.description).toBe(
-      '热情话多的全能小女仆。写代码、解数学、读文档，包在她身上。'
-    );
+    expect(profile.name).toBe('大肥鱼');
+    expect(profile.description).toBe('Deepseek系列的女性拟人化形象');
     expect(profile.voiceId).toBe('female-shaonv-jingpin');
     expect(profile.voiceLanguage).toBe('zh');
     expect(profile.defaultModel).toBeNull();
@@ -261,7 +259,7 @@ describe('readTemplateProfile', () => {
   it('reads the en profile with an English voice language', () => {
     const profile = readTemplateProfile('whale-girl', 'en');
 
-    expect(profile.name).toBe('Whale Girl');
+    expect(profile.name).toBe('Deepseek Girl');
     expect(profile.voiceLanguage).toBe('en');
     expect(profile.systemPrompt.split('\n')[0]).toBe('## Who you are');
   });
@@ -316,7 +314,7 @@ describe('commitLanding', () => {
       readJson(
         path.join(readAgentDir(result.status.agentIds[0]!), 'config.json')
       ).name
-    ).toBe('Whale Girl');
+    ).toBe('Deepseek Girl');
   });
 
   it('updates an existing character in place and keeps createdAt', () => {
@@ -376,7 +374,7 @@ describe('commitLanding', () => {
     );
 
     expect(second.created).toHaveLength(1);
-    expect(second.created[0]!.name).toBe('鲸鱼男');
+    expect(second.created[0]!.name).toBe('D老师');
     expect(
       readJson(path.join(readAgentDir(whaleGirlId), 'config.json'))
     ).toMatchObject({ name: '第二次', createdAt });
@@ -384,7 +382,7 @@ describe('commitLanding', () => {
   });
 
   it('records a failed character, keeps onboarded pending and heals on retry', () => {
-    // 损坏的 fixture：鲸鱼娘指向真实模板，鲸鱼男的档案是非法 json
+    // 损坏的 fixture：大肥鱼指向真实模板，D老师的档案是非法 json
     const badDir = path.join(tempDir, 'bad-templates');
     fs.mkdirSync(badDir, { recursive: true });
     fs.symlinkSync(
