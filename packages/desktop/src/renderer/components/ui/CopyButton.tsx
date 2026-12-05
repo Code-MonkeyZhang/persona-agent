@@ -5,36 +5,49 @@
 
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { copyText } from '../../lib/clipboard';
 
 interface CopyButtonProps extends Omit<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   'onClick' | 'children'
 > {
   text: string;
+  /** 对勾停多久，默认 2000 毫秒 */
+  copiedDuration?: number;
   onCopied?: () => void;
   onError?: () => void;
   children?: (copied: boolean) => React.ReactNode;
 }
 
 /**
- * 复制按钮组件，点击后写入剪贴板，2 秒内显示勾选图标。
+ * 复制按钮组件，点击后经 copyText 写入剪贴板，默认 2 秒内显示勾选图标。
  * 不传 children 时默认渲染 Copy/Check 图标切换。
  */
 export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
-  ({ text, onCopied, onError, children, className, ...buttonProps }, ref) => {
+  (
+    {
+      text,
+      copiedDuration = 2000,
+      onCopied,
+      onError,
+      children,
+      className,
+      ...buttonProps
+    },
+    ref
+  ) => {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = () => {
-      navigator.clipboard
-        .writeText(text)
-        .then(() => {
-          setCopied(true);
-          onCopied?.();
-          setTimeout(() => setCopied(false), 2000);
-        })
-        .catch(() => {
+      void copyText(text).then((ok) => {
+        if (!ok) {
           onError?.();
-        });
+          return;
+        }
+        setCopied(true);
+        onCopied?.();
+        setTimeout(() => setCopied(false), copiedDuration);
+      });
     };
 
     return (

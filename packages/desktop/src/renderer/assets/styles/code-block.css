@@ -109,3 +109,54 @@
   background: transparent !important;
   padding: 0 !important;
 }
+
+/* ============================================
+   Plain Code Block 小窗气泡里的紧凑代码块
+   不折叠，长行折行，复制钮鼠标挪上去才出来。深色面上的配色在 mini.css 的 mini-ink 下
+   ============================================ */
+
+.code-block-plain {
+  position: relative;
+}
+
+.code-block-plain pre {
+  margin: 0;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-content);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* highlight.js 主题给 code 加的留白和底色在这里用不上，留白由 pre 给，底色由外壳给 */
+.code-block-plain code.hljs {
+  padding: 0;
+  background: transparent;
+}
+
+.code-block-copy {
+  position: absolute;
+  right: 10px;
+  top: 6px;
+  display: inline-flex;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.code-block-wrapper:hover .code-block-copy {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-block-copy {
+    transition: none;
+  }
+}

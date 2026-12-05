@@ -33,7 +33,9 @@ import {
 import { useAttachments } from '@/hooks/useAttachments';
 
 /** 已上传态的附件样板 */
-function uploadedAttachment(overrides: Partial<UIAttachment> = {}): UIAttachment {
+function uploadedAttachment(
+  overrides: Partial<UIAttachment> = {}
+): UIAttachment {
   return {
     id: 'a1',
     kind: 'image',
@@ -58,7 +60,12 @@ describe('toContentBlocks', () => {
   it('builds block array with text first', () => {
     const blocks = toContentBlocks('看图', [
       uploadedAttachment(),
-      uploadedAttachment({ id: 'a2', kind: 'file', name: '报表.zip', bytes: 5 }),
+      uploadedAttachment({
+        id: 'a2',
+        kind: 'file',
+        name: '报表.zip',
+        bytes: 5,
+      }),
     ]);
     expect(blocks).toEqual([
       { type: 'text', text: '看图' },
@@ -159,7 +166,10 @@ describe('userRowLabel', () => {
   });
 
   it('纯图片消息显示 Image 加真实后缀，jpeg 归一为 jpg', () => {
-    const jpeg = uploadedAttachment({ name: '照片.jpeg', mimeType: 'image/jpeg' });
+    const jpeg = uploadedAttachment({
+      name: '照片.jpeg',
+      mimeType: 'image/jpeg',
+    });
     expect(userRowLabel('', [jpeg])).toBe('Image.jpg');
   });
 
@@ -256,6 +266,22 @@ describe('useAttachments', () => {
       result.current.addFiles(files);
     });
     expect(result.current.items).toHaveLength(20);
+    expect(onLimitReached).toHaveBeenCalledTimes(1);
+  });
+
+  /** 测试传了 maxCount 时按它算上限，小窗只收 6 个 */
+  it('honours maxCount when given', async () => {
+    const onLimitReached = vi.fn();
+    const { result } = renderHook(() =>
+      useAttachments({ maxCount: 6, onLimitReached })
+    );
+    const files = Array.from({ length: 8 }, (_, i) =>
+      makeFile(`f${i}.txt`, 'text/plain')
+    );
+    await act(async () => {
+      result.current.addFiles(files);
+    });
+    expect(result.current.items).toHaveLength(6);
     expect(onLimitReached).toHaveBeenCalledTimes(1);
   });
 

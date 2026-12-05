@@ -158,6 +158,73 @@ const api: WindowAPI = {
       return () =>
         ipcRenderer.removeListener(IPC.WINDOW_MAXIMIZED_CHANGED, listener);
     },
+
+    /**
+     * 拖小窗的三个单向消息，移动事件每秒上百次，走 send 不走 invoke
+     * @param screenX - 光标的屏幕横坐标
+     * @param screenY - 光标的屏幕纵坐标
+     */
+    dragStart: (screenX, screenY) =>
+      ipcRenderer.send(IPC.WINDOW_DRAG_START, screenX, screenY),
+    dragMove: (screenX, screenY) =>
+      ipcRenderer.send(IPC.WINDOW_DRAG_MOVE, screenX, screenY),
+    dragEnd: () => ipcRenderer.send(IPC.WINDOW_DRAG_END),
+  },
+
+  /** 小窗的开关、状态、悬停显示与缩放档位，通过 IPC 转发到主进程的 MiniWindowController */
+  miniWindow: {
+    /** 切换小窗的开关，返回操作以后开着没 */
+    toggle: () =>
+      ipcRenderer.invoke(IPC.WINDOW_MINI_TOGGLE) as Promise<boolean>,
+
+    /** 关掉小窗，竖排最下面的关闭按钮用，已经关着就什么都不做 */
+    close: () => ipcRenderer.invoke(IPC.WINDOW_MINI_CLOSE),
+
+    /** 查询小窗现在开着没 */
+    getState: () =>
+      ipcRenderer.invoke(IPC.WINDOW_MINI_STATE) as Promise<boolean>,
+
+    /**
+     * 监听小窗开关变化，主窗口的侧边栏入口据此变色
+     * @param callback - 开关变化时的回调，收到最新状态
+     * @returns 退订函数
+     */
+    onChanged: (callback) => {
+      const listener = (_: Electron.IpcRendererEvent, open: boolean) =>
+        callback(open);
+      ipcRenderer.on(IPC.WINDOW_MINI_CHANGED, listener);
+      return () =>
+        ipcRenderer.removeListener(IPC.WINDOW_MINI_CHANGED, listener);
+    },
+
+    /** 报当前缩放档位，启动时一次，改了一次 */
+    setScale: (scale) => ipcRenderer.invoke(IPC.WINDOW_MINI_SCALE, scale),
+
+    /** 查询悬停显示开着没，事实在主进程 electron-store */
+    getHoverReveal: () =>
+      ipcRenderer.invoke(
+        IPC.WINDOW_MINI_HOVER_REVEAL_STATE
+      ) as Promise<boolean>,
+
+    /** 改悬停显示，主进程持久化以后推给所有窗口 */
+    setHoverReveal: (enabled) =>
+      ipcRenderer.invoke(IPC.WINDOW_MINI_HOVER_REVEAL, enabled),
+
+    /**
+     * 监听悬停显示变化，设置页和托盘菜单改的都会推过来
+     * @param callback - 变化时的回调，收到最新的开关
+     * @returns 退订函数
+     */
+    onHoverRevealChanged: (callback) => {
+      const listener = (_: Electron.IpcRendererEvent, enabled: boolean) =>
+        callback(enabled);
+      ipcRenderer.on(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, listener);
+      return () =>
+        ipcRenderer.removeListener(
+          IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED,
+          listener
+        );
+    },
   },
 
   /** 更新检查相关方法，通过 IPC 转发到主进程的 electron-updater */

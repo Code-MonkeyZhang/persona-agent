@@ -1,17 +1,19 @@
 /**
  * @file src/renderer/components/settings/ChatSettingsForm.tsx
- * @description 聊天设置页，收压缩偏好、陪伴演出与消息三组
- * 压缩偏好的配置本体是服务端全局那份，呼吸、思考气泡与思考过程入口三个开关按设备本地存，界面归组在同一页
+ * @description 聊天设置页，收压缩偏好、陪伴演出、小窗模式与消息四组
+ * 压缩偏好的配置本体是服务端全局那份，呼吸、思考气泡与思考过程入口三个开关按设备本地存，小窗模式的四项也按设备本地存，界面归组在同一页
  */
 
 import React, { useState } from 'react';
 import * as Collapsible from '@radix-ui/react-collapsible';
 import { useTranslation } from 'react-i18next';
+import { MINI_SCALE_OPTIONS } from '@shared/mini-window';
 import { useConfigStore } from '../../stores/configStore';
 import type { CompressionPrefs } from '../../stores/configStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { Switch } from '../ui/Switch';
 import { Card } from '../ui/Card';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingRow } from '../common/SettingRow';
 import { NumberInput } from '../agent-editor/NumberInput';
 
@@ -97,7 +99,80 @@ function CompressionCard() {
 }
 
 /**
- * 聊天设置表单组件，压缩偏好卡、演出卡与消息卡
+ * 小窗模式卡。立绘形态、小窗自己的呼吸、悬停显示与缩放四项都读 settingsStore，按设备本地留存
+ * 立绘形态、呼吸和缩放存在 localStorage。悬停显示的事实在主进程，托盘的右键菜单也能改它，这边改了是报给主进程，那边改了主进程推回来
+ * 呼吸动画那一行只管小窗，和演出卡里的那一行各管各的。缩放是五档里选一档，改了主进程立刻改窗口大小
+ */
+function MiniWindowCard() {
+  const { t } = useTranslation();
+  const miniSpriteCrop = useSettingsStore((s) => s.miniSpriteCrop);
+  const setMiniSpriteCrop = useSettingsStore((s) => s.setMiniSpriteCrop);
+  const miniBreathEnabled = useSettingsStore((s) => s.miniBreathEnabled);
+  const setMiniBreathEnabled = useSettingsStore((s) => s.setMiniBreathEnabled);
+  const miniHoverReveal = useSettingsStore((s) => s.miniHoverReveal);
+  const setMiniHoverReveal = useSettingsStore((s) => s.setMiniHoverReveal);
+  const miniScale = useSettingsStore((s) => s.miniScale);
+  const setMiniScale = useSettingsStore((s) => s.setMiniScale);
+
+  return (
+    <Card
+      title={t('config.miniWindow')}
+      titleClassName="text-title-section font-semibold"
+    >
+      <div className="flex flex-col gap-4">
+        <SettingRow
+          label={t('config.miniSpriteCrop')}
+          tooltip={t('config.miniSpriteCropDesc')}
+        >
+          <SegmentedControl
+            value={miniSpriteCrop}
+            onChange={setMiniSpriteCrop}
+            aria-label={t('config.miniSpriteCrop')}
+            options={[
+              { value: 'half', label: t('config.miniSpriteHalf') },
+              { value: 'contain', label: t('config.miniSpriteFull') },
+            ]}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t('config.breathAnimation')}
+          tooltip={t('config.miniBreathDesc')}
+        >
+          <Switch
+            checked={miniBreathEnabled}
+            onCheckedChange={setMiniBreathEnabled}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t('config.miniHoverReveal')}
+          tooltip={t('config.miniHoverRevealDesc')}
+        >
+          <Switch
+            checked={miniHoverReveal}
+            onCheckedChange={setMiniHoverReveal}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t('config.miniScale')}
+          tooltip={t('config.miniScaleDesc')}
+        >
+          <SegmentedControl
+            value={miniScale}
+            onChange={setMiniScale}
+            aria-label={t('config.miniScale')}
+            options={MINI_SCALE_OPTIONS.map((value) => ({
+              value,
+              label: String(value),
+            }))}
+          />
+        </SettingRow>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * 聊天设置表单组件，压缩偏好卡、演出卡、小窗模式卡与消息卡
  * 呼吸、思考气泡与思考过程入口三个开关绑定 settingsStore，按设备本地持久化，不进服务端
  */
 export const ChatSettingsForm: React.FC = () => {
@@ -148,6 +223,8 @@ export const ChatSettingsForm: React.FC = () => {
           </SettingRow>
         </div>
       </Card>
+
+      <MiniWindowCard />
 
       {/* 消息卡：思考过程入口开关，关掉只是不渲染入口，消息数据不动 */}
       <Card

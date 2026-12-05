@@ -29,7 +29,8 @@ import {
   WebSocketClient,
   resolveTimelineIconUrl,
 } from '../lib/api';
-import { getOrCreateDeviceId } from '../lib/device-id';
+import { getInitiatorDeviceId } from '../lib/device-id';
+import { WINDOW_KIND } from '../lib/window-kind';
 import { toContentBlocks, fromContentBlocks } from '../lib/attachments';
 import type { UIAttachment } from '../types/chat';
 import { toast } from './toastStore';
@@ -552,11 +553,19 @@ export const useChatStore = create<ChatStore>((set, get) => {
         const agentName = useAgentStore
           .getState()
           .agents.find((a) => a.id === agentId)?.name;
+        // 小窗里没有模型选择器，这条提示让它去主窗口选，文案另给一条
         appendLocalRejection(
           sessionId,
           content,
           messageExtra,
-          i18n.t('inputBox.modelMissing', { name: agentName ?? agentId })
+          i18n.t(
+            WINDOW_KIND === 'mini'
+              ? 'mini.modelMissing'
+              : 'inputBox.modelMissing',
+            {
+              name: agentName ?? agentId,
+            }
+          )
         );
         return;
       }
@@ -1172,7 +1181,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_ready': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_ready ignored: initiated by another device');
             break;
@@ -1198,7 +1207,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_error': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_error ignored: initiated by another device');
             break;

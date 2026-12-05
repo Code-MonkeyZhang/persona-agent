@@ -1,6 +1,6 @@
 /**
  * @file src/renderer/components/common/Markdown.tsx
- * @description Markdown 渲染组件，基于 react-markdown 封装自定义渲染器，内含私有 CodeBlock 子组件
+ * @description Markdown 渲染组件，基于 react-markdown 封装自定义渲染器，内含私有的 CodeBlock 与 PlainCodeBlock 两个子组件，按 variant 选
  */
 
 import { useMemo, useState, useEffect, type ReactNode } from 'react';
@@ -119,6 +119,33 @@ function CodeBlock({ lang, code, highlightElement }: CodeBlockProps) {
   );
 }
 
+/** 紧凑代码块只要代码和上好色的元素，语言名用不上 */
+interface PlainCodeBlockProps {
+  code: string;
+  highlightElement: ReactNode;
+}
+
+/**
+ * 紧凑代码块，小窗气泡里用，照 cindy 的做法
+ * 不折叠，有几行都显示出来，长行自动折到下一行不出现横向滚动条
+ * 上面没有语言名那一栏也没有行号，只有一个鼠标挪上去才出来的复制图标，点了变对勾停 1500 毫秒
+ */
+function PlainCodeBlock({ code, highlightElement }: PlainCodeBlockProps) {
+  const { t } = useTranslation();
+  return (
+    <div className="code-block-wrapper code-block-plain">
+      <CopyButton
+        text={code}
+        copiedDuration={1500}
+        className="code-block-copy"
+        title={t('codeBlock.copy')}
+        aria-label={t('codeBlock.copy')}
+      />
+      <pre>{highlightElement}</pre>
+    </div>
+  );
+}
+
 /**
  * 从 React 元素树中递归提取纯文本内容，用于代码块的复制功能
  */
@@ -137,13 +164,19 @@ function getTextContent(children: ReactNode): string {
 interface MarkdownProps {
   content: string;
   className?: string;
+  /** default 是主窗口现在的样子。mini 是小窗气泡里的样子，不折叠，长行折行，没有语言名和行号 */
+  variant?: 'default' | 'mini';
 }
 
 /**
  * Markdown 渲染组件，自动识别围栏代码块并交给 CodeBlock 渲染，
  * 内联代码使用 .inline-code 样式，链接强制新窗口打开，表格外层加横向滚动容器
  */
-export function Markdown({ content, className }: MarkdownProps) {
+export function Markdown({
+  content,
+  className,
+  variant = 'default',
+}: MarkdownProps) {
   const components = useMemo(
     () => ({
       code({
@@ -170,7 +203,10 @@ export function Markdown({ content, className }: MarkdownProps) {
           </code>
         );
 
-        return (
+        // 语言名只留给 rehype-highlight 上色，紧凑变体不显示它
+        return variant === 'mini' ? (
+          <PlainCodeBlock code={rawCode} highlightElement={codeElement} />
+        ) : (
           <CodeBlock
             lang={lang}
             code={rawCode}
@@ -203,7 +239,7 @@ export function Markdown({ content, className }: MarkdownProps) {
         );
       },
     }),
-    []
+    [variant]
   );
 
   return (
