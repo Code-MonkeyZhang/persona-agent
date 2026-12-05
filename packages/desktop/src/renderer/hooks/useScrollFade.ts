@@ -1,6 +1,11 @@
 /**
  * @file src/renderer/hooks/useScrollFade.ts
  * @description 竖向滚动渐隐 hook，为隐藏滚动条的容器提供滚动位置指示
+ * 返回值
+ * - scrollRef 挂在滚动容器上，div 和 textarea 都行
+ * - maskImage 是渐隐遮罩，写到 maskImage 与 WebkitMaskImage 上
+ * - canScrollUp 与 canScrollDown 表示上头下头还有没有字
+ * - refresh 手动重量一次滚动位置，容器自己长高长矮时没有滚动事件，靠它补一次
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react';
@@ -21,10 +26,13 @@ export function useScrollFade(fadeSize = DEFAULT_FADE_SIZE) {
   const [canScrollDown, setCanScrollDown] = useState(false);
   /** 卸载清理函数，callback ref 重建或卸载时执行 */
   const cleanupRef = useRef<(() => void) | null>(null);
+  /** 当前容器量滚动位置的函数，refresh 经它补量 */
+  const updateRef = useRef<(() => void) | null>(null);
 
-  const scrollRef = useCallback((el: HTMLDivElement | null) => {
+  const scrollRef = useCallback((el: HTMLElement | null) => {
     cleanupRef.current?.();
     cleanupRef.current = null;
+    updateRef.current = null;
     if (!el) return;
 
     const update = () => {
@@ -40,11 +48,14 @@ export function useScrollFade(fadeSize = DEFAULT_FADE_SIZE) {
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
 
+    updateRef.current = update;
     cleanupRef.current = () => {
       el.removeEventListener('scroll', update);
       ro.disconnect();
     };
   }, []);
+
+  const refresh = useCallback(() => updateRef.current?.(), []);
 
   const maskImage = useMemo(() => {
     const mid = Math.round(fadeSize * MID_RATIO);
@@ -62,5 +73,5 @@ export function useScrollFade(fadeSize = DEFAULT_FADE_SIZE) {
     return undefined;
   }, [canScrollUp, canScrollDown, fadeSize]);
 
-  return { scrollRef, maskImage };
+  return { scrollRef, maskImage, canScrollUp, canScrollDown, refresh };
 }
