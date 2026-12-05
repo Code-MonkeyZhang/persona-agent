@@ -1,0 +1,41 @@
+/* ============ 小窗 ============ */
+
+/* 深色玻璃面。气泡、输入框、按钮、菜单与附件卡片共用这一套面，色值照 mini-demo */
+.mini-surface {
+  background: rgba(10, 10, 10, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  backdrop-filter: blur(24px) saturate(2);
+  -webkit-backdrop-filter: blur(24px) saturate(2);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+
+/* 竖排按钮挪上去垫一层淡主色，大小不变，按下也不变。头像按钮是换 agent 菜单的锚点，菜单跟着按钮量出来的位置摆，按钮变了大小菜单会跟着挪 */
+.mini-tool:hover {
+  background: hsl(var(--primary) / 0.4);
+}
+
+/* 竖排按钮的开着态。主色实底加浅色描边，必须写在 .mini-surface 和 .mini-tool:hover 后面才盖得住 */
+.mini-tool-on,
+.mini-tool-on:hover {
+  background: hsl(var(--primary) / 0.85);
+  border-color: rgba(125, 211, 252, 0.5);
+}
+
+/* 挪上去才出现的块。左边竖排按钮和输入框用它，附件卡片在输入框里面跟着一起走，0.3 秒淡入并上浮 8 像素，收起同长。
+   输入框里有字或有附件时不收，做法是父容器一直带着 mini-hov 类。
+   visibility 延迟 0.3 秒才藏，是为了收起时等淡出完 */
+.mini-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+.mini-hov .mini-reveal {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
