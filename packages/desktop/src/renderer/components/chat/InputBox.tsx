@@ -30,6 +30,7 @@ import {
   formatFileSize,
   getAttachmentPresentation,
   previewItemProps,
+  readClipboardFiles,
   MAX_ATTACHMENTS,
   MAX_ATTACH_BYTES,
 } from '../../lib/attachments';
@@ -286,16 +287,12 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         allowEmptySend: () => attachments.items.length > 0,
       });
 
-    /** 粘贴截图与文件：items 过滤 kind 为 file 后与选择器共用入口
+    /** 粘贴截图与文件：从剪贴板里取出文件后与选择器共用入口，取法在 readClipboardFiles
      *  没有文字时才 preventDefault，防文件名等脏内容进输入框；有文字走默认粘贴，图文两边都拿到 */
     const handlePaste = useCallback(
       (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-        const files = Array.from(e.clipboardData.items)
-          .filter((item) => item.kind === 'file')
-          .map((item) => item.getAsFile())
-          .filter((file): file is File => file !== null);
+        const { files, hasText } = readClipboardFiles(e.clipboardData);
         if (files.length === 0) return;
-        const hasText = e.clipboardData.getData('text/plain').length > 0;
         if (!hasText) e.preventDefault();
         logger.info('Paste received', { files: files.length, hasText });
         attachments.addFiles(files);

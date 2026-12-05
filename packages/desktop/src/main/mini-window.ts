@@ -1,0 +1,273 @@
+/**
+ * @file main/mini-window.ts
+ * @description 小窗控制器 - 管开关、位置记忆、缩放档位、悬停显示、拖动与状态变更通知
+ */
+
+import { screen } from 'electron';
+import type { BrowserWindow, Point, Rectangle, WebContents } from 'electron';
+import type Store from 'electron-store';
+import log from 'electron-log';
+import type { MiniScale } from '@shared/mini-window';
+import {
+  clampToWorkArea,
+  initialMiniBounds,
+  miniWindowSize,
+  rescaleKeepingBottomCenter,
+} from './mini-window-layout';
+
+/** 位置记在 store 里的键，只存 x 和 y */
+const BOUNDS_KEY = 'miniWindowBounds';
+
+/** 悬停显示记在 store 里的键 */
+const HOVER_REVEAL_KEY = 'miniHoverReveal';
+
+/** 拖动过程中 moved 连续触发，停这么多毫秒没再动才写盘 */
+const SAVE_DEBOUNCE_MS = 300;
+
+/** 拖动的起点，按下时的光标位置和窗口位置 */
+interface DragOrigin {
+  cursor: Point;
+  bounds: Rectangle;
+}
+
+interface MiniWindowControllerDeps {
+  /** 持久化实例，存上一次的位置 */
+  store: Store;
+  /** 主窗口的位置，首次打开时小窗摆在它旁边，没有主窗口时返回 null */
+  getMainWindowBounds: () => Rectangle | null;
+  /** 创建窗口，建窗细节留在入口 */
+  createMiniWindow: (bounds: Rectangle) => BrowserWindow;
+  /** 开着还是关着变了以后通知外面，由入口负责广播给所有窗口 */
+  onChange: (open: boolean) => void;
+  /** 悬停显示变了以后通知外面，由入口负责广播给所有窗口 */
+  onHoverRevealChange: (enabled: boolean) => void;
+}
+
+/** 从 store 读上一次的位置，没存过或者存的不是两个数就当没有 */
+function readStoredPosition(store: Store): Point | null {
+  const value = store.get(BOUNDS_KEY);
+  if (typeof value !== 'object' || value === null) return null;
+  const { x, y } = value as Record<string, unknown>;
+  return typeof x === 'number' && typeof y === 'number' ? { x, y } : null;
+}
+
+/** 位置的日志写法，和主进程其它日志一样用等号 */
+function describeBounds(bounds: Rectangle): string {
+  return `x=${bounds.x} y=${bounds.y} w=${bounds.width} h=${bounds.height}`;
+}
+
+/**
+ * 小窗控制器
+ * - 位置只存 x 和 y，宽高由档位算出来
+ * - 关就是销毁，不做关闭驻留，下次开重建
+ * - 档位只记在内存里不持久化，渲染层启动时会推过来
+ * - 悬停显示的事实只在这里持久化。托盘菜单在主进程，设置页在渲染层，两处都能改，所以不放在渲染层的 localStorage 里，渲染层只经 IPC 读写
+ * - 窗口的引用只有这里一份，拖窗的消息也只有这里认
+ */
+export class MiniWindowController {
+  private readonly deps: MiniWindowControllerDeps;
+  private win: BrowserWindow | null = null;
+  private scale: MiniScale = 1;
+  private hoverReveal: boolean;
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private dragOrigin: DragOrigin | null = null;
+
+  constructor(deps: MiniWindowControllerDeps) {
+    this.deps = deps;
+    this.hoverReveal = deps.store.get(HOVER_REVEAL_KEY, true) as boolean;
+  }
+
+  /** 查询小窗开着没 */
+  isOpen(): boolean {
+    return this.win !== null;
+  }
+
+  /**
+   * 打开小窗
+   * - 已经开着就只唤到前面
+   * - 存过位置就按存下来的建窗，落在所有显示器之外时夹回主窗口所在的显示器
+   * - 没存过就摆在主窗口右侧贴底
+   */
+  open(): void {
+    if (this.win) {
+      this.win.show();
+      this.win.focus();
+      log.info('[mini-window] already open, brought to front');
+      return;
+    }
+    const size = miniWindowSize(this.scale);
+    const main = this.deps.getMainWindowBounds();
+    const workArea = this.workAreaOf(main);
+    const stored = readStoredPosition(this.deps.store);
+    const bounds = stored
+      ? this.restoreBounds({ x: stored.x, y: stored.y, ...size }, workArea)
+      : initialMiniBounds(main ?? workArea, workArea, size);
+    log.info(
+      `[mini-window] opening, source=${stored ? 'stored' : 'computed'}, ` +
+        `scale=${this.scale}, bounds=${describeBounds(bounds)}`
+    );
+    const win = this.deps.createMiniWindow(bounds);
+    this.win = win;
+    win.on('closed', () => this.handleClosed());
+    win.on('moved', () => this.scheduleSave());
+    this.deps.onChange(true);
+  }
+
+  /** 关闭小窗。先把当前位置写进 store 再销毁，下次开回到原处 */
+  close(): void {
+    const win = this.win;
+    if (!win) return;
+    this.clearSaveTimer();
+    this.savePosition();
+    win.destroy();
+  }
+
+  /** 切换开关，返回操作以后开着没 */
+  toggle(): boolean {
+    if (this.win) {
+      this.close();
+    } else {
+      this.open();
+    }
+    return this.isOpen();
+  }
+
+  /** 查询悬停显示开着没 */
+  getHoverReveal(): boolean {
+    return this.hoverReveal;
+  }
+
+  /** 改悬停显示，写盘以后通知外面。值没变就什么都不做 */
+  setHoverReveal(enabled: boolean): void {
+    if (enabled === this.hoverReveal) return;
+    this.hoverReveal = enabled;
+    this.deps.store.set(HOVER_REVEAL_KEY, enabled);
+    log.info(`[mini-window] hover reveal set to ${enabled}`);
+    this.deps.onHoverRevealChange(enabled);
+  }
+
+  /**
+   * 记下缩放档位
+   * - 新旧相同直接返回
+   * - 小窗没开着只记档位，下次开按新档位建窗
+   * - 小窗开着就把窗口改成新大小，底边中点留在原地，长出工作区的部分夹回来
+   */
+  setScale(scale: MiniScale): void {
+    if (scale === this.scale) return;
+    log.info(`[mini-window] scale ${this.scale} -> ${scale}`);
+    this.scale = scale;
+    const win = this.win;
+    if (!win) return;
+    const before = win.getBounds();
+    const after = rescaleKeepingBottomCenter(
+      before,
+      miniWindowSize(scale),
+      screen.getDisplayMatching(before).workArea
+    );
+    win.setBounds(after);
+    log.info(
+      `[mini-window] resized, before=${describeBounds(before)}, ` +
+        `after=${describeBounds(after)}`
+    );
+  }
+
+  /**
+   * 拖窗的三步，渲染层判过拖动阈值才调
+   * - start 记下光标和窗口的位置
+   * - move 按光标相对起点的位移挪窗口。指针事件的屏幕坐标会带小数，setPosition 只收整数，算出来的位置四舍五入以后再交过去
+   * - end 清掉起点
+   * 只有小窗自己的页面能拖它，别的来源记一条 warn 后忽略。算不出有效的位置同样记一条 warn 忽略，主进程不因一条消息抛出未捕获的异常
+   */
+  dragStart(sender: WebContents, cursor: Point): void {
+    const win = this.ownWindow(sender);
+    if (!win) return;
+    const bounds = win.getBounds();
+    this.dragOrigin = { cursor, bounds };
+    log.info(`[mini-window] drag start, bounds=${describeBounds(bounds)}`);
+  }
+
+  dragMove(sender: WebContents, cursor: Point): void {
+    const win = this.ownWindow(sender);
+    if (!win || !this.dragOrigin) return;
+    const { cursor: start, bounds } = this.dragOrigin;
+    const x = Math.round(bounds.x + cursor.x - start.x);
+    const y = Math.round(bounds.y + cursor.y - start.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      log.warn(
+        `[mini-window] drag move ignored, cursor x=${String(cursor.x)} y=${String(cursor.y)}`
+      );
+      return;
+    }
+    win.setPosition(x, y);
+  }
+
+  dragEnd(sender: WebContents): void {
+    const win = this.ownWindow(sender);
+    if (!win || !this.dragOrigin) return;
+    this.dragOrigin = null;
+    log.info(
+      `[mini-window] drag end, bounds=${describeBounds(win.getBounds())}`
+    );
+  }
+
+  /** 消息是小窗自己的页面发来的就返回小窗，否则记一条 warn 返回 null */
+  private ownWindow(sender: WebContents): BrowserWindow | null {
+    const win = this.win;
+    if (win && win.webContents === sender) return win;
+    log.warn(
+      '[mini-window] drag message ignored, sender is not the mini window'
+    );
+    return null;
+  }
+
+  /** 恢复存下来的位置，完全在显示器之外时夹回工作区并记一条 */
+  private restoreBounds(bounds: Rectangle, workArea: Rectangle): Rectangle {
+    const restored = clampToWorkArea(bounds, workArea);
+    if (restored.x !== bounds.x || restored.y !== bounds.y) {
+      log.info(
+        `[mini-window] restored bounds were off screen, ` +
+          `before=${describeBounds(bounds)}, after=${describeBounds(restored)}`
+      );
+    }
+    return restored;
+  }
+
+  /** 窗口销毁后的收尾，引用清掉，没到期的写盘取消，并通知外面 */
+  private handleClosed(): void {
+    this.clearSaveTimer();
+    this.win = null;
+    this.dragOrigin = null;
+    this.deps.onChange(false);
+    log.info('[mini-window] closed');
+  }
+
+  /** 拖动过程中 moved 连续触发，停一段时间没再动才写一次盘 */
+  private scheduleSave(): void {
+    this.clearSaveTimer();
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      this.savePosition();
+    }, SAVE_DEBOUNCE_MS);
+  }
+
+  private clearSaveTimer(): void {
+    if (!this.saveTimer) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+  }
+
+  /** 把当前位置的 x 和 y 写进 store */
+  private savePosition(): void {
+    const win = this.win;
+    if (!win) return;
+    const { x, y } = win.getBounds();
+    this.deps.store.set(BOUNDS_KEY, { x, y });
+    log.info(`[mini-window] position saved, x=${x} y=${y}`);
+  }
+
+  /** 主窗口所在显示器的工作区，没有主窗口时用主显示器 */
+  private workAreaOf(main: Rectangle | null): Rectangle {
+    if (main) return screen.getDisplayMatching(main).workArea;
+    return screen.getPrimaryDisplay().workArea;
+  }
+}

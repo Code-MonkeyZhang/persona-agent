@@ -1,6 +1,6 @@
 /**
  * @file src/renderer/components/shell/AgentSidebar.tsx
- * @description 左侧 Agent 列表侧边栏，展示所有 Agent 头像、添加按钮、设备入口、远程访问入口和设置入口。
+ * @description 左侧 Agent 列表侧边栏，展示所有 Agent 头像、添加按钮、小窗入口、设备入口、远程访问入口和设置入口。
  * 选中态使用 framer-motion 共享布局动画，切换 Agent 时白色卡片和蓝色竖条弹性滑动，新建 Agent 时滑到添加按钮。
  * 名下有会话运行的头像外挂全圈呼吸运行圈，数据来自运行族广播维护的 runningAgents。
  * 两颗连接入口用图标本身的颜色做指示：设备图标跟当前连接且本机恒灰，路由器图标跟本机隧道的四态。
@@ -8,7 +8,7 @@
  * 启动引导期间只渲染真实角色，不为引导造预览条目。首次打开不可跳过，头像点击不响应，加号与底部入口不渲染。
  * 主动打开时任何入口都先关引导再走原来的路。高亮只落在主角对应的真实角色上，主角还是模板预览时谁也不高亮。
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Settings,
   Plus,
@@ -16,6 +16,7 @@ import {
   MonitorSmartphone,
   Router,
   Loader2,
+  Bot,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -136,6 +137,8 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const [devicePopoverOpen, setDevicePopoverOpen] = useState(false);
   const [deviceManageOpen, setDeviceManageOpen] = useState(false);
   const [serverModalOpen, setServerModalOpen] = useState(false);
+  /** 小窗开着没，挂载时查一次，之后靠主进程推送 */
+  const [miniOpen, setMiniOpen] = useState(false);
 
   const tunnelStatus = useTunnelStore((s) => s.status);
   const tunnelHealth = useTunnelStore((s) => s.health);
@@ -146,6 +149,11 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const updatePending = useUpdatePending();
   /** 头像列表隐藏滚动条，边缘渐隐指示可滚方向，与会话栏同一套 */
   const { scrollRef, maskImage } = useScrollFade();
+
+  useEffect(() => {
+    void window.api?.miniWindow.getState().then(setMiniOpen);
+    return window.api?.miniWindow.onChanged(setMiniOpen);
+  }, []);
 
   /**
    * 设备图标的取色由本机身份与连接状态合成。
@@ -285,6 +293,25 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
 
       {!firstRun && (
         <div className="border-t border-border p-2 flex flex-col gap-1">
+          {/* 小窗入口：开着时亮绿，绿和设备在线是同一个，提示文字跟着开关换 */}
+          <button
+            onClick={() => {
+              leaveLanding();
+              void window.api?.miniWindow.toggle();
+            }}
+            title={miniOpen ? t('mini.close') : t('mini.open')}
+            aria-label={t('mini.mode')}
+            aria-pressed={miniOpen}
+            className={cn(
+              'w-full flex flex-col items-center py-2 rounded transition-colors',
+              miniOpen
+                ? 'text-green-500'
+                : 'text-muted-foreground hover:bg-muted'
+            )}
+          >
+            <Bot className="w-5 h-5" />
+          </button>
+
           <button
             onClick={() => {
               leaveLanding();

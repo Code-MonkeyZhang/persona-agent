@@ -11,7 +11,7 @@ import {
   invalidateBaseUrl,
 } from '../lib/api';
 import { SyncEngine } from '../lib/sync-engine';
-import { useChatStore } from '../stores/chatStore';
+import { useChatStore, CACHE_REFRESH_DEBOUNCE_MS } from '../stores/chatStore';
 import { useSessionStore } from '../stores/sessionStore';
 import { useAgentStore } from '../stores/agentStore';
 import { useMcpStore } from '../stores/mcpStore';
@@ -23,9 +23,6 @@ import { toast } from '../stores/toastStore';
 import i18n from '../i18n';
 import { logger } from '../lib/logger';
 import { getOrCreateDeviceId } from '../lib/device-id';
-
-/** 缓存更新驱动界面刷新的去抖间隔 */
-const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
 interface WebSocketProviderProps {
   children: React.ReactNode;
