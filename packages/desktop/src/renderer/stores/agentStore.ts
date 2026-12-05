@@ -21,7 +21,7 @@ import { LoadGuard } from '../lib/loadGuard';
 import { toast } from './toastStore';
 import i18n from '../i18n';
 
-const LAST_AGENT_KEY = 'last-agent-id';
+export const LAST_AGENT_KEY = 'last-agent-id';
 
 /** loadAgents 的响应次序护栏，过期响应整段丢弃 */
 const agentsGuard = new LoadGuard();

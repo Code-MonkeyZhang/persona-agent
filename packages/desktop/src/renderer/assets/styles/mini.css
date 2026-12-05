@@ -1,0 +1,105 @@
+/* 小窗的页面背景透明，立绘以外的地方透出桌面。只在地址带 window=mini 时生效，主窗口不受影响 */
+html[data-window='mini'],
+html[data-window='mini'] body,
+html[data-window='mini'] #root {
+  background: transparent;
+}
+
+/* ============ 小窗 ============ */
+
+/* 深色玻璃面。气泡、输入框、按钮、菜单与附件卡片共用这一套面，色值照 mini-demo */
+.mini-surface {
+  background: rgba(10, 10, 10, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  backdrop-filter: blur(24px) saturate(2);
+  -webkit-backdrop-filter: blur(24px) saturate(2);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+}
+
+/* 竖排按钮挪上去垫一层淡主色，大小不变，按下也不变。头像按钮是换 agent 菜单的锚点，菜单跟着按钮量出来的位置摆，按钮变了大小菜单会跟着挪 */
+.mini-tool:hover {
+  background: hsl(var(--primary) / 0.4);
+}
+
+/* 竖排按钮的开着态。主色实底加浅色描边，必须写在 .mini-surface 和 .mini-tool:hover 后面才盖得住 */
+.mini-tool-on,
+.mini-tool-on:hover {
+  background: hsl(var(--primary) / 0.85);
+  border-color: rgba(125, 211, 252, 0.5);
+}
+
+/* 挪上去才出现的块。左边竖排按钮和输入框用它，附件卡片在输入框里面跟着一起走，0.3 秒淡入并上浮 8 像素，收起同长。
+   输入框里有字或有附件时不收，做法是父容器一直带着 mini-hov 类。
+   visibility 延迟 0.3 秒才藏，是为了收起时等淡出完 */
+.mini-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+.mini-hov .mini-reveal {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+/* ============ 小窗里深色面上的文字 ============ */
+
+/* 回复气泡正文与纯文字同用一档字号，.msg-content 自己的 14 号在这里收成 caption */
+.mini-ink .msg-content {
+  font-size: var(--font-caption);
+}
+
+/* 气泡展开以后的那一块里正文用 14 号，照本体实时步骤点开的浮层 */
+.mini-expand .msg-content {
+  font-size: var(--font-content);
+}
+
+/* 深色面上的 markdown 配色，列表符号与引用条改用半透明白 */
+.mini-ink .msg-content blockquote {
+  border-left-color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+}
+.mini-ink .msg-content .inline-code,
+.mini-ink .msg-content code:not(pre code) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+.mini-ink .msg-content a {
+  color: #93c5fd;
+}
+.mini-ink .msg-content .table-wrapper {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.mini-ink .msg-content thead th {
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+.mini-ink .msg-content tbody td {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.mini-ink .msg-content tbody tr:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.mini-ink .msg-content hr {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 紧凑代码块在深色面上的底和边，字的颜色由小窗页面单独加载的深色高亮主题给 */
+.mini-ink .code-block-plain {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.mini-ink .code-block-copy {
+  color: rgba(255, 255, 255, 0.6);
+}
+.mini-ink .code-block-copy:hover {
+  color: #ffffff;
+}

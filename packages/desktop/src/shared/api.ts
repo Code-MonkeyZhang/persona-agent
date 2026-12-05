@@ -11,6 +11,7 @@ import type {
   SessionMeta,
   SyncSnapshot,
 } from '@persona/shared';
+import type { MiniScale } from './mini-window';
 
 /** 文件夹选择对话框配置 */
 export interface SelectFolderOptions {
@@ -144,6 +145,28 @@ export interface WindowAPI {
     close: () => Promise<void>;
     isMaximized: () => Promise<boolean>;
     onMaximizedChange: (callback: (isMaximized: boolean) => void) => () => void;
+    /** 拖窗。按下并越过阈值时报光标的屏幕坐标，之后每次移动报一次，松开收尾，只对小窗生效 */
+    dragStart: (screenX: number, screenY: number) => void;
+    dragMove: (screenX: number, screenY: number) => void;
+    dragEnd: () => void;
+  };
+  /** 小窗的开关、状态、悬停显示与缩放档位，实现在主进程 mini-window */
+  miniWindow: {
+    /** 切换开关，返回操作以后开着没 */
+    toggle: () => Promise<boolean>;
+    /** 关掉小窗，已经关着就什么都不做 */
+    close: () => Promise<void>;
+    getState: () => Promise<boolean>;
+    /** 开关变了推给所有窗口，返回退订函数 */
+    onChanged: (callback: (open: boolean) => void) => () => void;
+    /** 报当前缩放档位，小窗开着时主进程顺手改窗口大小 */
+    setScale: (scale: MiniScale) => Promise<void>;
+    /** 查询悬停显示开着没，事实由主进程 electron-store 持有 */
+    getHoverReveal: () => Promise<boolean>;
+    /** 改悬停显示，主进程持久化以后推给所有窗口 */
+    setHoverReveal: (enabled: boolean) => Promise<void>;
+    /** 悬停显示变了推给所有窗口，设置页和托盘菜单改的都算，返回退订函数 */
+    onHoverRevealChanged: (callback: (enabled: boolean) => void) => () => void;
   };
   updater: {
     getVersion: () => Promise<string>;

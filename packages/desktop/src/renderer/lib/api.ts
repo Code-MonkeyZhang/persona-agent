@@ -50,7 +50,7 @@ import type {
 } from '@persona/shared';
 import { logger } from './logger';
 import { getErrorMessage } from './utils';
-import { getOrCreateDeviceId } from './device-id';
+import { getInitiatorDeviceId } from './device-id';
 import type { WallpaperImagePair } from './wallpaper-image';
 
 interface ListAgentsResponse {
@@ -1000,7 +1000,7 @@ export async function sendChatMessage(
       body: JSON.stringify({
         content,
         voiceEnabled,
-        deviceId: getOrCreateDeviceId(),
+        deviceId: getInitiatorDeviceId(),
       }),
     }
   );

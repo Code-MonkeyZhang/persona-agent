@@ -29,7 +29,8 @@ import {
   WebSocketClient,
   resolveTimelineIconUrl,
 } from '../lib/api';
-import { getOrCreateDeviceId } from '../lib/device-id';
+import { getInitiatorDeviceId } from '../lib/device-id';
+import { WINDOW_KIND } from '../lib/window-kind';
 import { toContentBlocks, fromContentBlocks } from '../lib/attachments';
 import type { UIAttachment } from '../types/chat';
 import { toast } from './toastStore';
@@ -41,6 +42,9 @@ import { useSessionStore, stripLastTextThought } from './sessionStore';
 import { usePerformanceStore } from './performanceStore';
 import { useVoiceStore } from './voiceStore';
 import { useProviderStore } from './providerStore';
+
+/** 缓存变更驱动界面刷新的去抖间隔，主窗口和小窗共用一个数，把连续的写合并成一次重载 */
+export const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
 /**
  * 将 step_complete 消息中的思考过程和工具调用转换为 Thought 数组。
@@ -552,11 +556,19 @@ export const useChatStore = create<ChatStore>((set, get) => {
         const agentName = useAgentStore
           .getState()
           .agents.find((a) => a.id === agentId)?.name;
+        // 小窗里没有模型选择器，这条提示让它去主窗口选，文案另给一条
         appendLocalRejection(
           sessionId,
           content,
           messageExtra,
-          i18n.t('inputBox.modelMissing', { name: agentName ?? agentId })
+          i18n.t(
+            WINDOW_KIND === 'mini'
+              ? 'mini.modelMissing'
+              : 'inputBox.modelMissing',
+            {
+              name: agentName ?? agentId,
+            }
+          )
         );
         return;
       }
@@ -1172,7 +1184,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_ready': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_ready ignored: initiated by another device');
             break;
@@ -1198,7 +1210,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_error': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_error ignored: initiated by another device');
             break;
