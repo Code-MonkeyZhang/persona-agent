@@ -36,7 +36,7 @@ export class DeviceRegistry {
     private readonly log: (message: string) => void = () => {}
   ) {}
 
-  /** 读清单，异常形状回退空清单 */
+  /** 读清单，异常形状回退空清单，同主机号的重复条目只留第一条 */
   load(): DeviceRegistryData {
     let raw: string;
     try {
@@ -62,12 +62,24 @@ export class DeviceRegistry {
     for (const device of data.devices) {
       device.local = device.local === true;
     }
+    // 主机号是条目的唯一身份，同主机号的条目只留第一条
+    // 旧版兼容处理留下过这样的重复，收掉的结果在下一次保存时落盘
+    const seen = new Set<string>();
+    data.devices = data.devices.filter((device) => {
+      if (seen.has(device.hostId)) {
+        this.log(`[DeviceRegistry] Dropped duplicate entry ${device.hostId}`);
+        return false;
+      }
+      seen.add(device.hostId);
+      return true;
+    });
     return data;
   }
 
   /**
    * 落位本机条目，返回被替换掉的旧主机号。
-   * 旧清单里字面量主机号的条目改写成真实主机号并补标记，
+   * 清单里还没有本机条目时，旧清单里字面量主机号的条目改写成真实主机号并补标记，
+   * 本机条目已经在时旧条目只是同一台机器的重复，去掉它再按本机条目落位。
    * 既有本机条目主机号变化时原位改写，旧主机号交给调用方清理缓存目录。
    * @param hostId - 本机服务器的真实主机号
    * @returns 被替换的旧主机号，无替换发生时为 null
@@ -75,14 +87,23 @@ export class DeviceRegistry {
   setLocalEntry(hostId: string): string | null {
     const data = this.load();
     const legacy = data.devices.find((d) => d.hostId === LEGACY_LOCAL_HOST_ID);
-    if (legacy) {
+    const existing = data.devices.find((d) => d.local);
+    if (legacy && !existing) {
       legacy.hostId = hostId;
       legacy.local = true;
       this.save(data);
       this.log(`[DeviceRegistry] Rewrote legacy local entry to ${hostId}`);
       return null;
     }
-    const existing = data.devices.find((d) => d.local);
+    // 旧版本在新版本之后运行过时会把字面量主机号的旧条目补回清单最前面
+    // 带标记的本机条目已经在时它只是同一台机器的重复
+    if (legacy) {
+      data.devices = data.devices.filter((d) => d !== legacy);
+      this.save(data);
+      this.log(
+        `[DeviceRegistry] Dropped duplicate legacy local entry for ${hostId}`
+      );
+    }
     if (!existing) {
       data.devices.push({
         hostId,
