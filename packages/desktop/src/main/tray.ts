@@ -1,12 +1,19 @@
 /**
  * @file main/tray.ts
- * @description 托盘控制器 - 管理托盘图标、关闭驻留开关的内存缓存、退出标志与窗口隐藏恢复
+ * @description 托盘控制器 - 管理托盘图标、关闭驻留开关的内存缓存、退出标志与窗口隐藏恢复，右键菜单里带着小窗的开关和悬停显示
  */
 
 import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron';
 import type Store from 'electron-store';
 import log from 'electron-log';
 import { join } from 'path';
+import type { MiniWindowController } from './mini-window';
+
+/** 菜单要用的那几个小窗动作，开关和悬停显示的事实都在 MiniWindowController */
+type MiniWindowAccess = Pick<
+  MiniWindowController,
+  'isOpen' | 'toggle' | 'getHoverReveal' | 'setHoverReveal'
+>;
 
 /** 托盘控制器的依赖，窗口获取与创建由入口注入，避免本模块反向依赖 index */
 interface TrayControllerDeps {
@@ -16,6 +23,8 @@ interface TrayControllerDeps {
   getMainWindow: () => BrowserWindow | null;
   /** 主窗口不存在时新建，保持入口 createWindow 的唯一创建路径 */
   createMainWindow: () => BrowserWindow;
+  /** 小窗控制器，右键菜单里小窗的开关和悬停显示都走它 */
+  miniWindow: MiniWindowAccess;
 }
 
 /**
@@ -40,17 +49,25 @@ export class TrayController {
 
     const tray = new Tray(TrayController.loadIcon());
     tray.setToolTip('Persona');
-    const menu = this.buildMenu();
     if (process.platform === 'darwin') {
-      // mac 上 setContextMenu 会让左键弹菜单，改为左键唤回窗口右键弹菜单
+      // mac 上 setContextMenu 会让左键弹菜单，改为左键唤回窗口右键弹菜单。菜单在右键那一刻现建，字和勾是最新的状态
       tray.on('click', () => this.showMainWindow());
-      tray.on('right-click', () => tray.popUpContextMenu(menu));
+      tray.on('right-click', () => tray.popUpContextMenu(this.buildMenu()));
     } else {
-      tray.setContextMenu(menu);
+      tray.setContextMenu(this.buildMenu());
       tray.on('click', () => this.showMainWindow());
     }
     this.tray = tray;
     log.info('[tray] tray created');
+  }
+
+  /**
+   * 小窗开着没或者悬停显示变了以后调用，让菜单跟上
+   * mac 的菜单右键时现建，不用管。别的系统的菜单挂在图标上，整个重建再换上去
+   */
+  refreshMenu(): void {
+    if (!this.tray || process.platform === 'darwin') return;
+    this.tray.setContextMenu(this.buildMenu());
   }
 
   /** 查询关闭驻留开关的内存值 */
@@ -91,10 +108,16 @@ export class TrayController {
     log.info(`[tray] window hidden to tray on ${process.platform}`);
   }
 
+  /** 活着的主窗口，没有或者已经销毁时返回 null */
+  private liveMainWindow(): BrowserWindow | null {
+    const win = this.deps.getMainWindow();
+    return win && !win.isDestroyed() ? win : null;
+  }
+
   /** 唤回主窗口，隐藏副作用逆向清理，窗口不存在时走注入的创建路径 */
   showMainWindow(): void {
-    const win = this.deps.getMainWindow();
-    if (!win || win.isDestroyed()) {
+    const win = this.liveMainWindow();
+    if (!win) {
       log.info('[tray] no live window, creating main window');
       this.deps.createMainWindow();
       return;
@@ -113,17 +136,52 @@ export class TrayController {
     log.info('[tray] main window shown from tray');
   }
 
-  /** 托盘右键菜单，语言跟随系统 locale，仅保留唤回与退出两个动作 */
+  /**
+   * 托盘菜单里小窗那一行的动作
+   * - 开着就关，没开着就开
+   * - 小窗不能没有主窗口。主窗口真关了的先把它建回来再开，只是藏进托盘的不动
+   */
+  private toggleMiniWindow(): void {
+    const mini = this.deps.miniWindow;
+    if (!mini.isOpen() && !this.liveMainWindow()) this.showMainWindow();
+    mini.toggle();
+    log.info(`[tray] mini window toggled from tray, open=${mini.isOpen()}`);
+  }
+
+  /**
+   * 托盘右键菜单，语言跟随系统 locale
+   * - 唤回主窗口
+   * - 小窗的开关只有一行，字跟着开着没换，关着写显示，开着写隐藏
+   * - 悬停显示是带勾的一项，勾和动作都认主进程里的值，不从菜单项上读
+   * - 退出
+   */
   private buildMenu(): Menu {
     const zh = app.getLocale().startsWith('zh');
+    /** 中文和英文各给一句，按系统 locale 取 */
+    const tr = (zhText: string, enText: string): string =>
+      zh ? zhText : enText;
+    const mini = this.deps.miniWindow;
     return Menu.buildFromTemplate([
       {
-        label: zh ? '显示 Persona' : 'Show Persona',
+        label: tr('显示 Persona', 'Show Persona'),
         click: () => this.showMainWindow(),
       },
       { type: 'separator' },
       {
-        label: zh ? '退出' : 'Quit',
+        label: mini.isOpen()
+          ? tr('隐藏小窗', 'Hide mini window')
+          : tr('显示小窗', 'Show mini window'),
+        click: () => this.toggleMiniWindow(),
+      },
+      {
+        label: tr('鼠标悬停显示', 'Reveal on hover'),
+        type: 'checkbox',
+        checked: mini.getHoverReveal(),
+        click: () => mini.setHoverReveal(!mini.getHoverReveal()),
+      },
+      { type: 'separator' },
+      {
+        label: tr('退出', 'Quit'),
         click: () => {
           this.markQuitting();
           app.quit();
