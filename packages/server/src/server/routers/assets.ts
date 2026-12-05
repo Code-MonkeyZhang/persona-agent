@@ -10,14 +10,19 @@
  * - GET    /api/agents/:agentId/assets/background         - Get background image
  * - POST   /api/agents/:agentId/assets/background         - Upload background image
  * - DELETE /api/agents/:agentId/assets/background         - Delete background image
+ *
+ * 同一组处理器按目录来源挂两次：Agent 素材按角色编号读数据目录，可写；
+ * 模板素材按模板名读安装目录里的原件，只读，挂载时不注册写路由。
  */
 
-import { Router } from 'express';
+import { Router, type Request } from 'express';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
   getAgentAssetsPoseDir,
   getAgentAssetsBackgroundsDir,
+  getTemplateAssetsPoseDir,
+  getTemplateAssetsBackgroundsDir,
 } from '../../util/paths.js';
 import { Logger } from '../../util/logger.js';
 import {
@@ -29,7 +34,10 @@ import {
 } from './utils.js';
 import { AppError } from '../../util/errors.js';
 import { getFileHash } from '../../util/asset-hash.js';
-import { SUPPORTED_IMAGE_EXTENSIONS } from '@persona/shared';
+import {
+  SUPPORTED_IMAGE_EXTENSIONS,
+  isInitialAgentTemplate,
+} from '@persona/shared';
 
 /** 产品口径内的图片扩展名正则，立绘与背景的查找、列表与清理共用 */
 const IMAGE_EXTENSIONS = new RegExp(
@@ -41,6 +49,36 @@ const MIME_MAP: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+};
+
+/** 素材目录来源，Agent 素材按角色编号取，模板素材按模板名取安装目录里的原件 */
+export interface AssetDirs {
+  poseDir: string;
+  backgroundsDir: string;
+}
+
+/** Agent 素材目录，编号来自挂载路径的 :agentId */
+export const agentAssetDirs = (req: Request): AssetDirs => {
+  const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
+  return {
+    poseDir: getAgentAssetsPoseDir(agentId),
+    backgroundsDir: getAgentAssetsBackgroundsDir(agentId),
+  };
+};
+
+/** 模板素材目录，模板名不在随包清单里按不存在处理 */
+export const templateAssetDirs = (req: Request): AssetDirs => {
+  const template = requireParam(
+    getParam(req.params['template']),
+    'Template name'
+  );
+  if (!isInitialAgentTemplate(template)) {
+    throw new AppError(404, `Template not found: ${template}`);
+  }
+  return {
+    poseDir: getTemplateAssetsPoseDir(template),
+    backgroundsDir: getTemplateAssetsBackgroundsDir(template),
+  };
 };
 
 /**
@@ -78,17 +116,21 @@ function findBackgroundPath(bgDir: string): string | undefined {
 }
 
 /**
- * 创建 Agent 资源路由。
+ * 创建素材路由。
  *
- * 挂载到 `/api/agents/:agentId/assets` 路径下，提供立绘和背景图的读写接口。
+ * 目录来源由 resolveDirs 按请求给出，Agent 挂载与模板挂载共用同一组处理器。
+ * writable 为假时不注册写路由，这是挂载期的静态开关，不是运行期分支。
  *
  * @returns 配置好路由的 Express Router
  */
-export function createAssetsRouter(): Router {
+export function createAssetsRouter(
+  resolveDirs: (req: Request) => AssetDirs,
+  writable: boolean
+): Router {
   const router = Router({ mergeParams: true });
 
   /**
-   * GET /pose — 列出指定 Agent 的全部立绘哈希与背景哈希。
+   * GET /pose — 列出全部立绘哈希与背景哈希。
    *
    * 每个立绘返回名字加内容哈希，另附背景哈希，
    * 客户端用哈希拼 URL 获得长期有效的缓存身份。
@@ -98,9 +140,7 @@ export function createAssetsRouter(): Router {
   router.get(
     '/pose',
     asyncHandler('ASSETS', 'Error listing poses', (req, res) => {
-      const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
-
-      const poseDir = getAgentAssetsPoseDir(agentId);
+      const { poseDir, backgroundsDir } = resolveDirs(req);
       // readdir 的顺序随文件系统而变，按文件名排序保证立绘清单跨平台稳定
       const poseFiles = fs.existsSync(poseDir)
         ? fs
@@ -113,9 +153,7 @@ export function createAssetsRouter(): Router {
         hash: getFileHash(path.join(poseDir, f)),
       }));
 
-      const backgroundPath = findBackgroundPath(
-        getAgentAssetsBackgroundsDir(agentId)
-      );
+      const backgroundPath = findBackgroundPath(backgroundsDir);
       const backgroundHash = backgroundPath ? getFileHash(backgroundPath) : '';
 
       res.json({ poses, backgroundHash });
@@ -134,10 +172,8 @@ export function createAssetsRouter(): Router {
   router.get(
     '/pose/:name',
     asyncHandler('ASSETS', 'Error getting pose', (req, res) => {
-      const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
       const poseName = requireParam(getParam(req.params['name']), 'Pose name');
-
-      const poseDir = getAgentAssetsPoseDir(agentId);
+      const { poseDir } = resolveDirs(req);
       const matched = findPoseFile(poseDir, poseName);
 
       if (!matched) throw new AppError(404, `Pose not found: ${poseName}`);
@@ -151,6 +187,32 @@ export function createAssetsRouter(): Router {
       fs.createReadStream(filePath).pipe(res);
     })
   );
+
+  /**
+   * GET /background — 获取背景图片。
+   *
+   * 从 backgrounds 目录中找到第一个图片文件并以流式响应返回。
+   * 带 h 参数回永久缓存头，不带退 no-cache，客户端以 URL 里的内容哈希作为缓存身份。
+   *
+   * @returns 图片文件流，或 404/400/500 错误 JSON
+   */
+  router.get(
+    '/background',
+    asyncHandler('ASSETS', 'Error getting background', (req, res) => {
+      const { backgroundsDir } = resolveDirs(req);
+      const filePath = findBackgroundPath(backgroundsDir);
+      if (!filePath) throw new AppError(404, 'No background found');
+
+      const ext = path.extname(filePath).toLowerCase();
+      const contentType = MIME_MAP[ext] || 'application/octet-stream';
+
+      res.setHeader('Content-Type', contentType);
+      setHashCacheControl(res, typeof req.query['h'] === 'string');
+      fs.createReadStream(filePath).pipe(res);
+    })
+  );
+
+  if (!writable) return router;
 
   /**
    * POST /pose/:name — 上传立绘图片。
@@ -170,7 +232,7 @@ export function createAssetsRouter(): Router {
 
       if (!req.file) throw new AppError(400, 'No file uploaded');
 
-      const poseDir = getAgentAssetsPoseDir(agentId);
+      const { poseDir } = resolveDirs(req);
       if (!fs.existsSync(poseDir)) {
         fs.mkdirSync(poseDir, { recursive: true });
       }
@@ -199,8 +261,7 @@ export function createAssetsRouter(): Router {
     asyncHandler('ASSETS', 'Error deleting pose', (req, res) => {
       const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
       const poseName = requireParam(getParam(req.params['name']), 'Pose name');
-
-      const poseDir = getAgentAssetsPoseDir(agentId);
+      const { poseDir } = resolveDirs(req);
       const matched = findPoseFile(poseDir, poseName);
 
       if (!matched) throw new AppError(404, `Pose not found: ${poseName}`);
@@ -230,8 +291,7 @@ export function createAssetsRouter(): Router {
       const oldName = requireParam(getParam(req.params['oldName']), 'Old name');
       const newName: string | undefined = req.body?.name;
       const newNameChecked = requireParam(newName, 'New name');
-
-      const poseDir = getAgentAssetsPoseDir(agentId);
+      const { poseDir } = resolveDirs(req);
       const matched = findPoseFile(poseDir, oldName);
 
       if (!matched) throw new AppError(404, `Pose not found: ${oldName}`);
@@ -246,33 +306,6 @@ export function createAssetsRouter(): Router {
         `Renamed pose "${oldName}" to "${newNameChecked}" for agent: ${agentId}, hash: ${getFileHash(newPath)}`
       );
       res.json({ success: true });
-    })
-  );
-
-  /**
-   * GET /background — 获取指定 Agent 的背景图片。
-   *
-   * 从 Agent 的 backgrounds 目录中找到第一个图片文件并以流式响应返回。
-   * 带 h 参数回永久缓存头，不带退 no-cache，客户端以 URL 里的内容哈希作为缓存身份。
-   *
-   * @returns 图片文件流，或 404/400/500 错误 JSON
-   */
-  router.get(
-    '/background',
-    asyncHandler('ASSETS', 'Error getting background', (req, res) => {
-      const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
-
-      const filePath = findBackgroundPath(
-        getAgentAssetsBackgroundsDir(agentId)
-      );
-      if (!filePath) throw new AppError(404, 'No background found');
-
-      const ext = path.extname(filePath).toLowerCase();
-      const contentType = MIME_MAP[ext] || 'application/octet-stream';
-
-      res.setHeader('Content-Type', contentType);
-      setHashCacheControl(res, typeof req.query['h'] === 'string');
-      fs.createReadStream(filePath).pipe(res);
     })
   );
 
@@ -292,7 +325,7 @@ export function createAssetsRouter(): Router {
 
       if (!req.file) throw new AppError(400, 'No file uploaded');
 
-      const bgDir = getAgentAssetsBackgroundsDir(agentId);
+      const { backgroundsDir: bgDir } = resolveDirs(req);
       if (!fs.existsSync(bgDir)) {
         fs.mkdirSync(bgDir, { recursive: true });
       }
@@ -325,10 +358,8 @@ export function createAssetsRouter(): Router {
     '/background',
     asyncHandler('ASSETS', 'Error deleting background', (req, res) => {
       const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
-
-      const filePath = findBackgroundPath(
-        getAgentAssetsBackgroundsDir(agentId)
-      );
+      const { backgroundsDir } = resolveDirs(req);
+      const filePath = findBackgroundPath(backgroundsDir);
       if (!filePath) throw new AppError(404, 'No background found');
 
       Logger.log(

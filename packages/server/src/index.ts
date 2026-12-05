@@ -16,7 +16,7 @@ import { loadConfig, setToolNarration } from './config.js';
 import {
   backfillDefaultWorkspacePaths,
   migrateLegacyToolNames,
-  seedInitialAgent,
+  ensureFirstRunRecord,
 } from './agent/index.js';
 import { recoverInterruptedCompressions } from './server/services/compress-service.js';
 import { APP_NAME, APP_VERSION } from './util/app.js';
@@ -46,11 +46,11 @@ program
     getDb();
     backfillDefaultWorkspacePaths();
     migrateLegacyToolNames();
-    seedInitialAgent();
+    ensureFirstRunRecord();
     // 崩溃收尾：悬挂的 running 压缩记录改标 interrupted，此时尚无客户端连接
     recoverInterruptedCompressions();
 
-    // 动态 import 保证 seed 先于 http-server 模块体的 initSessionManagers()
+    // 动态 import 让 http-server 模块体的 initSessionManagers() 看到启动序列的全部结果
     const { startServer, httpServer } = await import('./server/index.js');
     await startServer(port);
     setupExitHandlers(httpServer);

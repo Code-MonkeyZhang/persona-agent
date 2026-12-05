@@ -1,11 +1,16 @@
 /**
  * @file src/renderer/stores/viewStore.ts
- * @description 主窗口视图状态管理，控制全局视图切换以及 MainView 内部导航、侧边栏折叠
+ * @description 主窗口视图状态管理，控制全局视图切换以及 MainView 内部导航、侧边栏折叠，
+ * 并持有 Agent 编辑器的表单草稿
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { INITIAL_AGENT_TEMPLATES } from '@persona/shared';
+import type { AgentSeedStatus, InitialAgentTemplate } from '@persona/shared';
 import { logger } from '../lib/logger';
 import type { LandingMode } from '../lib/landing';
+import i18n from '../i18n';
+import type { AgentConfig, PoseImage } from '../types/agent';
 
 /** 会话侧边栏最小宽度，单位为 Group 宽度百分比，下限随窗口宽度等比缩放 */
 export const SESSION_SIDEBAR_MIN_PERCENT = 20;
@@ -35,7 +40,7 @@ export const PHONE_PANEL_DEFAULT_PERCENT = 38;
 type ViewType = 'chat' | 'settings' | 'marketplace';
 
 /** MainView 内部导航，在 chat 视图下按 activeNav 切换右侧内容区 */
-type MainNav = 'chat' | 'agent-settings' | 'memory' | 'tools' | 'skills';
+export type MainNav = 'chat' | 'agent-settings' | 'memory' | 'tools' | 'skills';
 
 /** 设置页左侧导航 tab */
 export type SettingsTab =
@@ -46,15 +51,81 @@ export type SettingsTab =
   | 'mcp'
   | 'skills';
 
-/** 向导打开状态：agentId 为空表示不弹，mode 区分首启与重放 */
+/**
+ * 引导打开状态，不进 partialize，跨应用重启保持关闭。
+ * mode 为 null 表示没打开。
+ * status 是记录文件的内容，本机连接后读一次，远程连接为 null。
+ * character 是引导当前的主角，按模板名标识。
+ */
 interface LandingState {
+  mode: LandingMode | null;
+  status: AgentSeedStatus | null;
+  character: InitialAgentTemplate | null;
+}
+
+/**
+ * Agent 编辑器的表单草稿，新建与编辑共用一份结构。
+ * 保存前它是侧栏头部与离开守卫的唯一数据源，agentStore 的 currentAgent 全程不动。
+ * 不进 partialize，重启后为空。
+ */
+export interface AgentDraft {
+  /** 正在编辑的 Agent ID，null 表示新建 */
   agentId: string | null;
-  mode: LandingMode;
+  /** 打开时的头像哈希，未选新图时侧栏回落到它 */
+  avatarHash: string | undefined;
+  name: string;
+  description: string;
+  /** 新选头像的 base64 预览，侧栏与编辑器共用 */
+  avatarPreviewUrl: string | undefined;
+  pendingAvatarFile: File | null;
+  provider: string;
+  modelId: string;
+  systemPrompt: string;
+  maxSteps: string;
+  defaultWorkspacePath: string | undefined;
+  voiceId: string;
+  voiceLanguage: string;
+  poseImages: PoseImage[];
+  pendingBgFile: File | null;
+  bgPreviewUrl: string | undefined;
+  bgDeleted: boolean;
+  /** 用户是否改过表单，离开守卫据此决定是否询问，程序化补入初值不改它 */
+  dirty: boolean;
+  /** 保存请求进行中，离开守卫在此期间一律拒绝 */
+  saving: boolean;
+}
+
+/**
+ * 由打开时的 Agent 拼出草稿初值，null 走新建默认值。
+ * 角色没有默认模型时供应商与模型都留空，新建时供应商预选 deepseek。
+ * 立绘清单与背景哈希异步到达，这里先置空，编辑器挂载后补入。
+ */
+function createAgentDraft(agent: AgentConfig | null): AgentDraft {
+  return {
+    agentId: agent?.id ?? null,
+    avatarHash: agent?.avatarHash,
+    name: agent?.name ?? '',
+    description: agent?.description ?? '',
+    avatarPreviewUrl: undefined,
+    pendingAvatarFile: null,
+    provider: agent?.defaultModel?.provider ?? (agent ? '' : 'deepseek'),
+    modelId: agent?.defaultModel?.model ?? '',
+    systemPrompt: agent?.systemPrompt ?? '',
+    maxSteps: String(agent?.maxSteps ?? 50),
+    defaultWorkspacePath: agent?.defaultWorkspacePath,
+    voiceId: agent?.voiceId ?? '',
+    voiceLanguage: agent?.voiceLanguage ?? 'default',
+    poseImages: [],
+    pendingBgFile: null,
+    bgPreviewUrl: undefined,
+    bgDeleted: false,
+    dirty: false,
+    saving: false,
+  };
 }
 
 interface ViewStore {
   currentView: ViewType;
-  editingAgentId: string | null;
   activeNav: MainNav;
   /**
    * 设置页当前 tab，离开设置页再回来时保持在原 tab。
@@ -79,6 +150,8 @@ interface ViewStore {
   phonePanelSize: number;
   /** 不进 partialize，跨应用重启保持关闭 */
   landing: LandingState;
+  /** Agent 编辑器草稿，非空当且仅当 activeNav 为 agent-settings，不进 partialize */
+  agentDraft: AgentDraft | null;
 
   setView: (view: ViewType) => void;
   setActiveNav: (nav: MainNav) => void;
@@ -97,27 +170,43 @@ interface ViewStore {
    */
   setPhonePanelCollapsed: (collapsed: boolean) => void;
   setPhonePanelSize: (size: number) => void;
-  openAgentEditor: (agentId: string | null) => void;
+  openAgentEditor: (agent: AgentConfig | null) => void;
   closeAgentEditor: () => void;
-  openLanding: (agentId: string, mode: LandingMode) => void;
+  /** 用户在表单里的改动，写入即标记 dirty */
+  patchAgentDraft: (patch: Partial<AgentDraft>) => void;
+  /** 不算用户改动的写入，保留 dirty 原值，供异步到达的初值与保存态使用 */
+  hydrateAgentDraft: (patch: Partial<AgentDraft>) => void;
+  /** 离开编辑器的统一出口，草稿有改动先确认，放行后关闭编辑器再执行 next */
+  requestLeaveAgentEditor: (next?: () => void) => void;
+  setLandingStatus: (status: AgentSeedStatus) => void;
+  openLanding: (mode: LandingMode) => void;
+  selectLandingCharacter: (template: InitialAgentTemplate) => void;
   closeLanding: () => void;
 }
 
 export const useViewStore = create<ViewStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       currentView: 'chat',
-      editingAgentId: null,
       activeNav: 'chat',
       settingsTab: 'general',
       sessionSidebarCollapsed: false,
       sessionSidebarWidth: SESSION_SIDEBAR_DEFAULT_PX,
       phonePanelCollapsed: true,
       phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT,
-      landing: { agentId: null, mode: 'first-run' },
+      landing: { mode: null, status: null, character: null },
+      agentDraft: null,
 
       setView: (view) => set({ currentView: view }),
-      setActiveNav: (nav) => set({ activeNav: nav }),
+      /**
+       * 切换 MainView 导航。
+       * 离开编辑页时顺带清空草稿，草稿与导航由此不允许脱节，侧栏只看草稿一个信号。
+       */
+      setActiveNav: (nav) =>
+        set((s) => ({
+          activeNav: nav,
+          agentDraft: nav === 'agent-settings' ? s.agentDraft : null,
+        })),
       setSettingsTab: (tab) => set({ settingsTab: tab }),
       toggleSessionSidebar: () =>
         set((s) => ({ sessionSidebarCollapsed: !s.sessionSidebarCollapsed })),
@@ -133,31 +222,92 @@ export const useViewStore = create<ViewStore>()(
       /**
        * 打开 Agent 编辑器，仅切换 activeNav。
        * currentView 不变，始终是 'chat'。
+       * 收 AgentConfig 而不是 id，初值在此一次拼出，store 不必依赖 agentStore。
        */
-      openAgentEditor: (agentId) =>
+      openAgentEditor: (agent) => {
+        logger.info(
+          `[AgentEditor] opened: ${agent ? `edit ${agent.id}` : 'create'}`
+        );
         set({
-          editingAgentId: agentId,
+          agentDraft: createAgentDraft(agent),
           activeNav: 'agent-settings',
-        }),
-      closeAgentEditor: () =>
-        set({
-          editingAgentId: null,
-          activeNav: 'chat',
-        }),
+        });
+      },
+      /** 关闭编辑器回到聊天，草稿随 setActiveNav 清空 */
+      closeAgentEditor: () => {
+        logger.info('[AgentEditor] closed');
+        get().setActiveNav('chat');
+      },
 
-      /**
-       * 打开向导。首启由 App 的门控触发，重放由设置页入口触发，共用此 action。
-       */
-      openLanding: (agentId, mode) => {
-        logger.info(`[Landing] wizard opened: mode=${mode}, agent=${agentId}`);
-        set({ landing: { agentId, mode } });
+      patchAgentDraft: (patch) => {
+        const draft = get().agentDraft;
+        if (!draft) return;
+        set({ agentDraft: { ...draft, ...patch, dirty: true } });
+      },
+      /** 草稿为空时忽略，异步到达的初值可能晚于编辑器关闭 */
+      hydrateAgentDraft: (patch) => {
+        const draft = get().agentDraft;
+        if (!draft) return;
+        set({ agentDraft: { ...draft, ...patch } });
       },
       /**
-       * 关闭向导且不落任何持久标记，重放取消后下次启动不会意外弹窗。
+       * 离开编辑器的统一出口。
+       * - 无草稿直接执行 next
+       * - 保存进行中拒绝离开
+       * - 有改动先 window.confirm，用户取消则保留草稿
+       * - 放行后先关闭编辑器再执行 next，两次写入由 React 批成一次渲染
+       */
+      requestLeaveAgentEditor: (next) => {
+        const draft = get().agentDraft;
+        if (!draft) {
+          next?.();
+          return;
+        }
+        if (draft.saving) {
+          logger.info('[AgentEditor] leave blocked while saving');
+          return;
+        }
+        if (
+          draft.dirty &&
+          !window.confirm(i18n.t('agentEditor.discardConfirm'))
+        ) {
+          logger.info('[AgentEditor] leave cancelled, draft kept');
+          return;
+        }
+        logger.info(
+          `[AgentEditor] leave: ${draft.agentId ? `edit ${draft.agentId}` : 'create'}, dirty=${draft.dirty}`
+        );
+        get().closeAgentEditor();
+        next?.();
+      },
+
+      /** 写入记录文件的内容，本机连接后由 App 的门控读一次 */
+      setLandingStatus: (status) =>
+        set({ landing: { ...get().landing, status } }),
+      /**
+       * 打开引导，主角落在第一个角色。首次打开由 App 的门控触发，重放由设置页入口触发，共用此 action。
+       */
+      openLanding: (mode) => {
+        logger.info(`[Landing] opened: mode=${mode}`);
+        set({
+          landing: {
+            ...get().landing,
+            mode,
+            character: INITIAL_AGENT_TEMPLATES[0],
+          },
+        });
+      },
+      /** 换主角，只在开场页发生 */
+      selectLandingCharacter: (template) => {
+        logger.info(`[Landing] character selected: ${template}`);
+        set({ landing: { ...get().landing, character: template } });
+      },
+      /**
+       * 关闭引导且不发任何请求，mode 与主角清回 null，记录文件内容保留给设置页的说明行。
        */
       closeLanding: () => {
-        logger.info('[Landing] wizard closed');
-        set({ landing: { agentId: null, mode: 'first-run' } });
+        logger.info('[Landing] closed');
+        set({ landing: { ...get().landing, mode: null, character: null } });
       },
     }),
     {

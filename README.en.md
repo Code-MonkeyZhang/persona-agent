@@ -135,13 +135,16 @@ Voice synthesis is powered by **MiniMax TTS**: pick straight from the built-in p
 
 ## 📢 Recent Updates
 
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
+- **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
+- **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
+
+<details>
+<summary>Earlier releases (v1.0.x – v1.20.1)</summary>
+
 - **2026-11-25 `v1.20.1`** Model selector grouped by provider, context badges on model rows, frequent providers pinned to the top. Performance engine and thinking bubble for the companion, avatar breathing animation, gathered into chat settings. Settings hints moved to tooltips, expression switching fixed.
 - **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
 - **2026-11-17 `v1.16.0`** Live step-by-step progress in the timeline. Automatic context compression with a live usage shell. Agent tool management rebuilt. Closing the window keeps the app in the tray.
-
-<details>
-<summary>Earlier releases (v1.0.x – v1.15.0)</summary>
-
 - **2026-11-07 `v1.15.0`** Long-term memory for AI characters with triggered and persistent recall. Images and files can be sent directly in chat. Image cache structure rebuilt.
 - **2026-11-01 `v1.14.1`** Timeline shows model self-notes and reply phase, agent avatars get a breathing running ring.
 - **2026-10-23 `v1.14.0`** Unread badges on agent avatars, running status broadcast across devices, bilingual handbook on the website.

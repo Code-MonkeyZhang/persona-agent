@@ -152,6 +152,10 @@ export function assembleAgentParts(
 } {
   // 会话模型未固化时回落 Agent 默认值,固化由发送链路开头的 ensureModel 完成
   const modelConfig = session.model ?? agentConfig.defaultModel;
+  // 两个来源都没有模型时无法装配,发送链路在更前面已经拦下,这里是其余调用方的兜底
+  if (!modelConfig) {
+    throw new Error(`No model configured for agent: ${agentConfig.name}`);
+  }
   const provider = modelConfig.provider;
   const modelId = modelConfig.model;
 

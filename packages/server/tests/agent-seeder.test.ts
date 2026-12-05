@@ -1,24 +1,33 @@
 /**
- * @fileoverview 初始 Agent 播种器测试
+ * @fileoverview 初始角色记录文件、模板档案与引导提交的测试
  *
- * 覆盖（设计文档 §8）：
- * - zh / en 双档案播种（身份、voiceId 保留、状态文件字段齐全）
- * - 状态文件已标记 → 不播种；agents 非空 → 不播种；env 缺失 → 不播种
- * - 模板损坏（config 非法 / 档案目录缺失）→ log 降级不阻塞
- * - 播种后目录结构完整（config.json / systemPrompt.md / 英文 pose / 状态文件）
- * - 状态文件损坏（非法 json）→ 视同未播种，agents 为空时重播
+ * 覆盖：
+ * - ensureFirstRunRecord 四条分支：无记录且角色目录为空时写、已有记录不写、
+ *   已有角色不写、模板目录缺失不写、非法 json 视同没有
+ * - readAgentSeedStatus：缺文件、非法 json、旧格式都回默认值，合法时按固定顺序重排
+ * - readTemplateProfile：zh-CN 与 en 两套档案的字段与头像哈希，模板目录缺失抛错
+ * - commitLanding：新建、更新、混合、部分失败、编号失效自愈、只提交一个模板
  *
  * Mock 策略（与 agent-marketplace.test.ts 对齐）：
- * - paths.ts → 指向临时目录（seeder 与 createAgentConfig 用到的全部 path helper）
+ * - paths.ts → 数据目录指向临时目录，模板目录按 env 现取以便逐用例切换
  * - logger.ts → 静音
  * fixture 指向真实模板目录 packages/server/templates，顺带验证模板数据。
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach, mock } from 'bun:test';
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  mock,
+} from 'bun:test';
 import * as fs from 'node:fs';
-import { rmTempDir } from './temp-cleanup.js';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import type { LandingCommit } from '@persona/shared';
+import { rmTempDir } from './temp-cleanup.js';
 
 // ─── 临时目录 ───────────────────────────────────────────────
 
@@ -28,6 +37,13 @@ let seedStatusPath: string;
 
 /** 真实模板目录（fixture） */
 const realTemplatesDir = path.resolve(import.meta.dir, '../templates');
+
+/** 模板目录按 env 现取，与 paths.ts 的真实实现同口径 */
+const templatesDir = (): string => {
+  const dir = process.env['PERSONA_AGENT_TEMPLATE_DIR'];
+  if (!dir) throw new Error('PERSONA_AGENT_TEMPLATE_DIR is not set');
+  return dir;
+};
 
 mock.module('../src/util/paths.js', () => ({
   getAgentsDir: () => agentsDir,
@@ -44,6 +60,17 @@ mock.module('../src/util/paths.js', () => ({
   getWorkspaceDir: () => path.join(tempDir, 'workspace'),
   getDbPath: () => path.join(tempDir, 'persona.db'),
   getAgentSeedStatusPath: () => seedStatusPath,
+  getTemplatesDir: () => process.env['PERSONA_AGENT_TEMPLATE_DIR'] || null,
+  getTemplateProfileDir: (template: string, lang: string) =>
+    path.join(templatesDir(), template, lang),
+  getTemplateAssetsDir: (template: string) =>
+    path.join(templatesDir(), template, 'assets'),
+  getTemplateAvatarPath: (template: string) =>
+    path.join(templatesDir(), template, 'assets', 'avatar.png'),
+  getTemplateAssetsPoseDir: (template: string) =>
+    path.join(templatesDir(), template, 'assets', 'pose'),
+  getTemplateAssetsBackgroundsDir: (template: string) =>
+    path.join(templatesDir(), template, 'assets', 'backgrounds'),
   // 以下给同进程的其他测试文件用
   getSkillsDir: () => path.join(tempDir, 'skills'),
   getMcpServersDir: () => path.join(tempDir, 'mcp-servers'),
@@ -60,12 +87,14 @@ mock.module('../src/util/logger.js', () => ({
   },
 }));
 
-const { seedInitialAgent, readAgentSeedStatus, markSeedOnboarded } =
-  await import('../src/agent/agent-seeder.js');
+const {
+  ensureFirstRunRecord,
+  readAgentSeedStatus,
+  readTemplateProfile,
+  commitLanding,
+} = await import('../src/agent/agent-seeder.js');
 
-/** 备份并清理 env，保证测试间互不污染 */
 const savedTemplateDir = process.env['PERSONA_AGENT_TEMPLATE_DIR'];
-const savedLang = process.env['PERSONA_AGENT_LANG'];
 
 beforeAll(() => {
   tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-seeder-test-'));
@@ -75,7 +104,6 @@ beforeAll(() => {
 
 afterAll(() => {
   process.env['PERSONA_AGENT_TEMPLATE_DIR'] = savedTemplateDir;
-  process.env['PERSONA_AGENT_LANG'] = savedLang;
   rmTempDir(tempDir);
 });
 
@@ -85,178 +113,368 @@ beforeEach(() => {
   fs.rmSync(path.dirname(seedStatusPath), { recursive: true, force: true });
   fs.mkdirSync(path.dirname(seedStatusPath), { recursive: true });
   process.env['PERSONA_AGENT_TEMPLATE_DIR'] = realTemplatesDir;
-  process.env['PERSONA_AGENT_LANG'] = 'zh-CN';
 });
 
-describe('agent-seeder', () => {
-  it('seeds zh-CN profile when agents empty and no status file', () => {
-    seedInitialAgent();
+const readJson = (filePath: string): Record<string, unknown> =>
+  JSON.parse(fs.readFileSync(filePath, 'utf-8'));
 
-    const status = readAgentSeedStatus();
-    expect(status.seeded).toBe(true);
-    expect(status.onboarded).toBe(false);
-    expect(status.template).toBe('arona-adult');
-    expect(status.lang).toBe('zh-CN');
-    expect(status.agentId).toBeTruthy();
-    expect(typeof status.seededAt).toBe('number');
+const readAgentDir = (id: string) => path.join(agentsDir, id);
 
-    const agentDir = path.join(agentsDir, status.agentId!);
-    const config = JSON.parse(
-      fs.readFileSync(path.join(agentDir, 'config.json'), 'utf-8')
-    );
-    expect(config.name).toBe('阿罗娜');
-    expect(config.voiceId).toBe('Chinese (Mandarin)_Gentle_Senior');
-    expect(config.voiceLanguage).toBe('zh');
-    const prompt = fs.readFileSync(
-      path.join(agentDir, 'systemPrompt.md'),
-      'utf-8'
-    );
-    expect(prompt).toContain('阿罗娜');
-    expect(prompt).toContain('## 不要做的事');
+/** 预置一个最小合法角色，代表老用户 */
+function givenExistingAgent(id: string): void {
+  const now = Date.now();
+  fs.mkdirSync(path.join(agentsDir, id), { recursive: true });
+  fs.writeFileSync(
+    path.join(agentsDir, id, 'config.json'),
+    JSON.stringify({
+      id,
+      name: 'existing',
+      systemPrompt: 'p',
+      defaultModel: { provider: 'x', model: 'y' },
+      maxSteps: 30,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+}
+
+/** 两个编号都为空的最小提交，按需叠加字段 */
+const commitBoth = (
+  overrides: Partial<LandingCommit['characters'][number]>[] = []
+): LandingCommit => ({
+  lang: 'zh-CN',
+  characters: [
+    { template: 'whale-girl', agentId: null, ...overrides[0] },
+    { template: 'deepseek-d', agentId: null, ...overrides[1] },
+  ],
+});
+
+describe('ensureFirstRunRecord', () => {
+  it('writes an onboarding-pending record when no record and no agents', () => {
+    ensureFirstRunRecord();
+
+    expect(readJson(seedStatusPath)).toEqual({
+      onboarded: false,
+      templates: ['whale-girl', 'deepseek-d'],
+      agentIds: [null, null],
+    });
+    expect(fs.readdirSync(agentsDir)).toHaveLength(0);
   });
 
-  it('seeds en profile when PERSONA_AGENT_LANG=en', () => {
-    process.env['PERSONA_AGENT_LANG'] = 'en';
-    seedInitialAgent();
+  it('does not rewrite when a record file exists', () => {
+    ensureFirstRunRecord();
+    const first = fs.statSync(seedStatusPath).mtimeMs;
+    const raw = fs.readFileSync(seedStatusPath, 'utf-8');
 
-    const status = readAgentSeedStatus();
-    expect(status.seeded).toBe(true);
-    expect(status.lang).toBe('en');
+    ensureFirstRunRecord();
 
-    const agentDir = path.join(agentsDir, status.agentId!);
-    const config = JSON.parse(
-      fs.readFileSync(path.join(agentDir, 'config.json'), 'utf-8')
-    );
-    expect(config.name).toBe('Arona');
-    expect(config.voiceLanguage).toBe('en');
-    const prompt = fs.readFileSync(
-      path.join(agentDir, 'systemPrompt.md'),
-      'utf-8'
-    );
-    expect(prompt).toContain('## Do not');
+    expect(fs.readFileSync(seedStatusPath, 'utf-8')).toBe(raw);
+    expect(fs.statSync(seedStatusPath).mtimeMs).toBe(first);
   });
 
-  it('does not seed when status file marks seeded', () => {
-    seedInitialAgent();
-    const first = readAgentSeedStatus();
+  it('does not write when agents already exist', () => {
+    givenExistingAgent('existing-agent');
 
-    seedInitialAgent();
+    ensureFirstRunRecord();
 
-    // 只播种一次，agentId 不变
-    expect(readAgentSeedStatus().agentId).toBe(first.agentId);
-    const entries = fs.readdirSync(agentsDir);
-    expect(entries.length).toBe(1);
+    expect(fs.existsSync(seedStatusPath)).toBe(false);
   });
 
-  it('does not seed when agents directory is not empty', () => {
-    // 预置一个已存在的 Agent（config.json 最小可解析形态由 getAgentConfig 校验）
-    const existingDir = path.join(agentsDir, 'existing-agent');
-    fs.mkdirSync(existingDir, { recursive: true });
-    const now = Date.now();
+  it('does not write when the templates dir is missing', () => {
+    delete process.env['PERSONA_AGENT_TEMPLATE_DIR'];
+
+    ensureFirstRunRecord();
+
+    expect(fs.existsSync(seedStatusPath)).toBe(false);
+  });
+
+  it('treats a corrupt record as absent and writes a fresh one', () => {
+    fs.writeFileSync(seedStatusPath, 'corrupt-json{');
+
+    ensureFirstRunRecord();
+
+    expect(readJson(seedStatusPath).onboarded).toBe(false);
+  });
+});
+
+describe('readAgentSeedStatus', () => {
+  it('falls back to onboarded with two nulls when the file is missing', () => {
+    expect(readAgentSeedStatus()).toEqual({
+      onboarded: true,
+      templates: ['whale-girl', 'deepseek-d'],
+      agentIds: [null, null],
+    });
+  });
+
+  it('falls back to the default on invalid json', () => {
+    fs.writeFileSync(seedStatusPath, 'not-json{');
+
+    expect(readAgentSeedStatus().onboarded).toBe(true);
+  });
+
+  it('falls back to the default on the legacy single-agent format', () => {
     fs.writeFileSync(
-      path.join(existingDir, 'config.json'),
+      seedStatusPath,
+      JSON.stringify({ seeded: true, onboarded: false, agentId: 'legacy' })
+    );
+
+    expect(readAgentSeedStatus()).toEqual({
+      onboarded: true,
+      templates: ['whale-girl', 'deepseek-d'],
+      agentIds: [null, null],
+    });
+  });
+
+  it('reorders a valid record to the fixed template order and nulls missing slots', () => {
+    fs.writeFileSync(
+      seedStatusPath,
       JSON.stringify({
-        id: 'existing-agent',
-        name: 'existing',
-        systemPrompt: 'p',
-        defaultModel: { provider: 'x', model: 'y' },
-        maxSteps: 30,
-        createdAt: now,
-        updatedAt: now,
+        onboarded: false,
+        templates: ['deepseek-d', 'whale-girl', 'unknown'],
+        agentIds: ['deep-1'],
       })
     );
 
-    seedInitialAgent();
+    expect(readAgentSeedStatus()).toEqual({
+      onboarded: false,
+      templates: ['whale-girl', 'deepseek-d'],
+      agentIds: [null, 'deep-1'],
+    });
+  });
+});
 
-    expect(readAgentSeedStatus().seeded).toBe(false);
-    expect(fs.readdirSync(agentsDir).length).toBe(1);
+describe('readTemplateProfile', () => {
+  it('projects the zh-CN whale-girl profile with an avatar hash', () => {
+    const profile = readTemplateProfile('whale-girl', 'zh-CN');
+
+    expect(profile.name).toBe('大肥鱼');
+    expect(profile.description).toBe('Deepseek系列的女性拟人化形象');
+    expect(profile.voiceId).toBe('female-shaonv-jingpin');
+    expect(profile.voiceLanguage).toBe('zh');
+    expect(profile.defaultModel).toBeNull();
+    expect(profile.systemPrompt.split('\n')[0]).toBe('## 你是谁');
+    expect(profile.avatarHash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('does not seed when PERSONA_AGENT_TEMPLATE_DIR is missing', () => {
+  it('reads the en profile with an English voice language', () => {
+    const profile = readTemplateProfile('whale-girl', 'en');
+
+    expect(profile.name).toBe('Deepseek Girl');
+    expect(profile.voiceLanguage).toBe('en');
+    expect(profile.systemPrompt.split('\n')[0]).toBe('## Who you are');
+  });
+
+  it('throws when the templates dir is missing', () => {
     delete process.env['PERSONA_AGENT_TEMPLATE_DIR'];
-    seedInitialAgent();
 
-    expect(readAgentSeedStatus().seeded).toBe(false);
-    expect(fs.readdirSync(agentsDir).length).toBe(0);
+    expect(() => readTemplateProfile('whale-girl', 'zh-CN')).toThrow(
+      'PERSONA_AGENT_TEMPLATE_DIR is not set'
+    );
   });
+});
 
-  it('degrades silently when template config is corrupt', () => {
-    // 自建损坏模板：config.json 非法
-    const badDir = path.join(tempDir, 'bad-templates');
-    const profileDir = path.join(badDir, 'arona-adult', 'zh-CN');
-    fs.mkdirSync(profileDir, { recursive: true });
-    fs.writeFileSync(path.join(profileDir, 'config.json'), 'not-json{');
-    fs.writeFileSync(path.join(profileDir, 'systemPrompt.md'), 'p');
-    process.env['PERSONA_AGENT_TEMPLATE_DIR'] = badDir;
+describe('commitLanding', () => {
+  it('creates both characters from templates with full assets', () => {
+    const result = commitLanding(commitBoth());
 
-    expect(() => seedInitialAgent()).not.toThrow();
-    expect(readAgentSeedStatus().seeded).toBe(false);
-  });
-
-  it('degrades silently when profile directory is missing', () => {
-    const emptyDir = path.join(tempDir, 'empty-templates');
-    fs.mkdirSync(emptyDir, { recursive: true });
-    process.env['PERSONA_AGENT_TEMPLATE_DIR'] = emptyDir;
-
-    expect(() => seedInitialAgent()).not.toThrow();
-    expect(readAgentSeedStatus().seeded).toBe(false);
-  });
-
-  it('creates complete directory structure with english pose names', () => {
-    seedInitialAgent();
-
-    const status = readAgentSeedStatus();
-    const agentDir = path.join(agentsDir, status.agentId!);
-
-    expect(fs.existsSync(path.join(agentDir, 'config.json'))).toBe(true);
-    expect(fs.existsSync(path.join(agentDir, 'systemPrompt.md'))).toBe(true);
-    expect(fs.existsSync(path.join(agentDir, 'assets', 'avatar.png'))).toBe(
+    expect(result.errors).toEqual([]);
+    expect(result.created).toHaveLength(2);
+    expect(result.status.onboarded).toBe(true);
+    expect(result.status.agentIds.every((id) => typeof id === 'string')).toBe(
       true
     );
+    expect(readJson(seedStatusPath)).toEqual(result.status);
+
+    const [whaleGirl, deepseekD] = result.status.agentIds.map(readAgentDir);
+    for (const dir of [whaleGirl, deepseekD]) {
+      expect(fs.existsSync(path.join(dir, 'config.json'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'systemPrompt.md'))).toBe(true);
+      expect(fs.existsSync(path.join(dir, 'assets', 'avatar.png'))).toBe(true);
+      expect(
+        fs.existsSync(
+          path.join(dir, 'assets', 'backgrounds', 'background.jpeg')
+        )
+      ).toBe(true);
+    }
+    expect(fs.readdirSync(path.join(whaleGirl, 'assets', 'pose'))).toHaveLength(
+      6
+    );
+    expect(fs.readdirSync(path.join(deepseekD, 'assets', 'pose'))).toHaveLength(
+      4
+    );
+  });
+
+  it('creates English profiles when lang is en', () => {
+    const result = commitLanding({ ...commitBoth(), lang: 'en' });
+
+    for (const agent of result.created) {
+      expect(agent.voiceLanguage).toBe('en');
+    }
     expect(
-      fs.existsSync(
-        path.join(agentDir, 'assets', 'backgrounds', 'background.png')
-      )
-    ).toBe(true);
-
-    const poses = fs.readdirSync(path.join(agentDir, 'assets', 'pose'));
-    expect(poses.length).toBe(26);
-    // 英文文件名抽查（default 不改名 + 两个映射名）
-    expect(poses).toContain('default.png');
-    expect(poses).toContain('friendly.png');
-    expect(poses).toContain('gentle.png');
-    // 不残留中文文件名
-    expect(poses.some((f) => /[\u4e00-\u9fff]/.test(f))).toBe(false);
+      readJson(
+        path.join(readAgentDir(result.status.agentIds[0]!), 'config.json')
+      ).name
+    ).toBe('Deepseek Girl');
   });
 
-  it('treats corrupt status file as not seeded and reseeds', () => {
-    fs.mkdirSync(path.dirname(seedStatusPath), { recursive: true });
-    fs.writeFileSync(seedStatusPath, 'corrupt-json{');
+  it('updates an existing character in place and keeps createdAt', () => {
+    const first = commitLanding(commitBoth());
+    const [whaleGirlId, deepseekDId] = first.status.agentIds as [
+      string,
+      string,
+    ];
+    const createdAt = readJson(
+      path.join(readAgentDir(whaleGirlId), 'config.json')
+    ).createdAt;
 
-    seedInitialAgent();
+    const second = commitLanding(
+      commitBoth([
+        { agentId: whaleGirlId, profile: { name: '小鲸鱼' } },
+        { agentId: deepseekDId },
+      ])
+    );
 
-    expect(readAgentSeedStatus().seeded).toBe(true);
-    expect(fs.readdirSync(agentsDir).length).toBe(1);
+    expect(second.created).toEqual([]);
+    expect(second.errors).toEqual([]);
+    expect(fs.readdirSync(agentsDir)).toHaveLength(2);
+    expect(
+      readJson(path.join(readAgentDir(whaleGirlId), 'config.json'))
+    ).toMatchObject({ name: '小鲸鱼', createdAt });
+    expect(second.status.agentIds).toEqual([whaleGirlId, deepseekDId]);
   });
 
-  it('marks onboarded after seeding and stays idempotent', () => {
-    seedInitialAgent();
-    expect(readAgentSeedStatus().onboarded).toBe(false);
+  it('skips the disk write when the patch is empty', () => {
+    const first = commitLanding(commitBoth());
+    const [whaleGirlId, deepseekDId] = first.status.agentIds as [
+      string,
+      string,
+    ];
+    const updatedAt = readJson(
+      path.join(readAgentDir(whaleGirlId), 'config.json')
+    ).updatedAt;
 
-    const marked = markSeedOnboarded();
-    expect(marked.onboarded).toBe(true);
-    expect(readAgentSeedStatus().onboarded).toBe(true);
+    commitLanding(
+      commitBoth([{ agentId: whaleGirlId }, { agentId: deepseekDId }])
+    );
 
-    // 幂等：二次调用状态不变
-    const again = markSeedOnboarded();
-    expect(again.onboarded).toBe(true);
-    expect(readAgentSeedStatus()).toEqual(marked);
+    expect(
+      readJson(path.join(readAgentDir(whaleGirlId), 'config.json')).updatedAt
+    ).toBe(updatedAt);
   });
 
-  it('markSeedOnboarded is a no-op when not seeded', () => {
-    const status = markSeedOnboarded();
-    expect(status.seeded).toBe(false);
-    expect(status.onboarded).toBeUndefined();
-    expect(fs.existsSync(seedStatusPath)).toBe(false);
+  it('updates one and creates the other in a mixed commit', () => {
+    const first = commitLanding(commitBoth());
+    const whaleGirlId = first.status.agentIds[0]!;
+    const createdAt = readJson(
+      path.join(readAgentDir(whaleGirlId), 'config.json')
+    ).createdAt;
+
+    const second = commitLanding(
+      commitBoth([{ agentId: whaleGirlId, profile: { name: '第二次' } }])
+    );
+
+    expect(second.created).toHaveLength(1);
+    expect(second.created[0]!.name).toBe('D老师');
+    expect(
+      readJson(path.join(readAgentDir(whaleGirlId), 'config.json'))
+    ).toMatchObject({ name: '第二次', createdAt });
+    expect(fs.readdirSync(agentsDir)).toHaveLength(3);
+  });
+
+  it('records a failed character, keeps onboarded pending and heals on retry', () => {
+    // 损坏的 fixture：大肥鱼指向真实模板，D老师的档案是非法 json
+    const badDir = path.join(tempDir, 'bad-templates');
+    fs.mkdirSync(badDir, { recursive: true });
+    fs.symlinkSync(
+      path.join(realTemplatesDir, 'whale-girl'),
+      path.join(badDir, 'whale-girl'),
+      'dir'
+    );
+    const badProfile = path.join(badDir, 'deepseek-d', 'zh-CN');
+    fs.mkdirSync(badProfile, { recursive: true });
+    fs.writeFileSync(path.join(badProfile, 'config.json'), 'not-json{');
+    fs.writeFileSync(path.join(badProfile, 'systemPrompt.md'), 'p');
+    process.env['PERSONA_AGENT_TEMPLATE_DIR'] = badDir;
+    // 首次打开的真实顺序：启动检测先写 onboarded 为 false，再提交
+    ensureFirstRunRecord();
+
+    const result = commitLanding(commitBoth());
+
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]!.template).toBe('deepseek-d');
+    expect(result.status.onboarded).toBe(false);
+    expect(typeof result.status.agentIds[0]).toBe('string');
+    expect(result.status.agentIds[1]).toBeNull();
+    expect(fs.readdirSync(agentsDir)).toHaveLength(1);
+
+    process.env['PERSONA_AGENT_TEMPLATE_DIR'] = realTemplatesDir;
+    // 重试带上已建好的编号，与桌面端刷新记录文件后的真实请求一致
+    const retried = commitLanding(
+      commitBoth([{ agentId: result.status.agentIds[0] }])
+    );
+
+    expect(retried.errors).toEqual([]);
+    expect(retried.created).toHaveLength(1);
+    expect(retried.status.onboarded).toBe(true);
+    expect(retried.status.agentIds[0]).toBe(result.status.agentIds[0]);
+    expect(fs.readdirSync(agentsDir)).toHaveLength(2);
+  });
+
+  it('keeps onboarded true after a partial failure for a replaying user', () => {
+    fs.writeFileSync(
+      seedStatusPath,
+      JSON.stringify({
+        onboarded: true,
+        templates: ['whale-girl', 'deepseek-d'],
+        agentIds: [null, null],
+      })
+    );
+    const badDir = path.join(tempDir, 'empty-templates');
+    fs.mkdirSync(badDir, { recursive: true });
+    process.env['PERSONA_AGENT_TEMPLATE_DIR'] = badDir;
+
+    const result = commitLanding(commitBoth());
+
+    expect(result.errors).toHaveLength(2);
+    expect(result.status.onboarded).toBe(true);
+  });
+
+  it('treats a stale agent id as a fresh create', () => {
+    const result = commitLanding(
+      commitBoth([{ agentId: 'gone-agent', profile: { name: '重建' } }])
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.created[0]!.name).toBe('重建');
+    expect(result.status.agentIds[0]).not.toBe('gone-agent');
+  });
+
+  it('keeps the other slot when the request only carries one template', () => {
+    const first = commitLanding(commitBoth());
+    const [, deepseekDId] = first.status.agentIds;
+
+    const second = commitLanding({
+      lang: 'zh-CN',
+      characters: [{ template: 'whale-girl', agentId: null }],
+    });
+
+    expect(second.status.agentIds[1]).toBe(deepseekDId);
+    expect(second.status.agentIds[0]).not.toBe(first.status.agentIds[0]);
+  });
+
+  it('applies a chosen default model to created characters', () => {
+    const result = commitLanding(
+      commitBoth([{ defaultModel: { provider: 'openai', model: 'gpt-4' } }])
+    );
+    const whaleGirl = result.created[0]!;
+
+    expect(whaleGirl.defaultModel).toEqual({
+      provider: 'openai',
+      model: 'gpt-4',
+    });
+    expect(
+      readJson(path.join(readAgentDir(whaleGirl.id), 'config.json'))
+        .defaultModel
+    ).toEqual({ provider: 'openai', model: 'gpt-4' });
   });
 });

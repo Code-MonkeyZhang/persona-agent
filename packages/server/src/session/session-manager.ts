@@ -180,15 +180,17 @@ export class SessionManager {
    * 界面与发送链路在空值期间按 Agent 默认值回落。本方法在发送链路开头调用,
    * 已有模型直接返回,没有则取当前 Agent 默认值写入会话并返回,
    * 此后会话模型不再跟随默认值变化。
+   * 角色自己也没有默认模型时无从固化,会话模型保持空并返回 null,由发送链路提示。
    *
    * @param id - Session 唯一标识符
    * @param agentConfig - 会话所属 Agent 的配置
-   * @returns 固化后的模型配置,会话不存在时返回 null
+   * @returns 固化后的模型配置,会话不存在或角色没有默认模型时返回 null
    */
   ensureModel(id: string, agentConfig: AgentConfig): ModelConfig | null {
     const session = this.getSession(id);
     if (!session) return null;
     if (session.model) return session.model;
+    if (!agentConfig.defaultModel) return null;
 
     const updated = this.updateModel(id, agentConfig.defaultModel);
     Logger.log('SESSION', 'Model frozen from agent default', {

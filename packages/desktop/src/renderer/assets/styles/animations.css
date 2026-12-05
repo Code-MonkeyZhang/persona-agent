@@ -302,6 +302,17 @@
   }
 }
 
+/* 引导角色栏的声浪，身份页试听时的栏顶气泡与声音页音色块里的小声浪共用，各根错开延迟 */
+@keyframes landing-wave {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1.5);
+  }
+}
+
 @keyframes perf-happy-bounce {
   0% {
     transform: translateY(0);

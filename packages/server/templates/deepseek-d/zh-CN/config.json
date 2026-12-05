@@ -1,0 +1,9 @@
+{
+  "name": "D老师",
+  "description": "Deepseek系列的男性拟人化形象",
+  "defaultModel": null,
+  "maxSteps": 30,
+  "skillNames": [],
+  "voiceId": "Chinese (Mandarin)_Reliable_Executive",
+  "voiceLanguage": "zh"
+}

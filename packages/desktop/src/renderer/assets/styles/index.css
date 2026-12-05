@@ -7,6 +7,7 @@
 @import './animations.css';
 @import './markdown.css';
 @import './code-block.css';
+@import './mini.css';
 @import './scrollbar.css';
 @import './settings-nav.css';
 @import 'photoswipe/dist/photoswipe.css';

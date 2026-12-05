@@ -48,8 +48,14 @@ mock.module('../src/util/paths.js', () => ({
 
 import { getFileHash } from '../src/util/asset-hash.js';
 import { createAgentRouter } from '../src/server/routers/agent.js';
-import { createAssetsRouter } from '../src/server/routers/assets.js';
-import { createAvatarRouter } from '../src/server/routers/avatar.js';
+import {
+  createAssetsRouter,
+  agentAssetDirs,
+} from '../src/server/routers/assets.js';
+import {
+  createAvatarRouter,
+  agentAvatarPath,
+} from '../src/server/routers/avatar.js';
 import { errorHandler } from '../src/server/routers/utils.js';
 import { Jimp } from 'jimp';
 
@@ -104,8 +110,14 @@ describe('Assets Hash Integration Tests', () => {
     app = express();
     app.use(express.json());
     app.use('/api/agents', createAgentRouter());
-    app.use('/api/agents/:agentId/assets', createAssetsRouter());
-    app.use('/api/agents/:agentId/avatar', createAvatarRouter());
+    app.use(
+      '/api/agents/:agentId/assets',
+      createAssetsRouter(agentAssetDirs, true)
+    );
+    app.use(
+      '/api/agents/:agentId/avatar',
+      createAvatarRouter(agentAvatarPath, true)
+    );
     // 挂生产同款错误中间件，multer 白名单拒绝才能按 400 断言
     app.use(errorHandler);
 

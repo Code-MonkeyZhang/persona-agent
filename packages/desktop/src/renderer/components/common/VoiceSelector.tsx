@@ -1,6 +1,6 @@
 /**
  * @file src/renderer/components/common/VoiceSelector.tsx
- * @description 音色选择器组件，下拉按克隆、女声、男声、其他分组挑选音色，旁边的按钮试听选中音色，Agent 编辑页与首启向导共用
+ * @description 音色选择器组件，下拉按克隆、女声、男声、其他分组挑选音色，旁边的按钮试听选中音色，Agent 编辑页与启动引导共用
  */
 
 import React from 'react';
@@ -38,6 +38,10 @@ interface VoiceSelectorProps {
   allowNone?: boolean;
   /** 触发器的追加样式，与同页相邻的下拉保持一致的外观 */
   triggerClassName?: string;
+  /** 根节点的追加样式，引导身份页用它让选择器撑满剩余宽度 */
+  className?: string;
+  /** 试听按钮的追加样式，引导身份页用它把按钮放大到与下拉同高 */
+  buttonClassName?: string;
 }
 
 /**
@@ -51,6 +55,8 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
   voiceLanguage,
   allowNone = false,
   triggerClassName,
+  className,
+  buttonClassName,
 }) => {
   const { t } = useTranslation();
   const { playingId: previewingVoiceId, preview: previewVoice } =
@@ -94,7 +100,7 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', className)}>
       <Select
         value={voiceId || NONE_VALUE}
         onValueChange={handleValueChange}
@@ -126,7 +132,10 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
           )
         }
         disabled={!voiceId || !!previewingVoiceId}
-        className="rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className={cn(
+          'rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+          buttonClassName
+        )}
       >
         {previewingVoiceId ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />

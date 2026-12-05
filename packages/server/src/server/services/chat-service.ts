@@ -308,6 +308,13 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
   const frozenModel = sessionManager.ensureModel(sessionId, agentConfig);
   if (frozenModel) session.model = frozenModel;
 
+  // 会话与角色都没有模型时发不出回合,这里给出可读的错误,不让空值走到取供应商属性那一步
+  if (!session.model) {
+    return emitError(`No model configured for agent: ${agentConfig.name}`);
+  }
+  /** 本回合用的模型,标题生成与收尾的语音处理都读它,与回合真正用的模型一致 */
+  const turnModel = session.model;
+
   // 运行时解析工作目录：显式配置失效时写回生效路径并广播，
   // 下次解析直接通过，避免每个回合重复回退
   const resolved = resolveWorkspaceDir(session, agentConfig);
@@ -535,8 +542,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         const titleSource = messagePreviewText({ role: 'user', content }) ?? '';
         if (titleSource.trim()) {
           Logger.log('TITLE', 'Auto-generating title', { sessionId });
-          const { provider: modelProvider, model: modelId } =
-            session.model ?? agentConfig.defaultModel;
+          const { provider: modelProvider, model: modelId } = turnModel;
           generateTitle(titleSource, modelProvider, modelId)
             .then((title) => {
               if (!title) {
@@ -903,7 +909,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       if (voiceEnabled) {
         handleTtsAsync(
           sessionId,
-          session.model ?? agentConfig.defaultModel,
+          turnModel,
           agentConfig,
           lastContentText,
           initiatorDeviceId
