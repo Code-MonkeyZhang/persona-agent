@@ -39,3 +39,60 @@
   pointer-events: auto;
   transition-delay: 0s;
 }
+
+/* ============ 小窗里深色面上的文字 ============ */
+
+/* 回复气泡正文与纯文字同用一档字号，.msg-content 自己的 14 号在这里收成 caption */
+.mini-ink .msg-content {
+  font-size: var(--font-caption);
+}
+
+/* 气泡展开以后的那一块里正文用 14 号，照本体实时步骤点开的浮层 */
+.mini-expand .msg-content {
+  font-size: var(--font-content);
+}
+
+/* 深色面上的 markdown 配色，列表符号与引用条改用半透明白 */
+.mini-ink .msg-content blockquote {
+  border-left-color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+}
+.mini-ink .msg-content .inline-code,
+.mini-ink .msg-content code:not(pre code) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+.mini-ink .msg-content a {
+  color: #93c5fd;
+}
+.mini-ink .msg-content .table-wrapper {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.mini-ink .msg-content thead th {
+  background: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+.mini-ink .msg-content tbody td {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+.mini-ink .msg-content tbody tr:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.mini-ink .msg-content hr {
+  border-top-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 紧凑代码块在深色面上的底和边，字的颜色由小窗页面单独加载的深色高亮主题给 */
+.mini-ink .code-block-plain {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+.mini-ink .code-block-copy {
+  color: rgba(255, 255, 255, 0.6);
+}
+.mini-ink .code-block-copy:hover {
+  color: #ffffff;
+}
