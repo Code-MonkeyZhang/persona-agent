@@ -3,6 +3,7 @@
  * 图片与文件统一为附件模型，展示形态按扩展名映射图标与淡彩底色
  * 预设表手法参考 cherry-studio 的 fileTokenPresentation
  * 图片体积控制在发送动作里由浏览器 canvas 完成，服务端零图片处理
+ * 粘贴进来的图片与文件由 readClipboardFiles 从剪贴板里取出，主窗口和小窗的输入框共用
  */
 import {
   File,
@@ -149,6 +150,24 @@ export function getAttachmentPresentation(
     ? fileName.split('.').pop()!.toLowerCase()
     : '';
   return presetByExtension.get(ext) ?? FALLBACK_PRESENTATION;
+}
+
+/**
+ * 从粘贴事件的剪贴板数据里取出图片与文件
+ * 剪贴板里同时有文字和文件时两边都要拿到，文字走浏览器默认的粘贴
+ * @param clipboardData - 粘贴事件带的剪贴板数据
+ * @returns 取出的文件和剪贴板里有没有文字，没有文件时 files 是空数组
+ */
+export function readClipboardFiles(clipboardData: DataTransfer): {
+  files: File[];
+  hasText: boolean;
+} {
+  const files = Array.from(clipboardData.items)
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
+  const hasText = clipboardData.getData('text/plain').length > 0;
+  return { files, hasText };
 }
 
 /** 文件扩展名大写，用于元信息行，无扩展名时回退 FILE */

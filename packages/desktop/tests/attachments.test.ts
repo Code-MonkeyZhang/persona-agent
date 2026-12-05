@@ -1,6 +1,6 @@
 /**
  * @fileoverview 附件工具与 useAttachments 的单元测试：
- * 块组装与解析、入口过滤、发送期压缩上传与失败重试
+ * 块组装与解析、入口过滤、发送期压缩上传与失败重试、粘贴时从剪贴板里取文件
  */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
@@ -29,11 +29,14 @@ import {
   toContentBlocks,
   fromContentBlocks,
   userRowLabel,
+  readClipboardFiles,
 } from '@/lib/attachments';
 import { useAttachments } from '@/hooks/useAttachments';
 
 /** 已上传态的附件样板 */
-function uploadedAttachment(overrides: Partial<UIAttachment> = {}): UIAttachment {
+function uploadedAttachment(
+  overrides: Partial<UIAttachment> = {}
+): UIAttachment {
   return {
     id: 'a1',
     kind: 'image',
@@ -58,7 +61,12 @@ describe('toContentBlocks', () => {
   it('builds block array with text first', () => {
     const blocks = toContentBlocks('看图', [
       uploadedAttachment(),
-      uploadedAttachment({ id: 'a2', kind: 'file', name: '报表.zip', bytes: 5 }),
+      uploadedAttachment({
+        id: 'a2',
+        kind: 'file',
+        name: '报表.zip',
+        bytes: 5,
+      }),
     ]);
     expect(blocks).toEqual([
       { type: 'text', text: '看图' },
@@ -159,7 +167,10 @@ describe('userRowLabel', () => {
   });
 
   it('纯图片消息显示 Image 加真实后缀，jpeg 归一为 jpg', () => {
-    const jpeg = uploadedAttachment({ name: '照片.jpeg', mimeType: 'image/jpeg' });
+    const jpeg = uploadedAttachment({
+      name: '照片.jpeg',
+      mimeType: 'image/jpeg',
+    });
     expect(userRowLabel('', [jpeg])).toBe('Image.jpg');
   });
 
@@ -174,6 +185,48 @@ describe('userRowLabel', () => {
     expect(userRowLabel('帮我核对', [image, file])).toBe(
       '帮我核对 Image.webp 报价单.xlsx'
     );
+  });
+});
+
+describe('readClipboardFiles', () => {
+  /** jsdom 没有 DataTransfer，按粘贴事件带来的形状造一个，files 里的 null 表示那一项取不出文件 */
+  function clipboard(files: Array<File | null>, text: string): DataTransfer {
+    return {
+      items: files.map((file) => ({ kind: 'file', getAsFile: () => file })),
+      getData: (type: string) => (type === 'text/plain' ? text : ''),
+    } as unknown as DataTransfer;
+  }
+
+  it('只有文件时把文件都取出来，报没有文字', () => {
+    const a = new File(['a'], 'a.txt', { type: 'text/plain' });
+    const b = new File(['b'], 'b.txt', { type: 'text/plain' });
+    expect(readClipboardFiles(clipboard([a, b], ''))).toEqual({
+      files: [a, b],
+      hasText: false,
+    });
+  });
+
+  it('文字和文件都有时两边都报出来', () => {
+    const a = new File(['a'], 'a.txt', { type: 'text/plain' });
+    expect(readClipboardFiles(clipboard([a], '你好'))).toEqual({
+      files: [a],
+      hasText: true,
+    });
+  });
+
+  it('取不出文件的项被丢掉', () => {
+    const a = new File(['a'], 'a.txt', { type: 'text/plain' });
+    expect(readClipboardFiles(clipboard([null, a], ''))).toEqual({
+      files: [a],
+      hasText: false,
+    });
+  });
+
+  it('只有文字时没有文件', () => {
+    expect(readClipboardFiles(clipboard([], '你好'))).toEqual({
+      files: [],
+      hasText: true,
+    });
   });
 });
 
@@ -256,6 +309,22 @@ describe('useAttachments', () => {
       result.current.addFiles(files);
     });
     expect(result.current.items).toHaveLength(20);
+    expect(onLimitReached).toHaveBeenCalledTimes(1);
+  });
+
+  /** 测试传了 maxCount 时按它算上限，小窗只收 6 个 */
+  it('honours maxCount when given', async () => {
+    const onLimitReached = vi.fn();
+    const { result } = renderHook(() =>
+      useAttachments({ maxCount: 6, onLimitReached })
+    );
+    const files = Array.from({ length: 8 }, (_, i) =>
+      makeFile(`f${i}.txt`, 'text/plain')
+    );
+    await act(async () => {
+      result.current.addFiles(files);
+    });
+    expect(result.current.items).toHaveLength(6);
     expect(onLimitReached).toHaveBeenCalledTimes(1);
   });
 

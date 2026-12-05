@@ -308,6 +308,7 @@
   "mini.bubbleToggle": "Chat, click to show or hide the bubble",
   "mini.copyReply": "Copy reply",
   "mini.bubbleMenu": "Reply bubble menu",
+  "mini.removeAttachment": "Remove attachment",
   "mini.modelMissing": "{{name}} has no default model yet. Pick one for it in the main window first",
   "model.noModels": "No models available",
   "model.selectModel": "Select model",
