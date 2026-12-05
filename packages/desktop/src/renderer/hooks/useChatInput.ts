@@ -31,7 +31,8 @@ export function useChatInput({
   allowEmptySend,
 }: UseChatInputOptions) {
   const [input, setInput] = useState('');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** 可写的 ref，小窗的输入框要把它和渐隐 hook 的回调 ref 合并成一个 */
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   /** 用 ref 持有最新的回调，避免 handleKeyDown 依赖变化导致重建 */
   const onSendRef = useRef(onSend);
