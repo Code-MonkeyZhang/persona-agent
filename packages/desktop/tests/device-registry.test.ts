@@ -81,6 +81,41 @@ describe('device registry', () => {
     expect(registry.load().devices[0].local).toBe(false);
   });
 
+  /** 同主机号的重复条目读入时只留第一条并落日志，下次保存落盘以后文件里也只剩一条 */
+  it('keeps only the first entry when host ids collide', () => {
+    const logs: string[] = [];
+    const logged = new DeviceRegistry(filePath, (message) =>
+      logs.push(message)
+    );
+    const local = {
+      hostId: SERVER,
+      name: null,
+      address: null,
+      lastConnectedAt: 1,
+      local: true,
+    };
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(
+      filePath,
+      JSON.stringify({
+        currentHostId: SERVER,
+        devices: [local, { ...local, lastConnectedAt: 2 }],
+      }),
+      'utf-8'
+    );
+
+    const data = logged.load();
+    expect(data.devices).toEqual([local]);
+    expect(logs).toContain(
+      `[DeviceRegistry] Dropped duplicate entry ${SERVER}`
+    );
+
+    logged.save(data);
+    expect(JSON.parse(fs.readFileSync(filePath, 'utf-8')).devices).toHaveLength(
+      1
+    );
+  });
+
   /** 旧模型的 hostName 字段读入时迁移为本地标签，改过名的直接丢弃，重跑幂等 */
   it('migrates legacy hostName into the local label', () => {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -144,6 +179,51 @@ describe('setLocalEntry', () => {
     expect(entry.hostId).toBe(SERVER);
     expect(entry.name).toBe('我的电脑');
     expect(entry.local).toBe(true);
+  });
+
+  /** 旧版本在新版本之后运行会补回字面量主机号的旧条目，本机条目已经在时旧条目只是重复，去掉而不改写 */
+  it('drops the legacy literal entry when the local entry already exists', () => {
+    const local = {
+      hostId: SERVER,
+      name: null,
+      address: null,
+      lastConnectedAt: 1,
+      local: true,
+    };
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(
+      filePath,
+      JSON.stringify({
+        currentHostId: 'local',
+        devices: [
+          { hostId: 'local', name: null, address: null, lastConnectedAt: 2 },
+          local,
+        ],
+      }),
+      'utf-8'
+    );
+
+    expect(registry.setLocalEntry(SERVER)).toBeNull();
+    expect(registry.load().devices).toEqual([local]);
+  });
+
+  /** 旧条目和主机号已变的本机条目并存时，去掉旧条目以后照常改写本机条目并交回旧主机号 */
+  it('drops the legacy literal entry before replacing a changed identity', () => {
+    registry.setLocalEntry(SERVER);
+    const data = registry.load();
+    data.devices.unshift({
+      hostId: 'local',
+      name: null,
+      address: null,
+      lastConnectedAt: null,
+      local: false,
+    });
+    registry.save(data);
+
+    expect(registry.setLocalEntry('new-server')).toBe(SERVER);
+    const devices = registry.load().devices;
+    expect(devices).toHaveLength(1);
+    expect(devices[0]).toMatchObject({ hostId: 'new-server', local: true });
   });
 
   /** 身份不变时幂等不产生替换 */
