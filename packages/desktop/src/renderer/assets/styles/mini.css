@@ -1,3 +1,10 @@
+/* 小窗的页面背景透明，立绘以外的地方透出桌面。只在地址带 window=mini 时生效，主窗口不受影响 */
+html[data-window='mini'],
+html[data-window='mini'] body,
+html[data-window='mini'] #root {
+  background: transparent;
+}
+
 /* ============ 小窗 ============ */
 
 /* 深色玻璃面。气泡、输入框、按钮、菜单与附件卡片共用这一套面，色值照 mini-demo */
