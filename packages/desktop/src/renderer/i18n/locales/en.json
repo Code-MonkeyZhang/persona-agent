@@ -294,6 +294,7 @@
   "mini.mode": "Mini window",
   "mini.open": "Open mini window",
   "mini.close": "Close mini window",
+  "mini.modelMissing": "{{name}} has no default model yet. Pick one for it in the main window first",
   "model.noModels": "No models available",
   "model.selectModel": "Select model",
   "model.vision": "Supports image input",

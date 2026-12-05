@@ -1,5 +1,5 @@
 /**
- * @fileoverview 供应商没有密钥或角色没有默认模型时 sendMessage 的拦截行为：本地落提示、不发起回合、有密钥、会话自带模型或未知供应商放行
+ * @fileoverview 供应商没有密钥或角色没有默认模型时 sendMessage 的拦截行为：本地落提示、不发起回合、有密钥、会话自带模型或未知供应商放行、小窗里缺模型时用给小窗的那条文案
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -165,5 +165,40 @@ describe('供应商没有密钥或角色没有默认模型时的发送', () => {
 
     expect(sendChatMessage).toHaveBeenCalledTimes(1);
     expect(timeline()).toEqual(['user:你好']);
+  });
+
+  it('小窗里角色没有默认模型时落的是给小窗的那条文案，让它去主窗口选', async () => {
+    // 窗口身份是模块加载时按地址算的。把地址换成小窗再重新加载一遍，小窗这一套 store 是另一批实例
+    vi.stubGlobal('location', { search: '?window=mini' });
+    vi.resetModules();
+    try {
+      const [miniChat, miniAgents, miniApi] = await Promise.all([
+        import('@/stores/chatStore'),
+        import('@/stores/agentStore'),
+        import('@/lib/api'),
+      ]);
+      miniChat.useChatStore.getState().initSessionState(SESSION_ID, []);
+      miniChat.useChatStore.getState().setCurrentSessionId(SESSION_ID);
+      miniChat.useChatStore.getState().setAgentId('agent-1');
+      miniChat.useChatStore.getState().setConnectionStatus('connected');
+      miniAgents.useAgentStore.setState({
+        agents: [{ ...AGENT, defaultModel: null }],
+      });
+
+      await miniChat.useChatStore.getState().sendMessage('你好', []);
+
+      expect(miniApi.sendChatMessage).not.toHaveBeenCalled();
+      expect(
+        miniChat.useChatStore
+          .getState()
+          .sessionStates.get(SESSION_ID)!
+          .messages.map((m) => `${m.type}:${m.content}`)
+      ).toEqual([
+        'user:你好',
+        `error:${i18n.t('mini.modelMissing', { name: '大肥鱼' })}`,
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
