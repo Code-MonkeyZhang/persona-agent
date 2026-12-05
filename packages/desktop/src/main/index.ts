@@ -153,21 +153,27 @@ function bootstrapApp(): void {
   /** 主窗口的引用，建窗时赋值，真关闭时置回 null。窗口控制、唤回与小窗的初始位置都认它，不按创建顺序猜 */
   let mainWindow: BrowserWindow | null = null;
 
-  /** 小窗控制器：位置记忆和悬停显示在 electron-store，主窗口位置与建窗经依赖注入。开关和悬停显示一变就推给所有窗口 */
+  /** 小窗控制器：位置记忆和悬停显示在 electron-store，主窗口位置与建窗经依赖注入。开关和悬停显示一变就推给所有窗口，托盘菜单的字和勾也跟着换 */
   const miniWindowController = new MiniWindowController({
     store: initStore(),
     getMainWindowBounds: () => mainWindow?.getBounds() ?? null,
     createMiniWindow,
-    onChange: (open) => broadcastToAll(IPC.WINDOW_MINI_CHANGED, open),
-    onHoverRevealChange: (enabled) =>
-      broadcastToAll(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, enabled),
+    onChange: (open) => {
+      broadcastToAll(IPC.WINDOW_MINI_CHANGED, open);
+      trayController.refreshMenu();
+    },
+    onHoverRevealChange: (enabled) => {
+      broadcastToAll(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, enabled);
+      trayController.refreshMenu();
+    },
   });
 
-  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入 */
+  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入，菜单里小窗的开关和悬停显示走小窗控制器 */
   const trayController = new TrayController({
     store: initStore(),
     getMainWindow: () => mainWindow,
     createMainWindow: () => createWindow(),
+    miniWindow: miniWindowController,
   });
 
   /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前后经 provider 与 HostManager 停起本机服务 */
