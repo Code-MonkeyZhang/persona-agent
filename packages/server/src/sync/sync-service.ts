@@ -1,7 +1,7 @@
 /**
  * @fileoverview 全量同步快照构建。
  *
- * 冷启动客户端一次拉走服务端全部 Agent、会话、消息与小手机偏好。
+ * 冷启动客户端一次拉走服务端全部 Agent、会话、消息、小手机偏好与定时任务。
  * 先取 changes 表最新序号再直读业务数据，此后发生的变更序号必然更大，
  * 客户端以快照序号为起点追平变更流，重叠部分靠消息行号去重。
  */
@@ -9,6 +9,7 @@
 import { getDb } from '../db/index.js';
 import { rowToMeta, type SessionRow } from '../session/store.js';
 import { listAgentsWithHashes } from '../agent/agent-list.js';
+import { listAllTasks } from '../task/task-store.js';
 import {
   getOrderEntry,
   getWallpaperEntry,
@@ -82,6 +83,7 @@ export function buildSnapshot(): SyncSnapshot {
     latestSeq,
     sessions,
     agents: listAgentsWithHashes(),
+    tasks: listAllTasks(),
     launcher: {
       appOrder: getOrderEntry() ?? undefined,
       wallpaper: getWallpaperEntry() ?? undefined,

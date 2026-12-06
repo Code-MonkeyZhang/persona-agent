@@ -27,6 +27,7 @@ import {
 import { SessionStore } from '../../session/store.js';
 import { SessionManager } from '../../session/session-manager.js';
 import { MemoryStore } from '../../agent/memory/memory-store.js';
+import { deleteAgentTasks } from '../../task/task-store.js';
 import {
   MemoryUpdateInputSchema,
   MemoryWriteInputSchema,
@@ -127,6 +128,7 @@ export function createAgentRouter(
       const existing = getAgentConfig(id);
       if (!existing) throw new AppError(404, 'Agent not found');
 
+      deleteAgentTasks(id);
       deleteAgentConfig(id);
 
       if (sessionManagers) {
