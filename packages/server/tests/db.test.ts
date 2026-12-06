@@ -3,6 +3,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll, mock } from 'bun:test';
+import { Database } from 'bun:sqlite';
 import * as fs from 'node:fs';
 import { rmTempDir } from './temp-cleanup.js';
 import * as path from 'node:path';
@@ -26,11 +27,11 @@ const EXPECTED_TABLES = [
   'apps',
   'attachments',
   'devices',
-  'jobs',
   'kv',
   'launcher_prefs',
   'messages',
   'read_state',
+  'scheduled_tasks',
   'sessions',
 ];
 
@@ -106,5 +107,42 @@ describe('db bootstrap', () => {
       .query<{ value: string }>('SELECT value FROM kv WHERE key = ?')
       .get('persist');
     expect(row?.value).toBe('1');
+  });
+
+  /** 测试 v6 的老库打开之后 jobs 表被删掉，scheduled_tasks 建出来，版本升到 7。放在最后，它会换掉测试库 */
+  it('should migrate a v6 database by dropping jobs and creating scheduled_tasks', () => {
+    closeDb();
+    const legacyPath = path.join(tempDir, 'legacy.db');
+    const legacy = new Database(legacyPath);
+    legacy.run(
+      `CREATE TABLE jobs (
+         id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, schedule TEXT NOT NULL,
+         next_run_at INTEGER, status TEXT NOT NULL, output_session_id TEXT
+       )`
+    );
+    legacy.run(
+      'INSERT INTO jobs (id, agent_id, schedule, status) VALUES (?, ?, ?, ?)',
+      'j1',
+      'a1',
+      '{}',
+      'active'
+    );
+    legacy.run('PRAGMA user_version = 6');
+    legacy.close();
+
+    dbPath = legacyPath;
+    const db = getDb();
+    const names = db
+      .query<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table'"
+      )
+      .all()
+      .map((row) => row.name);
+    expect(names).not.toContain('jobs');
+    expect(names).toContain('scheduled_tasks');
+    expect(
+      db.query<{ user_version: number }>('PRAGMA user_version').get()
+        ?.user_version
+    ).toBe(7);
   });
 });
