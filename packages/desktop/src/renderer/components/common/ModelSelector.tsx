@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { ModelConfig } from '@persona/shared';
 import type { ProviderStatus } from '../../lib/api';
 import { logger } from '../../lib/logger';
+import { cn } from '../../lib/utils';
 import { orderForSelector } from '../../lib/providerOrder';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { ModelMark } from './ProviderMark';
@@ -34,6 +35,8 @@ interface ModelSelectorProps {
   agentDefaultProviderId?: string;
   /** 触发器形态，true 是输入框工具栏的无壳 chip，其余场合是设置行的带边框触发器 */
   compact?: boolean;
+  /** 追加到触发器上的类名，调用方要调尺寸时用 */
+  className?: string;
 }
 
 /**
@@ -48,6 +51,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   onChange,
   agentDefaultProviderId,
   compact = false,
+  className,
 }) => {
   const { t } = useTranslation();
   const lastUsedProviderId = useSettingsStore((s) => s.lastUsedProviderId);
@@ -105,9 +109,12 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
 
   const displayText = currentModel || t('model.selectModel');
 
-  const triggerClassName = compact
-    ? 'h-8 w-auto max-w-[140px] border-0 bg-transparent hover:bg-muted/50 px-2.5 text-caption text-muted-foreground/60 hover:text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0 [&>svg]:hidden'
-    : 'w-full px-3 py-2 border border-border rounded-md text-body focus:ring-blue-500';
+  const triggerClassName = cn(
+    compact
+      ? 'h-8 w-auto max-w-[140px] border-0 bg-transparent hover:bg-muted/50 px-2.5 text-caption text-muted-foreground/60 hover:text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0 [&>svg]:hidden'
+      : 'w-full px-3 py-2 border border-border rounded-md text-body focus:ring-blue-500',
+    className
+  );
 
   return (
     <Select

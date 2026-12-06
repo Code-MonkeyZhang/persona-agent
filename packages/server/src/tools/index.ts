@@ -19,6 +19,8 @@ export {
   BUILTIN_TOOLSET_IDS,
   BUILTIN_TOOLSET_ID_SET,
   POSE_TOOLSET_ID,
+  TASK_TOOLSET_ID,
+  TASK_RUN_WITHHELD_TOOLS,
   effectiveToolNames,
   hasPoseAssets,
   registerBuiltinToolsets,
@@ -27,6 +29,13 @@ export {
   type BuiltinToolDeps,
   type ToolsetDefinition,
 } from './builtin-toolsets.js';
+
+export {
+  TaskCreateTool,
+  TaskListTool,
+  TaskUpdateTool,
+  TaskDeleteTool,
+} from './task-tools.js';
 
 export {
   toolRegistry,

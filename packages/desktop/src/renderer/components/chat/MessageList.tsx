@@ -178,15 +178,14 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
     (s) => s.thoughtProcessVisible
   );
 
-  // App 来源插话内容带来源前缀，与用户消息同一时间线展示
-  const displayContent =
-    isUser && message.source === 'app' && message.sourceName
-      ? `${message.sourceName}：${message.content}`
-      : message.content;
-
   const hasThoughts = message.thoughts && message.thoughts.length > 0;
-  const hasContent = displayContent.trim().length > 0;
+  const hasContent = message.content.trim().length > 0;
   const hasAttachments = isUser && (message.attachments?.length ?? 0) > 0;
+  // 定时任务触发的消息在气泡正文上面多一行小字标签，说明这一条是哪个任务发的
+  const taskLabel =
+    isUser && message.source === 'task' && message.sourceName
+      ? `${t('tasks.triggerLabel')} · ${message.sourceName}`
+      : null;
 
   return (
     <div
@@ -233,7 +232,12 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
               !isUser && !isError && 'bg-secondary text-foreground'
             )}
           >
-            {hasContent && <Markdown content={displayContent} />}
+            {taskLabel && (
+              <div className="mb-1 text-[11px] leading-4 opacity-80">
+                {taskLabel}
+              </div>
+            )}
+            {hasContent && <Markdown content={message.content} />}
             {hasAttachments && (
               <div className={hasContent ? 'mt-2' : undefined}>
                 <MessageAttachments attachments={message.attachments!} />

@@ -3,6 +3,7 @@
  * @description WebSocket 连接生命周期管理 - 客户端角随当前连接收数据，主机角独立连本机收配对与手机事件
  */
 import { useEffect, useRef } from 'react';
+import type { TaskItem } from '@persona/shared';
 import {
   WebSocketClient,
   getBaseUrl,
@@ -19,6 +20,7 @@ import { useTunnelStore } from '../stores/tunnelStore';
 import { useConnectionStore } from '../stores/connectionStore';
 import { useLauncherPrefsStore } from '../stores/launcherPrefsStore';
 import { useRuntimeStore } from '../stores/runtimeStore';
+import { useTaskStore } from '../stores/taskStore';
 import { toast } from '../stores/toastStore';
 import i18n from '../i18n';
 import { logger } from '../lib/logger';
@@ -100,6 +102,14 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
       // 事件体不带增量数据，整份重拉角色清单
       if (msg.change.kind === 'agents_invalidated') {
         void useAgentStore.getState().loadAgents();
+      }
+      // 任务变更带整份列表，直接覆盖本地，不再发请求
+      if (msg.change.kind === 'tasks_updated') {
+        const { agentId, tasks } = msg.change.data as {
+          agentId: string;
+          tasks: TaskItem[];
+        };
+        useTaskStore.getState().applyChange(agentId, tasks);
       }
       // 注册表条目变化同样整份重拉，用最近一次加载的 agentId 保住分配标记
       if (msg.change.kind === 'tools_invalidated') {

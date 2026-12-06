@@ -25,10 +25,20 @@ import { models } from './pi-models.js';
 import type {
   AgentConfig,
   AgentRunConfig,
+  ModelConfig,
   SystemPromptSegments,
 } from './types.js';
 import type { Session } from '../session/types.js';
 import type { SessionManager } from '../session/session-manager.js';
+
+/**
+ * 本回合对 Agent 装配的覆盖，只有定时任务这条路会传。
+ * model 替换会话固化模型，withheldTools 从工具表里摘掉指定全名。
+ */
+export interface TurnOverrides {
+  model?: ModelConfig;
+  withheldTools?: ReadonlySet<string>;
+}
 
 /**
  * Build a system prompt with environment context and skills.
@@ -136,13 +146,15 @@ No skill is assigned to you. Any skills found on disk belong to the shared pool 
  * 组装 Agent 的提示词分段与工具表，派轮与占用刷新共用。
  *
  * 会话模型未固化时回落 Agent 默认值，不含鉴权与模型校验，供无 key 场景估算。
+ * overrides 只在定时任务的回合传入，用任务自己的模型并摘掉指定工具。
  * 返回的 segments.core 是并入常驻记忆块之后的形态，与派轮的 systemSegments 同源。
  */
 export function assembleAgentParts(
   agentConfig: AgentConfig,
   session: Session,
   workspaceDir: string,
-  sessionManager: SessionManager
+  sessionManager: SessionManager,
+  overrides?: TurnOverrides
 ): {
   provider: string;
   modelId: string;
@@ -151,7 +163,8 @@ export function assembleAgentParts(
   agentAppToolNames: Set<string>;
 } {
   // 会话模型未固化时回落 Agent 默认值,固化由发送链路开头的 ensureModel 完成
-  const modelConfig = session.model ?? agentConfig.defaultModel;
+  const modelConfig =
+    overrides?.model ?? session.model ?? agentConfig.defaultModel;
   // 两个来源都没有模型时无法装配,发送链路在更前面已经拦下,这里是其余调用方的兜底
   if (!modelConfig) {
     throw new Error(`No model configured for agent: ${agentConfig.name}`);
@@ -222,11 +235,13 @@ export function assembleAgentParts(
     }
   }
 
+  // 回合级摘工具在装配之后过滤，分配记录与注册表都不用知道这件事
+  const withheld = overrides?.withheldTools;
   return {
     provider,
     modelId,
     segments: { core, skills: segments.skills },
-    tools,
+    tools: withheld ? tools.filter((tool) => !withheld.has(tool.name)) : tools,
     agentAppToolNames,
   };
 }
@@ -241,6 +256,7 @@ export function assembleAgentParts(
  * @param session - 包含模型配置和工作区路径的Session
  * @param workspaceDir - 文件操作的目录路径
  * @param sessionManager - Session管理器，供 GetCurrentPoseTool 读取 pose
+ * @param overrides - 本回合的模型与工具表覆盖，定时任务的回合传入
  * @returns 完整的AgentRunConfig，可用于实例化AgentCore
  * @throws 如果提供商未配置API密钥则抛出Error
  * @throws 如果模型未知则抛出Error
@@ -249,10 +265,17 @@ export function createAgentRunConfig(
   agentConfig: AgentConfig,
   session: Session,
   workspaceDir: string,
-  sessionManager: SessionManager
+  sessionManager: SessionManager,
+  overrides?: TurnOverrides
 ): AgentRunConfig {
   const { provider, modelId, segments, tools, agentAppToolNames } =
-    assembleAgentParts(agentConfig, session, workspaceDir, sessionManager);
+    assembleAgentParts(
+      agentConfig,
+      session,
+      workspaceDir,
+      sessionManager,
+      overrides
+    );
 
   const auth = getAuth(provider);
   if (!auth) {

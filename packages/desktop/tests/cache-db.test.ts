@@ -98,6 +98,7 @@ describe('CacheDb', () => {
     db.applySnapshot({
       latestSeq: 30,
       sessions: [chat, task],
+      tasks: [],
       agents: [
         {
           id: 'a1',
@@ -254,6 +255,7 @@ describe('CacheDb', () => {
         latestSeq: 40,
         sessions: [],
         agents: [],
+        tasks: [],
         launcher: {
           appOrder: {
             payload: { appOrder: ['a', null, 'slot:settings'] },
@@ -313,7 +315,12 @@ describe('CacheDb', () => {
 
     /** 测试不带 launcher 节的新快照清掉旧偏好行 */
     it('should clear launcher rows when snapshot lacks launcher node', () => {
-      db.applySnapshot({ latestSeq: 50, sessions: [], agents: [] });
+      db.applySnapshot({
+        latestSeq: 50,
+        sessions: [],
+        agents: [],
+        tasks: [],
+      });
       expect(db.getLauncherPrefs()).toBeNull();
     });
   });

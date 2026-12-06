@@ -47,11 +47,41 @@ import type {
   MemoryWriteInput,
   MemoryUpdateInput,
   RuntimeStatus,
+  TaskDraft,
+  TaskItem,
 } from '@persona/shared';
 import { logger } from './logger';
 import { getErrorMessage } from './utils';
 import { getInitiatorDeviceId } from './device-id';
 import type { WallpaperImagePair } from './wallpaper-image';
+
+/**
+ * 接口回了非 2xx。
+ * status 是状态码，code 是服务端给的错误码，没有时为 undefined，表单拿它查语言文件。
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** 读非 2xx 响应的正文。服务端按 { error, code } 回，读不出 JSON 就只留状态码 */
+async function readApiError(
+  response: Response,
+  fallback: string
+): Promise<ApiError> {
+  const data = (await response.json().catch(() => null)) as {
+    error?: string;
+    code?: string;
+  } | null;
+  return new ApiError(response.status, data?.error ?? fallback, data?.code);
+}
 
 interface ListAgentsResponse {
   agents: AgentConfig[];
@@ -1417,6 +1447,133 @@ export async function deleteAgentMemory(
   if (!response.ok) {
     throw new Error(`Failed to delete memory: ${response.status}`);
   }
+}
+
+/** 任务接口的地址前缀，六个任务函数共用 */
+async function tasksUrl(agentId: string, suffix = ''): Promise<string> {
+  return `${await getBaseUrl()}/api/agents/${agentId}/tasks${suffix}`;
+}
+
+/** 发一次带 JSON 请求体的请求，非 2xx 时抛带错误码的 ApiError */
+async function sendTaskRequest(
+  url: string,
+  method: string,
+  fallback: string,
+  body?: unknown
+): Promise<Response> {
+  const response = await fetch(url, {
+    method,
+    headers:
+      body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw await readApiError(response, fallback);
+  return response;
+}
+
+/**
+ * 列出某个 Agent 的全部定时任务。
+ * @param agentId - Agent ID
+ * @returns 任务数组，编号升序，含暂停与结束的
+ */
+export async function listTasks(agentId: string): Promise<TaskItem[]> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId),
+    'GET',
+    'Failed to list tasks'
+  );
+  const data = (await response.json()) as { tasks: TaskItem[] };
+  return data.tasks;
+}
+
+/**
+ * 新建一个定时任务。
+ * @param agentId - Agent ID
+ * @param draft - 任务内容
+ * @returns 建好的任务
+ */
+export async function createTask(
+  agentId: string,
+  draft: TaskDraft
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId),
+    'POST',
+    'Failed to create task',
+    draft
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 修改一个定时任务的内容与排程。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ * @param draft - 任务内容
+ * @returns 改后的任务
+ */
+export async function updateTask(
+  agentId: string,
+  id: number,
+  draft: TaskDraft
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}`),
+    'PUT',
+    'Failed to update task',
+    draft
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 打开或者关掉一个定时任务。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ * @param enabled - true 打开，false 关掉
+ * @returns 改后的任务
+ */
+export async function setTaskEnabled(
+  agentId: string,
+  id: number,
+  enabled: boolean
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}/enabled`),
+    'PUT',
+    'Failed to toggle task',
+    { enabled }
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 让一个定时任务立刻执行一次，不改它自己的排程。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ */
+export async function runTaskNow(agentId: string, id: number): Promise<void> {
+  await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}/run`),
+    'POST',
+    'Failed to run task'
+  );
+}
+
+/**
+ * 删除一个定时任务。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ */
+export async function deleteTask(agentId: string, id: number): Promise<void> {
+  await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}`),
+    'DELETE',
+    'Failed to delete task'
+  );
 }
 
 /**

@@ -9,7 +9,7 @@
  */
 
 /** 当前 schema 版本，写进 PRAGMA user_version，只前进不回退。 */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /** 首次建库执行的建表语句，全部 IF NOT EXISTS，重复执行幂等。 */
 export const CREATE_TABLES_SQL = `
@@ -90,14 +90,23 @@ CREATE TABLE IF NOT EXISTS read_state (
   PRIMARY KEY (device_id, session_id)
 );
 
-CREATE TABLE IF NOT EXISTS jobs (
-  id TEXT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS scheduled_tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   agent_id TEXT NOT NULL,
-  schedule TEXT NOT NULL,
-  next_run_at INTEGER,
   status TEXT NOT NULL,
-  output_session_id TEXT
+  next_run_at INTEGER,
+  name TEXT NOT NULL,
+  prompt TEXT NOT NULL,
+  model TEXT NOT NULL,
+  target TEXT NOT NULL,
+  schedule TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_agent
+  ON scheduled_tasks (agent_id, id);
+CREATE INDEX IF NOT EXISTS idx_scheduled_tasks_due
+  ON scheduled_tasks (status, next_run_at);
 
 CREATE TABLE IF NOT EXISTS apps (
   app_id TEXT PRIMARY KEY,
