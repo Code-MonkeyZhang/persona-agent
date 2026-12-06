@@ -12,6 +12,7 @@ import { createProviderRouter, createAuthRouter } from './routers/auth.js';
 import { createAgentRouter, type SessionManagersMap } from './routers/agent.js';
 import { createLandingRouter } from './routers/landing.js';
 import { createSessionRouter } from './routers/session.js';
+import { createTaskRouter } from './routers/task.js';
 import { createChatRouter } from './routers/chat.js';
 import { createTtsRouter } from './routers/tts.js';
 import { createVoiceRouter } from './routers/voice.js';
@@ -105,8 +106,8 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-/** Global session managers map */
-const sessionManagers: SessionManagersMap = new Map();
+/** Global session managers map。调度器与各路由都要这张表，所以导出 */
+export const sessionManagers: SessionManagersMap = new Map();
 
 /**
  * 给所有Agent创建对应的SessionStore, 然后保存在SessionManagersMap映射关系。
@@ -246,6 +247,7 @@ app.use(
 );
 app.use('/api/landing', createLandingRouter(sessionManagers));
 app.use('/api/agents/:agentId/sessions', createSessionRouter(sessionManagers));
+app.use('/api/agents/:agentId/tasks', createTaskRouter(sessionManagers));
 app.use(
   '/api/agents/:agentId/sessions/:sessionId/chat',
   createChatRouter(sessionManagers)

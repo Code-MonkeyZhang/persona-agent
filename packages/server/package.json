@@ -1,6 +1,6 @@
 {
   "name": "persona-agent-server",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "type": "module",
   "bin": {
     "persona-agent-server": "dist/src/index.js"
@@ -36,6 +36,7 @@
     "@modelcontextprotocol/sdk": "^1.28.0",
     "commander": "^14.0.2",
     "cors": "^2.8.6",
+    "croner": "^11.0.1",
     "date-fns": "^4.1.0",
     "express": "^5.2.1",
     "jimp": "^1.6.0",

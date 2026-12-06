@@ -125,6 +125,8 @@ export interface WindowAPI {
   getCloseToTray: () => Promise<boolean>;
   /** 更新关闭驻留开关，主进程同步更新内存缓存 */
   setCloseToTray: (enabled: boolean) => Promise<void>;
+  /** 退出应用，小窗的右键菜单用，和托盘菜单里的退出走同一条路 */
+  quitApp: () => Promise<void>;
   openExternal: (url: string) => Promise<void>;
   openPath: (filePath: string) => Promise<string>;
   /** 把上传落定的附件字节种进当前连接设备的附件缓存 */
@@ -149,13 +151,16 @@ export interface WindowAPI {
     dragStart: (screenX: number, screenY: number) => void;
     dragMove: (screenX: number, screenY: number) => void;
     dragEnd: () => void;
+    /** 把主窗口唤到前面，小窗右键菜单里的显示主窗口 用。主窗口真关了就建，藏进托盘的就唤回 */
+    showMain: () => Promise<void>;
   };
-  /** 小窗的开关、状态、悬停显示与缩放档位，实现在主进程 mini-window */
+  /** 小窗的开关、状态、悬停显示、小窗置顶与缩放档位，实现在主进程 mini-window */
   miniWindow: {
-    /** 切换开关，返回操作以后开着没 */
+    /** 切换小窗的开关，返回操作以后开着没 */
     toggle: () => Promise<boolean>;
-    /** 关掉小窗，已经关着就什么都不做 */
+    /** 隐藏小窗，小窗右键菜单用，已经关着就什么都不做 */
     close: () => Promise<void>;
+    /** 查询小窗现在开着没 */
     getState: () => Promise<boolean>;
     /** 开关变了推给所有窗口，返回退订函数 */
     onChanged: (callback: (open: boolean) => void) => () => void;
@@ -165,8 +170,14 @@ export interface WindowAPI {
     getHoverReveal: () => Promise<boolean>;
     /** 改悬停显示，主进程持久化以后推给所有窗口 */
     setHoverReveal: (enabled: boolean) => Promise<void>;
-    /** 悬停显示变了推给所有窗口，设置页和托盘菜单改的都算，返回退订函数 */
+    /** 悬停显示变了推给所有窗口，设置页、托盘菜单和小窗右键菜单改的都算，返回退订函数 */
     onHoverRevealChanged: (callback: (enabled: boolean) => void) => () => void;
+    /** 查询小窗置顶着没，事实由主进程 electron-store 持有 */
+    getAlwaysOnTop: () => Promise<boolean>;
+    /** 改小窗置顶，主进程持久化并作用到小窗上，再推给所有窗口 */
+    setAlwaysOnTop: (enabled: boolean) => Promise<void>;
+    /** 小窗置顶变了推给所有窗口，返回退订函数 */
+    onAlwaysOnTopChanged: (callback: (enabled: boolean) => void) => () => void;
   };
   updater: {
     getVersion: () => Promise<string>;

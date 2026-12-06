@@ -8,6 +8,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  AlarmClock,
   AppWindow,
   BookHeart,
   FileText,
@@ -26,7 +27,8 @@ import { mcpStatusMeta } from './mcpStatus';
 /** 工具页选中态坐标，注册表条目 id 全局唯一，一元坐标够用 */
 export type ToolSelection = { id: string };
 
-const [TERMINAL_ID, FILES_ID, WEB_ID, POSE_ID, MEMORY_ID] = BUILTIN_TOOLSET_IDS;
+const [TERMINAL_ID, FILES_ID, WEB_ID, POSE_ID, MEMORY_ID, TASK_ID] =
+  BUILTIN_TOOLSET_IDS;
 
 /** 内置条目的行首图标，键取 shared 的条目 id 常量，改名自动跟随 */
 export const BUILTIN_ICONS: Record<string, LucideIcon> = {
@@ -35,6 +37,7 @@ export const BUILTIN_ICONS: Record<string, LucideIcon> = {
   [WEB_ID]: Globe,
   [POSE_ID]: Smile,
   [MEMORY_ID]: BookHeart,
+  [TASK_ID]: AlarmClock,
 };
 
 /** 内置条目兜底图标，映射缺项时兜底 */

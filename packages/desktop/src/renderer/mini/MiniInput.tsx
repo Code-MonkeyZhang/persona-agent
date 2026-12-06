@@ -7,6 +7,7 @@
  * 加号点了打开系统的文件选择框，能一次选多个。粘贴进来的文字直接进框，剪贴板里的文件走附件
  * agent 还在回答时发送按钮样子不变，鼠标提示换成排队那一句
  * 输入框下面到小窗底边留 8，和左右两边的 8 一样
+ * 输入框上点右键不出小窗的右键菜单，系统给输入框的文字菜单照旧
  * 附件、输入状态和发送都在父组件 MiniWindow 里，这里只负责画
  */
 
@@ -88,8 +89,10 @@ export function MiniInput({
           e.target.value = '';
         }}
       />
+      {/* 右键落在输入框上不往上传，小窗的右键菜单挂在根容器上。这里不拦默认行为，系统给输入框的文字菜单照旧 */}
       <div
         className="mini-surface mini-reveal absolute flex flex-col pt-0.5 pb-[3px] pl-1.5 pr-[5px]"
+        onContextMenu={(e) => e.stopPropagation()}
         style={{
           left: 8,
           right: 8,

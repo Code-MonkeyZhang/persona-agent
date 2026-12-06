@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview 小窗根组件的挂载冒烟测试。
- * 真实的 store 同台，只替换网络与日志。钉住装配完成后气泡里是最后一条回复、输入框在、竖排四个按钮从上到下是头像、聊天、喇叭、关闭且点关闭是让主进程关小窗、
+ * 真实的 store 同台，只替换网络与日志。钉住装配完成后气泡里是最后一条回复、输入框在、竖排三个按钮从上到下是头像、聊天、喇叭且底边停在输入框上方 8 像素、
+ * 小窗上的右键菜单五项照 MINI_MENU_ITEMS 排、显示主窗口 隐藏小窗 退出和两个设置各做了什么、气泡和输入框上不出它、
  * 连上服务端以后补订阅、换 agent 时两个指针一起换且不碰主窗口的键、按住立绘没挪松开是开关气泡、
  * 展开时小气泡收起、大块头上一行按住挪是拖窗而正文点了不收起也不拖、右键菜单按有没有选中的字出一项还是两项、按钮和链接按下去不拖也不算点击、
  * 鼠标悬停显示的三条规矩、粘贴的文件进附件、发送的三条路、气泡藏着时发一句自己出来、发不出去的原因弹不弹提示。
@@ -19,6 +20,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentConfig, Session } from '@persona/shared';
+import { MINI_MENU_ITEMS } from '@shared/mini-window';
 
 /** 假的连接类，记录订阅过的会话，连接状态由测试手动推 */
 const fake = vi.hoisted(() => ({
@@ -160,7 +162,7 @@ beforeEach(() => {
     connectionStatus: 'connecting',
   });
   useToastStore.setState({ toasts: [] });
-  useSettingsStore.setState({ miniHoverReveal: true });
+  useSettingsStore.setState({ miniHoverReveal: true, miniAlwaysOnTop: false });
   // 附件默认上传失败，落定那一步直接抛错，走的是真实的失败路径
   vi.mocked(uploadAttachment).mockReset();
   vi.mocked(uploadAttachment).mockImplementation(() =>
@@ -178,8 +180,16 @@ beforeEach(() => {
       toggle: vi.fn().mockResolvedValue(false),
       close: vi.fn().mockResolvedValue(undefined),
       setScale: vi.fn().mockResolvedValue(undefined),
+      setHoverReveal: vi.fn().mockResolvedValue(undefined),
+      setAlwaysOnTop: vi.fn().mockResolvedValue(undefined),
     },
-    windowControls: { dragStart: vi.fn(), dragMove: vi.fn(), dragEnd: vi.fn() },
+    windowControls: {
+      dragStart: vi.fn(),
+      dragMove: vi.fn(),
+      dragEnd: vi.fn(),
+      showMain: vi.fn().mockResolvedValue(undefined),
+    },
+    quitApp: vi.fn().mockResolvedValue(undefined),
     cache: {
       getSession: vi.fn(async (id: string) =>
         id === SESSION.id ? SESSION : null
@@ -238,6 +248,17 @@ function pointerMove(x: number, y: number): void {
       screenY: y,
     })
   );
+}
+
+/** 立绘段。测试里立绘清单是空的，段里显示的是取图失败那一句，拿它的父元素就是整段 */
+function stage(): HTMLElement {
+  return screen.getByText('companion.poseLoadError').parentElement!;
+}
+
+/** 在立绘上点右键，等小窗自己的菜单出来 */
+async function openWindowMenu(): Promise<HTMLElement> {
+  fireEvent.contextMenu(stage());
+  return screen.findByRole('menu', { name: 'mini.contextMenu' });
 }
 
 /** 按下没挪就松开，走拖窗 hook 里判成点击的那条路 */
@@ -307,7 +328,7 @@ function toastMessages(): string[] {
 }
 
 describe('MiniApp', () => {
-  it('挂载后装配到主窗口上次的 agent，气泡里是常驻聊天的最后一条回复，输入框在，竖排四个按钮从上到下是头像、聊天、喇叭、关闭', async () => {
+  it('挂载后装配到主窗口上次的 agent，气泡里是常驻聊天的最后一条回复，输入框在，竖排三个按钮从上到下是头像、聊天、喇叭', async () => {
     render(createElement(MiniApp));
     await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
     expect(useChatStore.getState().currentSessionId).toBe('chat-a1');
@@ -319,20 +340,107 @@ describe('MiniApp', () => {
     const tools = screen.getByTitle('mini.switchAgent').parentElement!;
     expect(
       Array.from(tools.children, (el) => el.getAttribute('title'))
-    ).toEqual([
-      'mini.switchAgent',
-      'mini.bubbleToggle',
-      'header.voice',
-      'mini.close',
-    ]);
+    ).toEqual(['mini.switchAgent', 'mini.bubbleToggle', 'header.voice']);
   });
 
-  it('点竖排最下面的关闭是让主进程关小窗，不走切换', async () => {
+  it('竖排的底边停在输入框上沿的上方 8 像素，输入框在 373，小窗高 440', async () => {
     render(createElement(MiniApp));
     await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
-    fireEvent.click(screen.getByTitle('mini.close'));
+    const tools = screen.getByTitle('mini.switchAgent').parentElement!;
+    expect(tools.style.bottom).toBe(`${440 - 373 + 8}px`);
+    expect(tools.style.top).toBe('');
+  });
+
+  it('在立绘上点右键出小窗自己的菜单，五项照 MINI_MENU_ITEMS 排，两项之间有分隔线', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    const menu = await openWindowMenu();
+    const LABELS: Record<(typeof MINI_MENU_ITEMS)[number], string> = {
+      showMain: 'mini.showMain',
+      hideMini: 'mini.hideMini',
+      alwaysOnTop: 'mini.pin',
+      hoverReveal: 'mini.stopHoverReveal',
+      quit: 'mini.quit',
+    };
+    expect(
+      Array.from(
+        menu.querySelectorAll('[role^="menuitem"]'),
+        (el) => el.textContent
+      )
+    ).toEqual(MINI_MENU_ITEMS.map((item) => LABELS[item]));
+    expect(within(menu).getAllByRole('separator')).toHaveLength(2);
+    expect(menu.querySelector('[role="menuitemcheckbox"]')).toBeNull();
+  });
+
+  it('点隐藏小窗是让主进程关小窗，不走切换', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    await openWindowMenu();
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'mini.hideMini' })
+    );
     expect(window.api?.miniWindow.close).toHaveBeenCalledTimes(1);
     expect(window.api?.miniWindow.toggle).not.toHaveBeenCalled();
+  });
+
+  it('点显示主窗口 是唤回主窗口，点退出是退出应用', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    await openWindowMenu();
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'mini.showMain' })
+    );
+    expect(window.api?.windowControls.showMain).toHaveBeenCalledTimes(1);
+    expect(window.api?.quitApp).not.toHaveBeenCalled();
+    // 选了一项菜单自己关，再开一次点退出
+    await openWindowMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'mini.quit' }));
+    expect(window.api?.quitApp).toHaveBeenCalledTimes(1);
+    expect(window.api?.windowControls.showMain).toHaveBeenCalledTimes(1);
+  });
+
+  it('两个设置的字读的是 settingsStore 里的值，开着时写取消，点了把反过来那个值报给主进程', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    // 测试开头悬停显示开着、置顶关着
+    await openWindowMenu();
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'mini.stopHoverReveal' })
+    );
+    expect(window.api?.miniWindow.setHoverReveal).toHaveBeenCalledWith(false);
+    await openWindowMenu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'mini.pin' }));
+    expect(window.api?.miniWindow.setAlwaysOnTop).toHaveBeenCalledWith(true);
+    // 主进程把新值推回来，镜像跟着换，再开菜单字也换了
+    act(() => {
+      useSettingsStore.setState({
+        miniHoverReveal: false,
+        miniAlwaysOnTop: true,
+      });
+    });
+    await openWindowMenu();
+    expect(
+      await screen.findByRole('menuitem', { name: 'mini.hoverReveal' })
+    ).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'mini.unpin' })).toBeTruthy();
+  });
+
+  it('输入框上点右键不出小窗的菜单，默认行为不拦，系统给输入框的文字菜单照旧', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    const event = createEvent.contextMenu(inputBox());
+    fireEvent(inputBox(), event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.queryByRole('menu')).toBeNull();
+    await openWindowMenu();
+  });
+
+  it('小气泡上点右键是复制菜单，小窗自己的菜单不出来', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    fireEvent.contextMenu(screen.getByText(REPLY));
+    await screen.findByRole('menuitem', { name: 'mini.copyReply' });
+    expect(screen.queryByRole('menu', { name: 'mini.contextMenu' })).toBeNull();
   });
 
   it('连上服务端以后补一次订阅和已读', async () => {
@@ -377,8 +485,7 @@ describe('MiniApp', () => {
   it('按住立绘没挪就松开是开关气泡', async () => {
     render(createElement(MiniApp));
     await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
-    const stage = screen.getByText('companion.poseLoadError').parentElement!;
-    pressAndRelease(stage);
+    pressAndRelease(stage());
     expect(useMiniStore.getState().bubbleVisible).toBe(false);
     expect(window.api?.windowControls.dragStart).not.toHaveBeenCalled();
   });
@@ -470,6 +577,7 @@ describe('MiniApp', () => {
     fireEvent.contextMenu(within(dialog).getByText(REPLY));
     await screen.findByRole('menuitem', { name: 'mini.copyReply' });
     expect(screen.queryByRole('menuitem', { name: 'common.copy' })).toBeNull();
+    expect(screen.queryByRole('menu', { name: 'mini.contextMenu' })).toBeNull();
   });
 
   it('正文里有选中的字时右键菜单多一项复制，复制的是选中的那段', async () => {

@@ -42,6 +42,7 @@ import { AgentEditor } from './components/agent-editor/AgentEditor';
 import { AgentToolsView } from './components/tools/AgentToolsView';
 import { SkillsView } from './components/skills/SkillsView';
 import { MemoryPage } from './components/memory/MemoryPage';
+import { TasksView } from './components/tasks/TasksView';
 import { MarketplaceView } from './components/marketplace/MarketplaceView';
 import { CompanionContent } from './components/companion/CompanionContent';
 import { CompanionReplyBubble } from './components/companion/CompanionReplyBubble';
@@ -794,6 +795,7 @@ function AppContent() {
                     <AgentEditor onDelete={handleDeleteAgent} />
                   )}
                   {activeNav === 'memory' && <MemoryPage />}
+                  {activeNav === 'tasks' && <TasksView />}
                   {activeNav === 'tools' && <AgentToolsView />}
                   {activeNav === 'skills' && <SkillsView />}
                 </div>

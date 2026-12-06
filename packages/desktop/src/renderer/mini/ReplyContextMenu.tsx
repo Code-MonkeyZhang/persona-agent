@@ -5,6 +5,7 @@
  * - 「复制」只在正文里有选中的字时出现，复制的是选中的那段，是显示出来的字，不带 Markdown 记号
  * 用 radix 的 ContextMenu，出在鼠标旁边，靠到小窗边上翻到另一边，点别处、按 Esc 或者选了一项就关
  * 动向条上没有正文，disabled 为真时右键不出菜单
+ * 右键落在气泡上不往上传，小窗整块的右键菜单挂在根容器上，传上去它也会出来
  */
 
 import { useState } from 'react';
@@ -58,7 +59,9 @@ export function ReplyContextMenu({
 
   return (
     <ContextMenu.Root open={open && !disabled} onOpenChange={onOpenChange}>
-      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Trigger asChild onContextMenu={(e) => e.stopPropagation()}>
+        {children}
+      </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content
           aria-label={t('mini.bubbleMenu')}
