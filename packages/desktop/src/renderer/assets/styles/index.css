@@ -11,3 +11,5 @@
 @import './scrollbar.css';
 @import './settings-nav.css';
 @import 'photoswipe/dist/photoswipe.css';
+@import 'react-day-picker/style.css';
+@import './calendar.css';

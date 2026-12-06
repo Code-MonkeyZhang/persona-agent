@@ -1,7 +1,7 @@
 /**
  * @file src/renderer/components/shell/SessionSidebar.tsx
  * @description 会话列表侧边栏，展示当前 Agent 的常驻聊天入口、任务会话列表及底部资源入口。
- * 信息架构：Header → 聊天入口 → 分隔线 → 记忆/工具/技能 → 分隔线 →
+ * 信息架构：Header → 聊天入口 → 分隔线 → 记忆/任务/工具/技能 → 分隔线 →
  * 「会话」标题行 → 平铺会话列表（钉底）。
  * 「会话」标题行右侧提供新对话按钮，走 App 的懒创建链路进入草稿态。
  * 会话列表隐藏滚动条，由 useScrollFade 的边缘渐隐提供滚动位置指示。
@@ -17,6 +17,7 @@ import {
   Wrench,
   Sparkles,
   BookHeart,
+  AlarmClock,
   Plus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ import { useAgentStore } from '../../stores/agentStore';
 import { useViewStore, type MainNav } from '../../stores/viewStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { useRegularSessions } from '../../hooks/useRegularSessions';
 import { SessionItem } from './SessionItem';
 import { SignalSlot } from './SignalSlot';
 import { ConnectionStrip } from './ConnectionStrip';
@@ -112,9 +114,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
       : sessions;
 
   const chatSession = filteredSessions.find((s) => s.id.startsWith('chat'));
-  const regularSessions = filteredSessions
-    .filter((s) => !s.id.startsWith('chat'))
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const regularSessions = useRegularSessions(filteredSessions);
 
   // 聊天入口的运行腿取全局广播集合,本机状态兜底,信号位收敛运行与未读两信号
   const chatSessionId = chatSession?.id;
@@ -293,6 +293,15 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           active={activeNav === 'memory'}
           disabled={isCreating}
           onClick={() => navigate('memory')}
+        />
+
+        {/* 任务入口 */}
+        <NavItem
+          icon={AlarmClock}
+          label={t('sessionSidebar.tasks')}
+          active={activeNav === 'tasks'}
+          disabled={isCreating}
+          onClick={() => navigate('tasks')}
         />
 
         {/* 工具入口 */}
