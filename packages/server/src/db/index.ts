@@ -52,6 +52,10 @@ export function getDb(): Database {
       conn.run('ALTER TABLE sessions ADD COLUMN usage_state TEXT');
       conn.run('ALTER TABLE sessions ADD COLUMN compression_log TEXT');
     }
+    // v6 → v7：预建的空 jobs 表退役，任务改存 scheduled_tasks，新表随 CREATE_TABLES_SQL 建好
+    if (currentVersion > 0 && currentVersion < 7) {
+      conn.run('DROP TABLE IF EXISTS jobs');
+    }
     if (currentVersion < SCHEMA_VERSION) {
       conn.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     }
