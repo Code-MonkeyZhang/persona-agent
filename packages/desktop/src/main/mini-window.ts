@@ -1,6 +1,6 @@
 /**
  * @file main/mini-window.ts
- * @description 小窗控制器 - 管开关、位置记忆、缩放档位、悬停显示、拖动与状态变更通知
+ * @description 小窗控制器 - 管开关、位置记忆、缩放档位、悬停显示、小窗置顶、拖动与状态变更通知
  */
 
 import { screen } from 'electron';
@@ -21,6 +21,15 @@ const BOUNDS_KEY = 'miniWindowBounds';
 /** 悬停显示记在 store 里的键 */
 const HOVER_REVEAL_KEY = 'miniHoverReveal';
 
+/** 小窗置顶记在 store 里的键 */
+const ALWAYS_ON_TOP_KEY = 'miniAlwaysOnTop';
+
+/** 开关记在 store 里的键，只存开着还是关着 */
+const OPEN_KEY = 'miniOpen';
+
+/** 置顶用的层级。floating 浮在普通窗口上面，压不过菜单栏和 Dock */
+const ALWAYS_ON_TOP_LEVEL = 'floating';
+
 /** 拖动过程中 moved 连续触发，停这么多毫秒没再动才写盘 */
 const SAVE_DEBOUNCE_MS = 300;
 
@@ -31,7 +40,7 @@ interface DragOrigin {
 }
 
 interface MiniWindowControllerDeps {
-  /** 持久化实例，存上一次的位置 */
+  /** 持久化实例，存上一次的位置、开关和两项设置 */
   store: Store;
   /** 主窗口的位置，首次打开时小窗摆在它旁边，没有主窗口时返回 null */
   getMainWindowBounds: () => Rectangle | null;
@@ -41,6 +50,8 @@ interface MiniWindowControllerDeps {
   onChange: (open: boolean) => void;
   /** 悬停显示变了以后通知外面，由入口负责广播给所有窗口 */
   onHoverRevealChange: (enabled: boolean) => void;
+  /** 小窗置顶变了以后通知外面，由入口负责广播给所有窗口 */
+  onAlwaysOnTopChange: (enabled: boolean) => void;
 }
 
 /** 从 store 读上一次的位置，没存过或者存的不是两个数就当没有 */
@@ -60,8 +71,9 @@ function describeBounds(bounds: Rectangle): string {
  * 小窗控制器
  * - 位置只存 x 和 y，宽高由档位算出来
  * - 关就是销毁，不做关闭驻留，下次开重建
+ * - 开关记在 store 里，启动时照上次的来。只有用户的开关动作才记，应用退出和主窗口真关闭带走小窗都不算
  * - 档位只记在内存里不持久化，渲染层启动时会推过来
- * - 悬停显示的事实只在这里持久化。托盘菜单在主进程，设置页在渲染层，两处都能改，所以不放在渲染层的 localStorage 里，渲染层只经 IPC 读写
+ * - 悬停显示和小窗置顶的事实只在这里持久化。托盘菜单在主进程，设置页和小窗的右键菜单在渲染层，几处都能改，所以不放在渲染层的 localStorage 里，渲染层只经 IPC 读写
  * - 窗口的引用只有这里一份，拖窗的消息也只有这里认
  */
 export class MiniWindowController {
@@ -69,12 +81,14 @@ export class MiniWindowController {
   private win: BrowserWindow | null = null;
   private scale: MiniScale = 1;
   private hoverReveal: boolean;
+  private alwaysOnTop: boolean;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private dragOrigin: DragOrigin | null = null;
 
   constructor(deps: MiniWindowControllerDeps) {
     this.deps = deps;
-    this.hoverReveal = deps.store.get(HOVER_REVEAL_KEY, true) as boolean;
+    this.hoverReveal = deps.store.get(HOVER_REVEAL_KEY, false) as boolean;
+    this.alwaysOnTop = deps.store.get(ALWAYS_ON_TOP_KEY, false) as boolean;
   }
 
   /** 查询小窗开着没 */
@@ -82,44 +96,16 @@ export class MiniWindowController {
     return this.win !== null;
   }
 
-  /**
-   * 打开小窗
-   * - 已经开着就只唤到前面
-   * - 存过位置就按存下来的建窗，落在所有显示器之外时夹回主窗口所在的显示器
-   * - 没存过就摆在主窗口右侧贴底
-   */
+  /** 打开小窗。是用户的动作，开关记成开着 */
   open(): void {
-    if (this.win) {
-      this.win.show();
-      this.win.focus();
-      log.info('[mini-window] already open, brought to front');
-      return;
-    }
-    const size = miniWindowSize(this.scale);
-    const main = this.deps.getMainWindowBounds();
-    const workArea = this.workAreaOf(main);
-    const stored = readStoredPosition(this.deps.store);
-    const bounds = stored
-      ? this.restoreBounds({ x: stored.x, y: stored.y, ...size }, workArea)
-      : initialMiniBounds(main ?? workArea, workArea, size);
-    log.info(
-      `[mini-window] opening, source=${stored ? 'stored' : 'computed'}, ` +
-        `scale=${this.scale}, bounds=${describeBounds(bounds)}`
-    );
-    const win = this.deps.createMiniWindow(bounds);
-    this.win = win;
-    win.on('closed', () => this.handleClosed());
-    win.on('moved', () => this.scheduleSave());
-    this.deps.onChange(true);
+    this.saveOpenState(true);
+    this.openWindow();
   }
 
-  /** 关闭小窗。先把当前位置写进 store 再销毁，下次开回到原处 */
+  /** 关闭小窗。是用户的动作，开关记成关着 */
   close(): void {
-    const win = this.win;
-    if (!win) return;
-    this.clearSaveTimer();
-    this.savePosition();
-    win.destroy();
+    this.dispose();
+    this.saveOpenState(false);
   }
 
   /** 切换开关，返回操作以后开着没 */
@@ -130,6 +116,28 @@ export class MiniWindowController {
       this.open();
     }
     return this.isOpen();
+  }
+
+  /**
+   * 小窗跟着主窗口一起没了，不算用户关的
+   * 主窗口真关闭时调用，位置照存，开关不记，下次启动照用户上次的开关来
+   */
+  dispose(): void {
+    const win = this.win;
+    if (!win) return;
+    this.clearSaveTimer();
+    this.savePosition();
+    win.destroy();
+  }
+
+  /**
+   * 启动时照上次记下的开关来，没记过当开着
+   * 在主窗口建好以后调，没存过位置时小窗挨着主窗口摆
+   */
+  restoreAtLaunch(): void {
+    const open = this.deps.store.get(OPEN_KEY, true) as boolean;
+    log.info(`[mini-window] launch restore, stored open=${open}`);
+    if (open) this.openWindow();
   }
 
   /** 查询悬停显示开着没 */
@@ -144,6 +152,24 @@ export class MiniWindowController {
     this.deps.store.set(HOVER_REVEAL_KEY, enabled);
     log.info(`[mini-window] hover reveal set to ${enabled}`);
     this.deps.onHoverRevealChange(enabled);
+  }
+
+  /** 查询小窗置顶着没 */
+  getAlwaysOnTop(): boolean {
+    return this.alwaysOnTop;
+  }
+
+  /**
+   * 改小窗置顶，写盘、作用到小窗上以后通知外面。值没变就什么都不做
+   * 小窗没开着只记值，下次开按新值设
+   */
+  setAlwaysOnTop(enabled: boolean): void {
+    if (enabled === this.alwaysOnTop) return;
+    this.alwaysOnTop = enabled;
+    this.deps.store.set(ALWAYS_ON_TOP_KEY, enabled);
+    this.win?.setAlwaysOnTop(enabled, ALWAYS_ON_TOP_LEVEL);
+    log.info(`[mini-window] always on top set to ${enabled}`);
+    this.deps.onAlwaysOnTopChange(enabled);
   }
 
   /**
@@ -220,6 +246,39 @@ export class MiniWindowController {
     return null;
   }
 
+  /**
+   * 建窗，已经开着就只唤到前面
+   * - 存过位置就按存下来的建窗，落在所有显示器之外时夹回主窗口所在的显示器
+   * - 没存过就摆在主窗口右侧贴底
+   * - 建好以后按记下来的置顶设一次
+   */
+  private openWindow(): void {
+    if (this.win) {
+      this.win.show();
+      this.win.focus();
+      log.info('[mini-window] already open, brought to front');
+      return;
+    }
+    const size = miniWindowSize(this.scale);
+    const main = this.deps.getMainWindowBounds();
+    const workArea = this.workAreaOf(main);
+    const stored = readStoredPosition(this.deps.store);
+    const bounds = stored
+      ? this.restoreBounds({ x: stored.x, y: stored.y, ...size }, workArea)
+      : initialMiniBounds(main ?? workArea, workArea, size);
+    log.info(
+      `[mini-window] opening, source=${stored ? 'stored' : 'computed'}, ` +
+        `scale=${this.scale}, bounds=${describeBounds(bounds)}`
+    );
+    const win = this.deps.createMiniWindow(bounds);
+    this.win = win;
+    // 置顶是设置，建窗参数里不带，建好以后按记下来的值设一次
+    win.setAlwaysOnTop(this.alwaysOnTop, ALWAYS_ON_TOP_LEVEL);
+    win.on('closed', () => this.handleClosed());
+    win.on('moved', () => this.scheduleSave());
+    this.deps.onChange(true);
+  }
+
   /** 恢复存下来的位置，完全在显示器之外时夹回工作区并记一条 */
   private restoreBounds(bounds: Rectangle, workArea: Rectangle): Rectangle {
     const restored = clampToWorkArea(bounds, workArea);
@@ -263,6 +322,12 @@ export class MiniWindowController {
     const { x, y } = win.getBounds();
     this.deps.store.set(BOUNDS_KEY, { x, y });
     log.info(`[mini-window] position saved, x=${x} y=${y}`);
+  }
+
+  /** 把开关写进 store，下次启动照着来 */
+  private saveOpenState(open: boolean): void {
+    this.deps.store.set(OPEN_KEY, open);
+    log.info(`[mini-window] open state saved, open=${open}`);
   }
 
   /** 主窗口所在显示器的工作区，没有主窗口时用主显示器 */

@@ -1,7 +1,7 @@
 /**
  * @fileoverview MiniWindowController 的行为测试。
  * 假的窗口类用 EventEmitter 充并记录调用，electron 的 screen 用 mock，store 用 Map 充，去抖用假定时器推进。
- * 钉住开关与位置记忆、夹回工作区、档位在开着和没开着两种情况下的表现、悬停显示的读写与通知，以及拖窗的来源校验、位移算式与小数坐标的取整。
+ * 钉住开关的记录与启动时照着来、位置记忆、夹回工作区、档位在开着和没开着两种情况下的表现、悬停显示与小窗置顶的读写与通知，以及拖窗的来源校验、位移算式与小数坐标的取整。
  */
 
 import {
@@ -30,6 +30,10 @@ import { MiniWindowController } from '../src/main/mini-window';
 
 const BOUNDS_KEY = 'miniWindowBounds';
 const HOVER_REVEAL_KEY = 'miniHoverReveal';
+const ALWAYS_ON_TOP_KEY = 'miniAlwaysOnTop';
+const OPEN_KEY = 'miniOpen';
+/** 置顶用的层级，建窗和改设置时都传它 */
+const TOP_LEVEL = 'floating';
 /** 主窗口摆在 100 100，右沿 1100，小窗放得下在它右侧 */
 const MAIN = { x: 100, y: 100, width: 1000, height: 800 };
 /** 没存过位置时首次建窗的结果，x 是主窗口右沿加 40，底边和主窗口对齐 */
@@ -45,6 +49,7 @@ interface FakeWindow extends EventEmitter {
   getBounds: Mock<[], Rectangle>;
   setBounds: Mock<[next: Rectangle], void>;
   setPosition: Mock<[x: number, y: number], void>;
+  setAlwaysOnTop: Mock<[flag: boolean, level: string], void>;
 }
 
 function makeWindow(initial: Rectangle): FakeWindow {
@@ -64,6 +69,7 @@ function makeWindow(initial: Rectangle): FakeWindow {
     win.bounds = { ...win.bounds, x, y };
     win.emit('moved');
   });
+  win.setAlwaysOnTop = vi.fn<[flag: boolean, level: string], void>();
   return win;
 }
 
@@ -83,6 +89,7 @@ let created: FakeWindow[];
 let createMiniWindow: Mock<[bounds: Rectangle], BrowserWindow>;
 let onChange: Mock<[open: boolean], void>;
 let onHoverRevealChange: Mock<[enabled: boolean], void>;
+let onAlwaysOnTopChange: Mock<[enabled: boolean], void>;
 let getMainWindowBounds: Mock<[], Rectangle | null>;
 let controller: MiniWindowController;
 
@@ -94,6 +101,7 @@ function makeController(): MiniWindowController {
     createMiniWindow,
     onChange,
     onHoverRevealChange,
+    onAlwaysOnTopChange,
   });
 }
 
@@ -108,6 +116,7 @@ beforeEach(() => {
   });
   onChange = vi.fn();
   onHoverRevealChange = vi.fn();
+  onAlwaysOnTopChange = vi.fn();
   getMainWindowBounds = vi.fn<[], Rectangle | null>(() => MAIN);
   controller = makeController();
 });
@@ -172,20 +181,70 @@ describe('MiniWindowController', () => {
     });
   });
 
-  it('close 先写 store 再 destroy，onChange 收到 false', () => {
+  it('open 是用户的动作，开关记成开着。窗口自己 closed 不改记录', () => {
+    controller.open();
+    expect(store.set).toHaveBeenCalledWith(OPEN_KEY, true);
+    store.set.mockClear();
+    created[0].emit('closed');
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it('close 先存位置再销毁，开关记成关，onChange 收到 false', () => {
     controller.open();
     const win = created[0];
     win.setBounds({ x: 300, y: 200, width: 250, height: 440 });
     store.set.mockClear();
     controller.close();
-    expect(store.set).toHaveBeenCalledTimes(1);
     expect(store.set).toHaveBeenCalledWith(BOUNDS_KEY, { x: 300, y: 200 });
+    expect(store.set).toHaveBeenCalledWith(OPEN_KEY, false);
     expect(win.destroy).toHaveBeenCalledTimes(1);
     expect(store.set.mock.invocationCallOrder[0]).toBeLessThan(
       win.destroy.mock.invocationCallOrder[0]
     );
     expect(onChange).toHaveBeenLastCalledWith(false);
     expect(controller.isOpen()).toBe(false);
+  });
+
+  it('dispose 是主窗口真关闭时连带关小窗，存位置、销毁窗口，开关不动', () => {
+    controller.open();
+    const win = created[0];
+    store.set.mockClear();
+    controller.dispose();
+    expect(store.set).toHaveBeenCalledTimes(1);
+    expect(store.set).toHaveBeenCalledWith(BOUNDS_KEY, {
+      x: FIRST_OPEN.x,
+      y: FIRST_OPEN.y,
+    });
+    expect(win.destroy).toHaveBeenCalledTimes(1);
+    expect(controller.isOpen()).toBe(false);
+  });
+
+  it('toggle 连续两次，开关先记开后记关，返回值先 true 后 false', () => {
+    expect(controller.toggle()).toBe(true);
+    expect(store.set).toHaveBeenLastCalledWith(OPEN_KEY, true);
+    expect(controller.toggle()).toBe(false);
+    expect(store.set).toHaveBeenLastCalledWith(OPEN_KEY, false);
+    expect(controller.isOpen()).toBe(false);
+  });
+
+  it('启动时没记过当开着，照上次存的位置建窗', () => {
+    store.set(BOUNDS_KEY, { x: 300, y: 200 });
+    controller.restoreAtLaunch();
+    expect(createMiniWindow).toHaveBeenCalledTimes(1);
+    expect(createMiniWindow).toHaveBeenCalledWith({
+      x: 300,
+      y: 200,
+      width: 250,
+      height: 440,
+    });
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('启动时上次记着关着就不建窗', () => {
+    store.set(OPEN_KEY, false);
+    controller.restoreAtLaunch();
+    expect(createMiniWindow).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('toggle 连续两次，返回值先 true 后 false', () => {
@@ -201,34 +260,68 @@ describe('MiniWindowController', () => {
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
 
-  it('悬停显示没存过时是开，store 里存着关时一启动读到的就是关', () => {
-    expect(controller.getHoverReveal()).toBe(true);
-    store.set(HOVER_REVEAL_KEY, false);
-    controller = makeController();
+  it('悬停显示没存过时是关，store 里存着开时一启动读到的就是开', () => {
     expect(controller.getHoverReveal()).toBe(false);
+    store.set(HOVER_REVEAL_KEY, true);
+    controller = makeController();
+    expect(controller.getHoverReveal()).toBe(true);
   });
 
   it('setHoverReveal 写 store，onHoverRevealChange 收到新值', () => {
-    controller.setHoverReveal(false);
-    expect(controller.getHoverReveal()).toBe(false);
-    expect(store.set).toHaveBeenCalledWith(HOVER_REVEAL_KEY, false);
-    expect(onHoverRevealChange).toHaveBeenCalledWith(false);
+    controller.setHoverReveal(true);
+    expect(controller.getHoverReveal()).toBe(true);
+    expect(store.set).toHaveBeenCalledWith(HOVER_REVEAL_KEY, true);
+    expect(onHoverRevealChange).toHaveBeenCalledWith(true);
   });
 
   it('setHoverReveal 传和现在一样的值，不写 store 也不通知', () => {
     store.set.mockClear();
-    controller.setHoverReveal(true);
+    controller.setHoverReveal(false);
     expect(store.set).not.toHaveBeenCalled();
     expect(onHoverRevealChange).not.toHaveBeenCalled();
   });
 
   it('改悬停显示不动小窗，没开着的不建，开着的不关', () => {
-    controller.setHoverReveal(false);
+    controller.setHoverReveal(true);
     expect(createMiniWindow).not.toHaveBeenCalled();
     controller.open();
-    controller.setHoverReveal(true);
+    controller.setHoverReveal(false);
     expect(created[0].destroy).not.toHaveBeenCalled();
     expect(controller.isOpen()).toBe(true);
+  });
+
+  it('小窗置顶没存过时是关，store 里存着开时一启动读到的就是开', () => {
+    expect(controller.getAlwaysOnTop()).toBe(false);
+    store.set(ALWAYS_ON_TOP_KEY, true);
+    controller = makeController();
+    expect(controller.getAlwaysOnTop()).toBe(true);
+  });
+
+  it('开着的小窗改置顶，写 store、当场设成新层级、通知外面', () => {
+    controller.open();
+    store.set.mockClear();
+    controller.setAlwaysOnTop(true);
+    expect(store.set).toHaveBeenCalledWith(ALWAYS_ON_TOP_KEY, true);
+    expect(created[0].setAlwaysOnTop).toHaveBeenLastCalledWith(true, TOP_LEVEL);
+    expect(onAlwaysOnTopChange).toHaveBeenCalledWith(true);
+  });
+
+  it('小窗没开着时改置顶只记值不建窗，之后建出来的窗带着置顶', () => {
+    controller.setAlwaysOnTop(true);
+    expect(createMiniWindow).not.toHaveBeenCalled();
+    controller.open();
+    expect(created[0].setAlwaysOnTop).toHaveBeenCalledTimes(1);
+    expect(created[0].setAlwaysOnTop).toHaveBeenCalledWith(true, TOP_LEVEL);
+  });
+
+  it('setAlwaysOnTop 传和现在一样的值，不写 store、不动窗也不通知', () => {
+    controller.open();
+    store.set.mockClear();
+    created[0].setAlwaysOnTop.mockClear();
+    controller.setAlwaysOnTop(false);
+    expect(store.set).not.toHaveBeenCalled();
+    expect(created[0].setAlwaysOnTop).not.toHaveBeenCalled();
+    expect(onAlwaysOnTopChange).not.toHaveBeenCalled();
   });
 
   it('窗口自己 closed 以后没到期的写盘取消', () => {

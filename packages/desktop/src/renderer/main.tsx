@@ -10,7 +10,7 @@ import { MiniApp } from './mini/MiniApp';
 import { WINDOW_KIND } from './lib/window-kind';
 import {
   bindCrossWindowStorageSync,
-  bindHoverRevealSync,
+  bindMiniWindowSync,
 } from './lib/cross-window-storage';
 import { setupGlobalErrorLogging } from './lib/logger';
 import { useUpdateStore } from './stores/updateStore';
@@ -30,8 +30,8 @@ if (WINDOW_KIND === 'mini') {
 }
 /** 两个窗口都读的持久化设置靠 storage 事件互相同步 */
 bindCrossWindowStorageSync();
-/** 悬停显示的事实在主进程，托盘菜单改了两个窗口都要跟上 */
-bindHoverRevealSync();
+/** 小窗的开关、悬停显示和小窗置顶的事实在主进程，托盘菜单改了两个窗口都要跟上 */
+bindMiniWindowSync();
 /** 主进程建小窗时按当前档位算大小，它不存档位，每次启动推一次 */
 void window.api?.miniWindow.setScale(useSettingsStore.getState().miniScale);
 /** 小窗里没有更新提示的界面，更新模块只在主窗口初始化 */

@@ -13,6 +13,23 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { electronAPI } from '@electron-toolkit/preload';
 import { IPC } from '@shared/channels';
 import type { WindowAPI, UpdateStatus, ConnectionSnapshot } from '@shared/api';
+
+/**
+ * 订阅主进程推来的一个布尔值，小窗的开关、悬停显示和小窗置顶都用它
+ * @param channel - 通道名
+ * @param callback - 收到最新值的回调
+ * @returns 退订函数
+ */
+function subscribeBoolean(
+  channel: string,
+  callback: (value: boolean) => void
+): () => void {
+  const listener = (_: Electron.IpcRendererEvent, value: boolean) =>
+    callback(value);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 /**
  * 暴露给渲染进程的 API 集合，前端通过 window.api.xxx() 调用
  * 每个方法底层通过 ipcRenderer.invoke 向主进程发送 IPC 消息
@@ -112,6 +129,11 @@ const api: WindowAPI = {
     ipcRenderer.invoke(IPC.SET_CLOSE_TO_TRAY, enabled),
 
   /**
+   * 退出应用，小窗的右键菜单用，和托盘菜单里的退出走同一条路
+   */
+  quitApp: () => ipcRenderer.invoke(IPC.APP_QUIT),
+
+  /**
    * 通过主进程代理发起 HTTP 请求，绕过渲染进程的 CORS 限制
    * @param url - 请求目标 URL
    * @param options - 请求参数
@@ -143,6 +165,8 @@ const api: WindowAPI = {
     maximize: () => ipcRenderer.invoke(IPC.WINDOW_MAXIMIZE),
     unmaximize: () => ipcRenderer.invoke(IPC.WINDOW_UNMAXIMIZE),
     close: () => ipcRenderer.invoke(IPC.WINDOW_CLOSE),
+    /** 把主窗口唤到前面，小窗右键菜单里的显示主窗口 用 */
+    showMain: () => ipcRenderer.invoke(IPC.WINDOW_SHOW_MAIN),
     isMaximized: () =>
       ipcRenderer.invoke(IPC.WINDOW_IS_MAXIMIZED) as Promise<boolean>,
 
@@ -171,31 +195,22 @@ const api: WindowAPI = {
     dragEnd: () => ipcRenderer.send(IPC.WINDOW_DRAG_END),
   },
 
-  /** 小窗的开关、状态、悬停显示与缩放档位，通过 IPC 转发到主进程的 MiniWindowController */
+  /** 小窗的开关、状态、悬停显示、小窗置顶与缩放档位，通过 IPC 转发到主进程的 MiniWindowController */
   miniWindow: {
     /** 切换小窗的开关，返回操作以后开着没 */
     toggle: () =>
       ipcRenderer.invoke(IPC.WINDOW_MINI_TOGGLE) as Promise<boolean>,
 
-    /** 关掉小窗，竖排最下面的关闭按钮用，已经关着就什么都不做 */
+    /** 隐藏小窗，小窗右键菜单用，已经关着就什么都不做 */
     close: () => ipcRenderer.invoke(IPC.WINDOW_MINI_CLOSE),
 
     /** 查询小窗现在开着没 */
     getState: () =>
       ipcRenderer.invoke(IPC.WINDOW_MINI_STATE) as Promise<boolean>,
 
-    /**
-     * 监听小窗开关变化，主窗口的侧边栏入口据此变色
-     * @param callback - 开关变化时的回调，收到最新状态
-     * @returns 退订函数
-     */
-    onChanged: (callback) => {
-      const listener = (_: Electron.IpcRendererEvent, open: boolean) =>
-        callback(open);
-      ipcRenderer.on(IPC.WINDOW_MINI_CHANGED, listener);
-      return () =>
-        ipcRenderer.removeListener(IPC.WINDOW_MINI_CHANGED, listener);
-    },
+    /** 监听小窗开关变化，主窗口的侧边栏入口和设置页据此换样子 */
+    onChanged: (callback) =>
+      subscribeBoolean(IPC.WINDOW_MINI_CHANGED, callback),
 
     /** 报当前缩放档位，启动时一次，改了一次 */
     setScale: (scale) => ipcRenderer.invoke(IPC.WINDOW_MINI_SCALE, scale),
@@ -210,21 +225,23 @@ const api: WindowAPI = {
     setHoverReveal: (enabled) =>
       ipcRenderer.invoke(IPC.WINDOW_MINI_HOVER_REVEAL, enabled),
 
-    /**
-     * 监听悬停显示变化，设置页和托盘菜单改的都会推过来
-     * @param callback - 变化时的回调，收到最新的开关
-     * @returns 退订函数
-     */
-    onHoverRevealChanged: (callback) => {
-      const listener = (_: Electron.IpcRendererEvent, enabled: boolean) =>
-        callback(enabled);
-      ipcRenderer.on(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, listener);
-      return () =>
-        ipcRenderer.removeListener(
-          IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED,
-          listener
-        );
-    },
+    /** 监听悬停显示变化，设置页、托盘菜单和小窗右键菜单改的都会推过来 */
+    onHoverRevealChanged: (callback) =>
+      subscribeBoolean(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, callback),
+
+    /** 查询小窗置顶着没，事实在主进程 electron-store */
+    getAlwaysOnTop: () =>
+      ipcRenderer.invoke(
+        IPC.WINDOW_MINI_ALWAYS_ON_TOP_STATE
+      ) as Promise<boolean>,
+
+    /** 改小窗置顶，主进程持久化并作用到小窗上，再推给所有窗口 */
+    setAlwaysOnTop: (enabled) =>
+      ipcRenderer.invoke(IPC.WINDOW_MINI_ALWAYS_ON_TOP, enabled),
+
+    /** 监听小窗置顶变化，设置页、托盘菜单和小窗右键菜单改的都会推过来 */
+    onAlwaysOnTopChanged: (callback) =>
+      subscribeBoolean(IPC.WINDOW_MINI_ALWAYS_ON_TOP_CHANGED, callback),
   },
 
   /** 更新检查相关方法，通过 IPC 转发到主进程的 electron-updater */

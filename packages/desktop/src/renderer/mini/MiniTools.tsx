@@ -1,22 +1,28 @@
 /**
  * @file mini/MiniTools.tsx
- * @description 小窗立绘左边的竖排按钮，从上到下是头像、聊天、喇叭、关闭
- * 贴在小窗里面靠左沿，和输入框的左边对齐，鼠标挪到小窗上才出现，挪开收起，显隐由父容器加 mini-hov 类决定
- * 头像点了弹出换 agent 的菜单，用 radix 的 DropdownMenu，菜单在竖排按钮的右边
+ * @description 小窗立绘左边的竖排按钮，从上到下是头像、聊天、喇叭
+ * 贴在小窗里面靠左沿，和输入框的左边对齐，默认一直在，悬停显示打开以后鼠标挪到小窗上才出现，挪开收起，显隐由父容器加 mini-hov 类决定
+ * 整排停在输入框的上面，底边离输入框的上沿留 TOOL_GAP，和左右两边的 8 一样。输入框长高或者出了附件卡片时盖在按钮前面
+ * 头像点了弹出换 agent 的菜单，用 radix 的 DropdownMenu，菜单在竖排按钮的右边，下面放不下时它自己往上翻
  * 聊天点了显示或者藏起气泡，气泡开着的时候它是亮的。喇叭是声音开关，开着的时候也是亮的
  * 亮是主色的实底加浅色描边，挪上去垫一层淡主色，按钮的大小不变，按下也不变
- * 关闭点了关掉小窗，位置由主进程记住
- * 悬停显示不占竖排的位置，改它在主窗口的设置页或者托盘的右键菜单里。立绘半身还是全身也只在主窗口的设置页里切
+ * 关小窗不在竖排里，走小窗右键菜单里的隐藏小窗，位置由主进程记住
+ * 悬停显示和小窗置顶也不占竖排的位置，改它们在主窗口的设置页、托盘的右键菜单或者小窗自己的右键菜单。立绘半身还是全身只在主窗口的设置页里切
  */
 
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { MessageCircle, Volume2, VolumeX, X } from 'lucide-react';
+import { MessageCircle, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MINI_WINDOW } from '@shared/mini-window';
 import { cn } from '../lib/utils';
 import { AgentAvatar } from '../components/common/AgentAvatar';
 import { useAgentStore } from '../stores/agentStore';
 import { useVoiceStore } from '../stores/voiceStore';
 import { useMiniStore } from './miniStore';
+import { BAND } from './geometry';
+
+/** 竖排的底边离输入框的上沿多少，和左右两边的 8 一样 */
+const TOOL_GAP = 8;
 
 /** 竖排按钮共用的类，开着时换成实底 */
 function toolClass(active: boolean): string {
@@ -62,7 +68,7 @@ export function MiniTools() {
   return (
     <div
       className="mini-reveal absolute flex flex-col gap-1"
-      style={{ left: 8, top: 200 }}
+      style={{ left: 8, bottom: MINI_WINDOW.height - BAND.inputTop + TOOL_GAP }}
     >
       <DropdownMenu.Root>
         <DropdownMenu.Trigger
@@ -114,12 +120,6 @@ export function MiniTools() {
         ) : (
           <VolumeX className="w-4 h-4" />
         )}
-      </ToolButton>
-      <ToolButton
-        onClick={() => void window.api?.miniWindow.close()}
-        title={t('mini.close')}
-      >
-        <X className="w-4 h-4" />
       </ToolButton>
     </div>
   );
