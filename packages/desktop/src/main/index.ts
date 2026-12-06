@@ -11,7 +11,12 @@ import log from 'electron-log';
 import { xdgData } from 'xdg-basedir';
 import * as fs from 'fs';
 import { initStore } from './store';
-import { shouldHideOnClose } from './close-behavior';
+import {
+  applyCloseChoice,
+  CLOSE_PROMPT_BUTTON,
+  shouldHideOnClose,
+  shouldPromptOnClose,
+} from './close-behavior';
 import { TrayController } from './tray';
 import { MiniWindowController } from './mini-window';
 import { registerCacheIpc } from './cache/cache-ipc';
@@ -178,6 +183,43 @@ function bootstrapApp(): void {
     createMainWindow: () => createWindow(),
     miniWindow: miniWindowController,
   });
+
+  /** 关闭询问是否正在显示，防止连点叉时重复弹窗 */
+  let closePromptOpen = false;
+
+  /**
+   * 首次点叉走隐藏路径时的一次性询问：隐藏到托盘或直接退出，选择写回 closeToTray 并记为已询问
+   * 文案跟随系统 locale，与托盘菜单保持一致
+   */
+  async function askCloseBehavior(win: BrowserWindow): Promise<void> {
+    if (win.isDestroyed()) return;
+    const zh = app.getLocale().startsWith('zh');
+    const hideLabel = zh ? '隐藏到托盘' : 'Hide to tray';
+    const quitLabel = zh ? '直接退出' : 'Quit';
+    const laterLabel = zh ? '稍后决定' : 'Decide later';
+    // 窗口不可见时挂到父窗口上弹窗会不出现，改为无父窗口的独立弹窗
+    const parent = win.isVisible() ? win : undefined;
+    const { response } = await dialog.showMessageBox(parent, {
+      type: 'question',
+      buttons: [hideLabel, quitLabel, laterLabel],
+      defaultId: CLOSE_PROMPT_BUTTON.HIDE,
+      cancelId: CLOSE_PROMPT_BUTTON.LATER,
+      message: zh
+        ? '关闭窗口时要怎么做？'
+        : 'What should happen when the window is closed?',
+      detail: zh
+        ? '隐藏到托盘会让会话在后台继续运行，之后可在设置中修改。'
+        : 'Hiding keeps sessions running in the background. You can change this later in Settings.',
+    });
+    applyCloseChoice(response, {
+      setCloseToTray: (enabled) => trayController.setCloseToTray(enabled),
+      markAsked: () => trayController.markCloseBehaviorAsked(),
+      hide: () => {
+        if (!win.isDestroyed()) trayController.hideToTray(win);
+      },
+      quit: () => trayController.quit(),
+    });
+  }
 
   /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前后经 provider 与 HostManager 停起本机服务 */
   const updateManager = new UpdateManager({
@@ -569,7 +611,15 @@ function bootstrapApp(): void {
       });
       if (!hide) return;
       event.preventDefault();
-      trayController.hideToTray(win);
+      if (!shouldPromptOnClose(hide, trayController.hasAskedCloseBehavior())) {
+        trayController.hideToTray(win);
+        return;
+      }
+      if (closePromptOpen) return;
+      closePromptOpen = true;
+      void askCloseBehavior(win).finally(() => {
+        closePromptOpen = false;
+      });
     });
 
     if (process.platform === 'win32') {

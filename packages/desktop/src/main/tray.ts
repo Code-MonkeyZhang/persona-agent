@@ -88,6 +88,16 @@ export class TrayController {
     log.info(`[tray] closeToTray set to ${enabled}`);
   }
 
+  /** 查询是否已弹过一次性关闭询问 */
+  hasAskedCloseBehavior(): boolean {
+    return this.deps.store.get('closeBehaviorAsked', false) as boolean;
+  }
+
+  /** 记下已询问，之后关闭不再弹窗 */
+  markCloseBehaviorAsked(): void {
+    this.deps.store.set('closeBehaviorAsked', true);
+  }
+
   /** 查询是否已在退出流程，close 处理器据此放行真关闭 */
   isQuitting(): boolean {
     return this.quitting;
