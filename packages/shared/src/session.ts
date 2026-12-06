@@ -2,6 +2,7 @@ import type { ModelConfig } from './model-config.js';
 import type { Message } from './schema.js';
 import type { AgentConfig } from './agent.js';
 import type { LauncherSnapshot } from './launcher.js';
+import type { TaskItem } from './task.js';
 
 /** Session metadata (first line of the JSONL file) */
 export interface SessionMeta {
@@ -173,4 +174,6 @@ export interface SyncSnapshot {
   agents: SnapshotAgent[];
   /** 小手机偏好节，行未写入时缺席，老服务端快照也没有此字段 */
   launcher?: LauncherSnapshot;
+  /** 全部 Agent 的定时任务，客户端按 agentId 分组 */
+  tasks: TaskItem[];
 }

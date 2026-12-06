@@ -83,8 +83,8 @@ export interface UIMessage {
   queued?: boolean;
   /** 服务端缓冲条目 id，用于与 pending_input_changed 对账 */
   pendingId?: string;
-  /** 消息来源标记：app 表示来自 Agent App 通知 */
-  source?: 'app';
-  /** App 来源展示名 */
+  /** 消息来源标记：task 表示来自定时任务触发 */
+  source?: 'task';
+  /** 来源名，定时任务触发时是任务名 */
   sourceName?: string;
 }

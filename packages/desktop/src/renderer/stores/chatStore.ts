@@ -786,8 +786,9 @@ export const useChatStore = create<ChatStore>((set, get) => {
           break;
         }
 
-        case 'app_notification': {
-          // 外部（App）触发的回合：与用户发消息一样切生成态，
+        case 'app_notification':
+        case 'task_trigger': {
+          // 来源触发的回合，App 通知与定时任务触发共用：与用户发消息一样切生成态，
           // 首步 step_complete 现场创建助手消息并填入，而非被 isLoading 守卫丢弃
           const sessionId = msg.sessionId;
           set((state) => {
@@ -798,8 +799,9 @@ export const useChatStore = create<ChatStore>((set, get) => {
             }
             return { sessionStates: newStates };
           });
-          logger.info('App notification received', {
+          logger.info('Origin message received', {
             sessionId,
+            kind: msg.type,
             source: msg.source,
           });
           break;
@@ -820,7 +822,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 : m
             );
             // 服务端有而本地没有的条目：本窗口刚发的与其他客户端写入的插话，补灰气泡；
-            // app 来源的通知不在聊天窗口显示，直接过滤
+            // app 来源的通知不在聊天窗口显示，直接过滤，剩下的都是 user 来源
             const localPendingIds = new Set(
               messages
                 .filter((m) => m.pendingId)
@@ -834,8 +836,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 return createMessage('user', parsed.text, {
                   queued: true,
                   pendingId: p.id,
-                  source: p.source === 'app' ? ('app' as const) : undefined,
-                  sourceName: p.sourceName,
                   ...(parsed.attachments.length > 0
                     ? { attachments: parsed.attachments }
                     : {}),

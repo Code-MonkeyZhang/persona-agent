@@ -66,7 +66,7 @@ const TUNNEL_STOP_BUDGET_MS = 3000;
 /**
  * 注册退出信号处理，SIGTERM 与 SIGINT 共用一条收尾链。
  *
- * 顺序是先停隧道，再整池收尾逐个告别子进程，最后关自己的网页服务。
+ * 顺序是先停隧道，再整池收尾逐个告别子进程，然后停掉定时任务巡检，最后关自己的网页服务。
  * 整体套五秒硬预算，任何一步卡住都按时退出，
  * 漏掉的部分由清账记录留给下次启动兜底。
  */
@@ -104,6 +104,17 @@ function setupExitHandlers(httpServer: Server): void {
         await shutdownMcpPool();
       } catch (error: unknown) {
         Logger.log('ERROR', `MCP pool shutdown failed: ${errorMessage(error)}`);
+      }
+
+      // 只清掉巡检计时器，正在跑的任务回合和用户发起的回合一样交给剩余的退出预算
+      try {
+        const { stopTaskScheduler } = await import('./task/index.js');
+        stopTaskScheduler();
+      } catch (error: unknown) {
+        Logger.log(
+          'SERVER',
+          `Task scheduler stop failed: ${errorMessage(error)}`
+        );
       }
 
       httpServer.close();

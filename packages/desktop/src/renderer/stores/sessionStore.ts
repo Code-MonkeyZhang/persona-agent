@@ -345,7 +345,8 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
    * - 最终回答的 content 取最后一条非空值，同时从 thoughts 移除避免重复
    * - 用户消息原地显示从不结组，插话因此排在整轮回复之前
    * - 收尾信号取双信号，遇到边界条目或不带 tool_calls 的助手消息即结组
-   * - app_notification 跳过，不显示也不结组；error 保持结组，错误截断的半截组不与下一轮合并
+   * - app_notification 跳过，不显示也不结组；task_trigger 显示成带定时任务标签的用户气泡，同样不结组；
+   *   error 保持结组，错误截断的半截组不与下一轮合并
    * - 扫描结束强制结一次，兜底崩溃留下的半截内容；旧数据没有边界条目，形状信号单独工作
    * - 消息标识取行号，行号是服务端消息主键，旧数据无行号回退下标
    * @param messages - 服务端返回的原始消息数组
@@ -392,6 +393,19 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       }
 
       if (msg.role === 'context' || msg.role === 'app_notification') {
+        continue;
+      }
+
+      // 定时任务触发的正文是需求说明，照用户消息显示并带来源标签，同样不结组
+      if (msg.role === 'task_trigger') {
+        result.push({
+          id: messageId(msg, i),
+          type: 'user',
+          content: msg.content,
+          timestamp: messageTime(msg),
+          source: 'task',
+          sourceName: msg.source,
+        });
         continue;
       }
 

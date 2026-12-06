@@ -119,6 +119,15 @@ describe('buildScanText', () => {
     expect(buildScanText(messages)).toBe('用户话\n回复');
   });
 
+  it('task_trigger 角色进窗口，正文就是用户交代的话', () => {
+    const messages = [
+      msg('user', '用户话'),
+      { role: 'task_trigger', source: '喝水提醒', content: '提醒我喝水' },
+      msg('assistant', '回复'),
+    ];
+    expect(buildScanText(messages)).toBe('提醒我喝水\n回复');
+  });
+
   it('拼接缝处恰好拼成触发词时不命中', () => {
     // 第一条结尾是 con，第二条开头是 cat，直接相连拼出 concat，不是触发词的完整词
     const messages = [msg('user', '说了con'), msg('assistant', 'cat 之后')];

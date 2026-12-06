@@ -442,6 +442,9 @@ export class CacheDb {
       case 'agents_invalidated':
         // 事件体不带增量数据，游标照常前进，渲染层收 WS 事件后整份重拉角色清单
         return;
+      case 'tasks_updated':
+        // 任务不进本地镜像，渲染层的 taskStore 直接消费变更载荷，这里只让游标前进
+        return;
       case 'launcher_prefs_updated': {
         // 载荷携带整份文档，按键落成 kv 行，渲染层经缓存通知刷新
         const payload = change.data as Partial<LauncherPrefsChangeData>;

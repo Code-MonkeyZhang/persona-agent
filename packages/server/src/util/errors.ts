@@ -22,13 +22,16 @@ export function errorMessage(err: unknown): string {
  * 在路由处理函数中直接 `throw new AppError(404, 'Agent not found')`，
  * 由 asyncHandler 或全局错误中间件统一捕获并转成 `{ error: message }` 响应。
  * 业务错误（4xx）默认不记录日志；服务端错误（5xx）会记录。
+ * code 是可选的机器可读错误码，带上时响应多一个 code 字段，客户端拿它查自己的文案，不用解析英文句子。
  */
 export class AppError extends Error {
   readonly statusCode: number;
+  readonly code?: string;
 
-  constructor(statusCode: number, message: string) {
+  constructor(statusCode: number, message: string, code?: string) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
+    this.code = code;
   }
 }
