@@ -265,6 +265,15 @@ interface WorkspaceFallbackMessage {
 }
 
 /**
+ * Agent 素材变更通知。
+ * 素材写入成功后广播给全部在线端，陪伴界面据此重拉当前 Agent 的立绘与背景清单。
+ */
+interface AssetsChangedMessage {
+  type: 'assets_changed';
+  agentId: string;
+}
+
+/**
  * 忙时插话的缓冲条目。
  * 会话生成期间到达的用户消息与 App 通知进入待注入缓冲，步骤间隙统一取空注入。
  */
@@ -465,7 +474,8 @@ export type ServerMessage =
   | CompressionCompleteEvent
   | CompressionFailedEvent
   | ChangeMessage
-  | RuntimeInstallMessage;
+  | RuntimeInstallMessage
+  | AssetsChangedMessage;
 
 // ── Client → Server 消息 ──
 
