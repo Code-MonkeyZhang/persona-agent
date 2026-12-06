@@ -23,7 +23,7 @@ import { getAgentAssetsPoseDir } from '../util/paths.js';
 import { Logger } from '../util/logger.js';
 import { toolRegistry } from './registry.js';
 import type { RegistryEntry, RegistryFunction } from './registry.js';
-import { POSE_TOOLSET_ID } from './tool-ids.js';
+import { POSE_TOOLSET_ID, TASK_TOOLSET_ID } from './tool-ids.js';
 
 export {
   BUILTIN_TOOLSET_IDS,
@@ -395,6 +395,16 @@ export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
       ]),
   },
 ];
+
+/**
+ * 定时任务自己执行的那一轮里不给 Agent 的工具。
+ * 任务不会在自己执行的时候再建出新的任务，也不会把自己改掉，只留 list。
+ */
+export const TASK_RUN_WITHHELD_TOOLS: ReadonlySet<string> = new Set([
+  toFullName(TASK_TOOLSET_ID, 'create'),
+  toFullName(TASK_TOOLSET_ID, 'update'),
+  toFullName(TASK_TOOLSET_ID, 'delete'),
+]);
 
 /**
  * 立绘条目可见性，Agent 的 pose 资产目录非空才可见。
