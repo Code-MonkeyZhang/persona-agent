@@ -19,6 +19,16 @@ export const ALLOWED_IMAGE_MIME_TYPES = new Set<string>(
 );
 
 /**
+ * 错误响应的正文。有错误码就带上，客户端拿它查语言文件，没有就只有那句英文。
+ * 两处错误出口共用，以后别的路由想带错误码直接在 AppError 上传，这里不用再动。
+ */
+function toErrorBody(error: AppError): { error: string; code?: string } {
+  return error.code
+    ? { error: error.message, code: error.code }
+    : { error: error.message };
+}
+
+/**
  * 图片上传共用的 multer 实例。
  *
  * - 限制单文件 5MB
@@ -67,7 +77,7 @@ export function asyncHandler(
     } catch (error) {
       if (error instanceof AppError) {
         Logger.log(category, message, error);
-        res.status(error.statusCode).json({ error: error.message });
+        res.status(error.statusCode).json(toErrorBody(error));
         return;
       }
       Logger.log(category, message, error);
@@ -98,7 +108,7 @@ export function requireParam(value: string | undefined, name: string): string {
  */
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof AppError) {
-    res.status(err.statusCode).json({ error: err.message });
+    res.status(err.statusCode).json(toErrorBody(err));
     return;
   }
   if (err.name === 'MulterError') {
