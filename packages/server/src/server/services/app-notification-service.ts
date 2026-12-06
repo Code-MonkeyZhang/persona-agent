@@ -8,6 +8,7 @@
 import type { SessionManager } from '../../session/session-manager.js';
 import { getAgentConfig } from '../../agent/index.js';
 import { effectiveToolNames } from '../../tools/tool-ids.js';
+import { getMcpDisplayName } from '../../mcp/index.js';
 import { processChat } from './chat-service.js';
 import { Logger } from '../../util/logger.js';
 
@@ -93,7 +94,8 @@ export async function processAppNotification(
     sessionId,
     content,
     sessionManager,
-    appSource: serverName,
+    // 机器键在入口换成显示名，Agent 前缀、落盘与广播同用一份
+    origin: { kind: 'app', name: getMcpDisplayName(serverName) },
     // App 回合照常走 TTS 流程，是否播报由客户端全局开关和当前会话决定
     voiceEnabled: true,
   });

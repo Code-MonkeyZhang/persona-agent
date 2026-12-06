@@ -6,9 +6,13 @@
  * 避免配置仓经 logger 引入工具桶形成装载环。
  */
 
-import { BUILTIN_TOOLSET_IDS, POSE_TOOLSET_ID } from '@persona/shared';
+import {
+  BUILTIN_TOOLSET_IDS,
+  POSE_TOOLSET_ID,
+  TASK_TOOLSET_ID,
+} from '@persona/shared';
 
-export { BUILTIN_TOOLSET_IDS, POSE_TOOLSET_ID };
+export { BUILTIN_TOOLSET_IDS, POSE_TOOLSET_ID, TASK_TOOLSET_ID };
 
 /** 内置 id 集合，分配解析与镜像计算的成员判断共用 */
 export const BUILTIN_TOOLSET_ID_SET = new Set<string>(BUILTIN_TOOLSET_IDS);
@@ -16,7 +20,7 @@ export const BUILTIN_TOOLSET_ID_SET = new Set<string>(BUILTIN_TOOLSET_IDS);
 /**
  * 解析 Agent 的有效工具分配。
  *
- * toolNames 存在直接用，缺失时内置五组全分配。
+ * toolNames 存在直接用，缺失时内置六组全分配。
  * 内置关掉就是从数组里去掉，默认规则只活在服务端这一处，
  * 客户端一律消费现算结果。
  */

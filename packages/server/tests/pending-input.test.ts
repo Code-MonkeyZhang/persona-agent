@@ -10,8 +10,10 @@ import {
   hasPendingInputs,
 } from '../src/server/services/pending-input-service.js';
 import {
-  formatAppNotificationForAgent,
+  formatOriginForAgent,
   formatPendingInputForAgent,
+  originKindOfRole,
+  toOriginMessage,
 } from '../src/agent/inject.js';
 
 describe('pending-input-service', () => {
@@ -34,15 +36,43 @@ describe('pending-input-service', () => {
     // 缓冲已取空，且未注册的会话查询与取空不抛错
     expect(hasPendingInputs(sessionId)).toBe(false);
     expect(drainPendingInputs(sessionId)).toHaveLength(0);
-    expect(drainPendingInputs(`no-such-${crypto.randomUUID()}`)).toHaveLength(0);
+    expect(drainPendingInputs(`no-such-${crypto.randomUUID()}`)).toHaveLength(
+      0
+    );
   });
 });
 
 describe('inject', () => {
-  it('App 通知拼既有来源前缀', () => {
-    expect(formatAppNotificationForAgent('番茄钟', '完成')).toBe(
+  it('App 通知按描述表拼来源前缀', () => {
+    expect(formatOriginForAgent({ kind: 'app', name: '番茄钟' }, '完成')).toBe(
       '[来自应用「番茄钟」的事件] 完成'
     );
+  });
+
+  it('定时任务触发带任务名，准时没有迟到说明，迟到时多一句', () => {
+    expect(
+      formatOriginForAgent({ kind: 'task', name: '喝水' }, '该喝水了')
+    ).toBe('[定时任务「喝水」到点了] 该喝水了');
+    expect(
+      formatOriginForAgent(
+        { kind: 'task', name: '喝水', late: '原定 09:00，迟到了 14 小时' },
+        '该喝水了'
+      )
+    ).toBe('[定时任务「喝水」到点了，原定 09:00，迟到了 14 小时] 该喝水了');
+  });
+
+  it('落盘只存原文和来源名，角色按来源查表，角色也能反查来源', () => {
+    expect(toOriginMessage({ kind: 'app', name: '番茄钟' }, '完成')).toEqual({
+      role: 'app_notification',
+      source: '番茄钟',
+      content: '完成',
+    });
+    expect(
+      toOriginMessage({ kind: 'task', name: '喝水', late: '迟到' }, '该喝水了')
+    ).toEqual({ role: 'task_trigger', source: '喝水', content: '该喝水了' });
+    expect(originKindOfRole('app_notification')).toBe('app');
+    expect(originKindOfRole('task_trigger')).toBe('task');
+    expect(originKindOfRole('user')).toBeUndefined();
   });
 
   it('用户插话保持原话零包装，App 通知按来源分派', () => {
