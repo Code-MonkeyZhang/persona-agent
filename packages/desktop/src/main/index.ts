@@ -69,7 +69,7 @@ function bootstrapApp(): void {
   /** 本机服务端的提供方式，HostManager 通过它拿到本机那条连接 */
   const localProvider = new LocalHostProvider();
 
-  /** 向所有还活着的窗口推一条消息，镜像变更、连接变更、更新状态、小窗开关与悬停显示都走这里 */
+  /** 向所有还活着的窗口推一条消息，镜像变更、连接变更、更新状态、小窗的开关和两项设置都走这里 */
   function broadcastToAll(channel: string, ...args: unknown[]): void {
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) {
@@ -153,22 +153,25 @@ function bootstrapApp(): void {
   /** 主窗口的引用，建窗时赋值，真关闭时置回 null。窗口控制、唤回与小窗的初始位置都认它，不按创建顺序猜 */
   let mainWindow: BrowserWindow | null = null;
 
-  /** 小窗控制器：位置记忆和悬停显示在 electron-store，主窗口位置与建窗经依赖注入。开关和悬停显示一变就推给所有窗口，托盘菜单的字和勾也跟着换 */
+  /** 小窗的开关、悬停显示或者小窗置顶变了都走同一条路，推给所有窗口，托盘菜单的字跟着换 */
+  const announceMiniChange = (channel: string, value: boolean): void => {
+    broadcastToAll(channel, value);
+    trayController.refreshMenu();
+  };
+
+  /** 小窗控制器：开关、位置记忆、悬停显示和小窗置顶在 electron-store，主窗口位置与建窗经依赖注入。开关和两项设置一变就推给所有窗口 */
   const miniWindowController = new MiniWindowController({
     store: initStore(),
     getMainWindowBounds: () => mainWindow?.getBounds() ?? null,
     createMiniWindow,
-    onChange: (open) => {
-      broadcastToAll(IPC.WINDOW_MINI_CHANGED, open);
-      trayController.refreshMenu();
-    },
-    onHoverRevealChange: (enabled) => {
-      broadcastToAll(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, enabled);
-      trayController.refreshMenu();
-    },
+    onChange: (open) => announceMiniChange(IPC.WINDOW_MINI_CHANGED, open),
+    onHoverRevealChange: (enabled) =>
+      announceMiniChange(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, enabled),
+    onAlwaysOnTopChange: (enabled) =>
+      announceMiniChange(IPC.WINDOW_MINI_ALWAYS_ON_TOP_CHANGED, enabled),
   });
 
-  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入，菜单里小窗的开关和悬停显示走小窗控制器 */
+  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入，菜单里小窗的开关、悬停显示和小窗置顶走小窗控制器 */
   const trayController = new TrayController({
     store: initStore(),
     getMainWindow: () => mainWindow,
@@ -328,6 +331,17 @@ function bootstrapApp(): void {
       return win && !win.isDestroyed() ? win : null;
     }
 
+    /** IPC 传进来的布尔值，类型不对时记一条 warn 返回 null，主进程不因一条坏消息改动设置 */
+    function booleanArg(what: string, value: unknown): boolean | null {
+      if (typeof value !== 'boolean') {
+        log.warn(
+          `[mini-window] rejected ${what} of wrong type ${typeof value}`
+        );
+        return null;
+      }
+      return value;
+    }
+
     // IPC：窗口控制操作，操作的是发请求的那个窗口。焦点落在小窗上时，主窗口自己的按钮仍然操作主窗口
     ipcMain.handle(IPC.WINDOW_MINIMIZE, (event) =>
       senderWindow(event)?.minimize()
@@ -344,7 +358,10 @@ function bootstrapApp(): void {
       (event) => senderWindow(event)?.isMaximized() ?? false
     );
 
-    // IPC：小窗的开关、状态与缩放档位，位置和建窗都在 MiniWindowController 里。close 是竖排最下面的关闭按钮用的，只关不开
+    // IPC：小窗右键菜单里的显示主窗口，和托盘菜单的那一项是同一个方法
+    ipcMain.handle(IPC.WINDOW_SHOW_MAIN, () => trayController.showMainWindow());
+
+    // IPC：小窗的开关、状态与缩放档位，位置和建窗都在 MiniWindowController 里。close 是小窗右键菜单里隐藏小窗用的，只关不开
     ipcMain.handle(IPC.WINDOW_MINI_TOGGLE, () => miniWindowController.toggle());
     ipcMain.handle(IPC.WINDOW_MINI_CLOSE, () => miniWindowController.close());
     ipcMain.handle(IPC.WINDOW_MINI_STATE, () => miniWindowController.isOpen());
@@ -356,19 +373,24 @@ function bootstrapApp(): void {
       miniWindowController.setScale(scale);
     });
 
-    // IPC：悬停显示的读写，事实由主进程 electron-store 持有，设置页和托盘菜单都经 MiniWindowController 改
+    // IPC：悬停显示和小窗置顶的读写，事实由主进程 electron-store 持有，设置页、托盘菜单和小窗右键菜单都经 MiniWindowController 改
     ipcMain.handle(IPC.WINDOW_MINI_HOVER_REVEAL_STATE, () =>
       miniWindowController.getHoverReveal()
     );
+    ipcMain.handle(IPC.WINDOW_MINI_ALWAYS_ON_TOP_STATE, () =>
+      miniWindowController.getAlwaysOnTop()
+    );
     ipcMain.handle(IPC.WINDOW_MINI_HOVER_REVEAL, (_event, enabled: unknown) => {
-      if (typeof enabled !== 'boolean') {
-        log.warn(
-          `[mini-window] rejected hover reveal of wrong type ${typeof enabled}`
-        );
-        return;
-      }
-      miniWindowController.setHoverReveal(enabled);
+      const value = booleanArg('hover reveal', enabled);
+      if (value !== null) miniWindowController.setHoverReveal(value);
     });
+    ipcMain.handle(
+      IPC.WINDOW_MINI_ALWAYS_ON_TOP,
+      (_event, enabled: unknown) => {
+        const value = booleanArg('always on top', enabled);
+        if (value !== null) miniWindowController.setAlwaysOnTop(value);
+      }
+    );
 
     // IPC：拖小窗。移动事件每秒上百次，走单向的 send 不走 invoke，来源不是小窗的由控制器拒掉
     ipcMain.on(
@@ -405,6 +427,9 @@ function bootstrapApp(): void {
     ipcMain.handle(IPC.SET_CLOSE_TO_TRAY, (_event, enabled: boolean) => {
       trayController.setCloseToTray(enabled);
     });
+
+    // IPC：小窗右键菜单里的退出，和托盘菜单的退出走同一条路
+    ipcMain.handle(IPC.APP_QUIT, () => trayController.quit());
 
     // IPC：代理 HTTP 请求，绕过渲染进程的 CORS 限制
     // 主进程运行在 Node.js 环境，可直接使用全局 fetch，不受浏览器 CORS 策略约束
@@ -460,6 +485,9 @@ function bootstrapApp(): void {
     createWindow();
 
     trayController.setupTray();
+
+    // 上次小窗开着就照着开。主窗口这时已经建好，没存过位置时小窗挨着它摆
+    miniWindowController.restoreAtLaunch();
 
     // macOS 设计惯例：点 Dock 图标在无窗口时重开窗口；closeToTray 驻留时窗口隐藏但存在，走唤回
     // 主窗口真关闭时小窗已连带关闭，不会出现只剩小窗的情况，所以直接问托盘控制器要主窗口
@@ -522,10 +550,10 @@ function bootstrapApp(): void {
       win.show();
     });
 
-    // 真关闭后引用置空并连带关掉小窗。关闭驻留关着的时候用户关掉主窗口，小窗跟着关，window-all-closed 才能在 Windows 和 Linux 上触发退出
+    // 真关闭后引用置空并连带关掉小窗。小窗跟着没了不算用户关的，开关不记。关闭驻留关着的时候用户关掉主窗口，小窗跟着关，window-all-closed 才能在 Windows 和 Linux 上触发退出
     win.on('closed', () => {
       mainWindow = null;
-      miniWindowController.close();
+      miniWindowController.dispose();
     });
 
     // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义
@@ -575,7 +603,7 @@ function bootstrapApp(): void {
    * 创建小窗，和 createWindow 并列，窗口创建只在这一个文件里
    * - 透明和无边框是建窗参数，运行期改不了，所以一开始就带上
    * - 透明加可缩放在部分 Windows 10 上有冲突，小窗本来就不可缩放，顺手避开
-   * - 不置顶，和普通窗口一样参与叠放，用户定过。跨工作区可见
+   * - 置顶是设置，默认不置顶和普通窗口一样参与叠放，MiniWindowController 在建窗以后按记下来的值设。跨工作区可见
    * - 地址里带窗口身份的参数，渲染层据此分流到小窗自己的根组件
    * @param bounds - 位置和大小，由 MiniWindowController 算好传进来
    */
