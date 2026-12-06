@@ -24,6 +24,9 @@ export const BUILTIN_TOOLSET_IDS = [
 /** 立绘条目 id，可见性按 Agent 资产现算 */
 export const POSE_TOOLSET_ID = 'built_in_pose';
 
+/** 定时任务条目 id，装配与分配解析都要单独认它 */
+export const TASK_TOOLSET_ID = 'built_in_task';
+
 /** 掩码替换用的固定星串，定长不泄露原始凭据长度 */
 const MASK = '********';
 

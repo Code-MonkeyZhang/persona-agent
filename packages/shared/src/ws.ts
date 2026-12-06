@@ -227,6 +227,20 @@ interface AppNotificationEvent {
 }
 
 /**
+ * 定时任务触发的服务端回合开始信号。
+ * 服务端在 Agent 循环开始前广播，客户端据此把会话切到生成态，首条 step_complete 现场创建助手气泡。
+ * 注意：这是 WS 事件，不是存储层消息；存储层的同名概念见 schema.ts 的
+ * TaskTriggerMessage（role: 'task_trigger'），两者刻意区分命名。
+ */
+interface TaskTriggerEvent {
+  type: 'task_trigger';
+  sessionId: string;
+  /** 任务名 */
+  source: string;
+  content: string;
+}
+
+/**
  * 用户消息落盘事件。
  * 空闲路径的普通用户消息持久化后广播，订阅了会话的客户端据此追加用户气泡，
  * 发起端已乐观追加，回声由客户端的运行态守卫拦截。
@@ -439,6 +453,7 @@ export type ServerMessage =
   | DeviceOfflineMessage
   | AbortedMessage
   | AppNotificationEvent
+  | TaskTriggerEvent
   | UserMessageEvent
   | WorkspaceFallbackMessage
   | PendingInputChangedMessage
