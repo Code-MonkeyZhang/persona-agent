@@ -98,7 +98,11 @@ describe('sessionStore convertSessionMessages', () => {
     const messages: Message[] = [
       { role: 'user', content: '帮我预约今晚按摩' },
       toolStep('check_schedule'),
-      { role: 'app_notification', source: 'massage-app', content: '按摩预约提醒' },
+      {
+        role: 'app_notification',
+        source: 'massage-app',
+        content: '按摩预约提醒',
+      },
       { role: 'user', content: '改到八点' },
       { role: 'user', content: '加一个肩颈项目' },
       finalStep('已改到八点并加了肩颈项目。'),
@@ -118,6 +122,33 @@ describe('sessionStore convertSessionMessages', () => {
     expect(out[3]?.content).toBe('已改到八点并加了肩颈项目。');
     expect(out[3]?.thoughts).toHaveLength(2);
     expect(out.some((m) => m.content.includes('按摩预约提醒'))).toBe(false);
+  });
+
+  /** 定时任务触发显示成带来源标签的用户气泡，App 通知照旧不显示 */
+  it('turns task trigger into a user bubble carrying the task name', () => {
+    const messages: Message[] = [
+      { role: 'user', content: 'hi' },
+      finalStep('hello'),
+      boundary,
+      { role: 'task_trigger', source: '喝水提醒', content: '该喝水了' },
+      finalStep('喝了一杯。'),
+      {
+        role: 'app_notification',
+        source: 'massage-app',
+        content: '按摩预约提醒',
+      },
+    ];
+
+    const out = useSessionStore.getState().convertSessionMessages(messages);
+
+    expect(out.map((m) => [m.type, m.content])).toEqual([
+      ['user', 'hi'],
+      ['assistant', 'hello'],
+      ['user', '该喝水了'],
+      ['assistant', '喝了一杯。'],
+    ]);
+    expect(out[2]).toMatchObject({ source: 'task', sourceName: '喝水提醒' });
+    expect(out[0]?.source).toBeUndefined();
   });
 
   /** 旧数据没有边界条目，形状信号单独工作，回复仍排到插话之下 */

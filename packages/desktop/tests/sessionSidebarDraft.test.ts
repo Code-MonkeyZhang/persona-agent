@@ -108,10 +108,10 @@ describe('会话侧栏跟随草稿', () => {
     expect(getByText('小满')).toBeTruthy();
   });
 
-  it('新建态四区与新会话按钮禁用，列表区只显示提示', () => {
+  it('新建态五个入口与新会话按钮禁用，列表区只显示提示', () => {
     useViewStore.getState().openAgentEditor(null);
     const { getByText, container } = renderSidebar();
-    expect(disabledCount(container)).toBe(5);
+    expect(disabledCount(container)).toBe(6);
     expect(getByText('sessionSidebar.saveToStart')).toBeTruthy();
     expect(container.textContent).not.toContain(
       'sessionSidebar.noTaskSessions'
