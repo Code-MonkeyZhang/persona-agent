@@ -1,7 +1,7 @@
 /**
  * @file src/renderer/components/settings/ChatSettingsForm.tsx
  * @description 聊天设置页，收压缩偏好、陪伴演出、小窗模式与消息四组
- * 压缩偏好的配置本体是服务端全局那份，呼吸、思考气泡与思考过程入口三个开关按设备本地存，小窗模式的四项也按设备本地存，界面归组在同一页
+ * 压缩偏好的配置本体是服务端全局那份，呼吸、思考气泡与思考过程入口三个开关按设备本地存，小窗模式卡里的立绘形态、小窗呼吸与缩放三项也按设备本地存，界面归组在同一页
  */
 
 import React, { useState } from 'react';
@@ -16,6 +16,25 @@ import { Card } from '../ui/Card';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingRow } from '../common/SettingRow';
 import { NumberInput } from '../agent-editor/NumberInput';
+
+/** 一行一个开关，左边标签带提示，右边 Switch */
+function SwitchRow({
+  label,
+  tooltip,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  tooltip: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <SettingRow label={label} tooltip={tooltip}>
+      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+    </SettingRow>
+  );
+}
 
 /**
  * 压缩偏好卡。自动压缩开关与阈值即时持久化到服务端 config 的 compression 节，
@@ -60,17 +79,14 @@ function CompressionCard() {
       titleClassName="text-title-section font-semibold"
     >
       <div className="flex flex-col">
-        <SettingRow
+        <SwitchRow
           label={t('config.autoCompress')}
           tooltip={t('config.autoCompressDesc')}
-        >
-          <Switch
-            checked={autoCompress}
-            onCheckedChange={(checked) =>
-              void persist({ ...config.compression, autoCompress: checked })
-            }
-          />
-        </SettingRow>
+          checked={autoCompress}
+          onCheckedChange={(checked) =>
+            void persist({ ...config.compression, autoCompress: checked })
+          }
+        />
         <Collapsible.Root open={autoCompress}>
           <Collapsible.Content className="collapsible-content">
             <div className="pt-4">
@@ -99,18 +115,23 @@ function CompressionCard() {
 }
 
 /**
- * 小窗模式卡。立绘形态、小窗自己的呼吸、悬停显示与缩放四项都读 settingsStore，按设备本地留存
- * 立绘形态、呼吸和缩放存在 localStorage。悬停显示的事实在主进程，托盘的右键菜单也能改它，这边改了是报给主进程，那边改了主进程推回来
- * 呼吸动画那一行只管小窗，和演出卡里的那一行各管各的。缩放是五档里选一档，改了主进程立刻改窗口大小
+ * 小窗模式卡，六行
+ * 小窗的开关、悬停显示与小窗置顶三项的事实在主进程，这里只是 settingsStore 里的镜像，这边改了是报给主进程，那边改了主进程推回来
+ * 小窗那一行开走切换关走隐藏，和侧边栏的机器人图标、托盘菜单是同一个开关
+ * 立绘形态、呼吸和缩放三项也读 settingsStore，按设备本地留存。呼吸动画那一行只管小窗，和演出卡里的那一行各管各的。缩放是五档里选一档，改了主进程立刻改窗口大小
  */
 function MiniWindowCard() {
   const { t } = useTranslation();
+  const miniOpen = useSettingsStore((s) => s.miniOpen);
+  const setMiniOpen = useSettingsStore((s) => s.setMiniOpen);
   const miniSpriteCrop = useSettingsStore((s) => s.miniSpriteCrop);
   const setMiniSpriteCrop = useSettingsStore((s) => s.setMiniSpriteCrop);
   const miniBreathEnabled = useSettingsStore((s) => s.miniBreathEnabled);
   const setMiniBreathEnabled = useSettingsStore((s) => s.setMiniBreathEnabled);
   const miniHoverReveal = useSettingsStore((s) => s.miniHoverReveal);
   const setMiniHoverReveal = useSettingsStore((s) => s.setMiniHoverReveal);
+  const miniAlwaysOnTop = useSettingsStore((s) => s.miniAlwaysOnTop);
+  const setMiniAlwaysOnTop = useSettingsStore((s) => s.setMiniAlwaysOnTop);
   const miniScale = useSettingsStore((s) => s.miniScale);
   const setMiniScale = useSettingsStore((s) => s.setMiniScale);
 
@@ -120,6 +141,12 @@ function MiniWindowCard() {
       titleClassName="text-title-section font-semibold"
     >
       <div className="flex flex-col gap-4">
+        <SwitchRow
+          label={t('config.miniOpen')}
+          tooltip={t('config.miniOpenDesc')}
+          checked={miniOpen}
+          onCheckedChange={setMiniOpen}
+        />
         <SettingRow
           label={t('config.miniSpriteCrop')}
           tooltip={t('config.miniSpriteCropDesc')}
@@ -134,24 +161,24 @@ function MiniWindowCard() {
             ]}
           />
         </SettingRow>
-        <SettingRow
+        <SwitchRow
           label={t('config.breathAnimation')}
           tooltip={t('config.miniBreathDesc')}
-        >
-          <Switch
-            checked={miniBreathEnabled}
-            onCheckedChange={setMiniBreathEnabled}
-          />
-        </SettingRow>
-        <SettingRow
+          checked={miniBreathEnabled}
+          onCheckedChange={setMiniBreathEnabled}
+        />
+        <SwitchRow
           label={t('config.miniHoverReveal')}
           tooltip={t('config.miniHoverRevealDesc')}
-        >
-          <Switch
-            checked={miniHoverReveal}
-            onCheckedChange={setMiniHoverReveal}
-          />
-        </SettingRow>
+          checked={miniHoverReveal}
+          onCheckedChange={setMiniHoverReveal}
+        />
+        <SwitchRow
+          label={t('config.miniAlwaysOnTop')}
+          tooltip={t('config.miniAlwaysOnTopDesc')}
+          checked={miniAlwaysOnTop}
+          onCheckedChange={setMiniAlwaysOnTop}
+        />
         <SettingRow
           label={t('config.miniScale')}
           tooltip={t('config.miniScaleDesc')}
@@ -202,25 +229,19 @@ export const ChatSettingsForm: React.FC = () => {
       >
         <div className="flex flex-col gap-4">
           {/* 呼吸动画开关：关掉后陪伴立绘完全静止，不按角色分 */}
-          <SettingRow
+          <SwitchRow
             label={t('config.breathAnimation')}
             tooltip={t('config.breathAnimationDesc')}
-          >
-            <Switch
-              checked={breathEnabled}
-              onCheckedChange={setBreathEnabled}
-            />
-          </SettingRow>
+            checked={breathEnabled}
+            onCheckedChange={setBreathEnabled}
+          />
           {/* 思考气泡开关：关掉后生成期间头顶不再冒思考气泡，情绪气泡照出，运行中拨动立即生效 */}
-          <SettingRow
+          <SwitchRow
             label={t('config.thinkingBubble')}
             tooltip={t('config.thinkingBubbleDesc')}
-          >
-            <Switch
-              checked={thinkingBubbleEnabled}
-              onCheckedChange={setThinkingBubbleEnabled}
-            />
-          </SettingRow>
+            checked={thinkingBubbleEnabled}
+            onCheckedChange={setThinkingBubbleEnabled}
+          />
         </div>
       </Card>
 
@@ -232,15 +253,12 @@ export const ChatSettingsForm: React.FC = () => {
         titleClassName="text-title-section font-semibold"
       >
         <div className="flex flex-col gap-4">
-          <SettingRow
+          <SwitchRow
             label={t('config.thoughtProcess')}
             tooltip={t('config.thoughtProcessDesc')}
-          >
-            <Switch
-              checked={thoughtProcessVisible}
-              onCheckedChange={setThoughtProcessVisible}
-            />
-          </SettingRow>
+            checked={thoughtProcessVisible}
+            onCheckedChange={setThoughtProcessVisible}
+          />
         </div>
       </Card>
     </div>

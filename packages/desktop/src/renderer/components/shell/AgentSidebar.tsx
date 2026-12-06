@@ -8,7 +8,7 @@
  * 启动引导期间只渲染真实角色，不为引导造预览条目。首次打开不可跳过，头像点击不响应，加号与底部入口不渲染。
  * 主动打开时任何入口都先关引导再走原来的路。高亮只落在主角对应的真实角色上，主角还是模板预览时谁也不高亮。
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Settings,
   Plus,
@@ -29,6 +29,7 @@ import { useTunnelStore } from '../../stores/tunnelStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useCurrentDevice } from '../../stores/connectionStore';
 import { useUpdatePending } from '../../stores/updateStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { AgentAvatar } from '../common/AgentAvatar';
 import { UnreadDot } from '../ui/StatusDot';
@@ -137,8 +138,8 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const [devicePopoverOpen, setDevicePopoverOpen] = useState(false);
   const [deviceManageOpen, setDeviceManageOpen] = useState(false);
   const [serverModalOpen, setServerModalOpen] = useState(false);
-  /** 小窗开着没，挂载时查一次，之后靠主进程推送 */
-  const [miniOpen, setMiniOpen] = useState(false);
+  /** 小窗开着没，事实在主进程，入口绑定的同步把它写进 settingsStore */
+  const miniOpen = useSettingsStore((s) => s.miniOpen);
 
   const tunnelStatus = useTunnelStore((s) => s.status);
   const tunnelHealth = useTunnelStore((s) => s.health);
@@ -149,11 +150,6 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const updatePending = useUpdatePending();
   /** 头像列表隐藏滚动条，边缘渐隐指示可滚方向，与会话栏同一套 */
   const { scrollRef, maskImage } = useScrollFade();
-
-  useEffect(() => {
-    void window.api?.miniWindow.getState().then(setMiniOpen);
-    return window.api?.miniWindow.onChanged(setMiniOpen);
-  }, []);
 
   /**
    * 设备图标的取色由本机身份与连接状态合成。

@@ -1,25 +1,17 @@
 // @vitest-environment jsdom
 /**
  * @fileoverview 设置跨窗口同步的测试：storage 事件的 key 对上哪个 store 就让哪个重读，key 不对不动，退订以后不再响应。
- * 悬停显示走主进程：推来的值和挂上时查到的值都写进 settingsStore，先订阅再查，没有 window.api 时什么都不做。
+ * 小窗的开关、悬停显示和小窗置顶走主进程：推来的值和挂上时查到的值都写进 settingsStore，每一项先订阅再查，没有 window.api 时什么都不做。
  * 两个 store 用假对象，只带 persist 的两个方法，settingsStore 另带一个 setState。
  */
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-  afterEach,
-  type Mock,
-} from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const stores = vi.hoisted(() => ({
   settings: {
     getOptions: () => ({ name: 'settings-store' }),
     rehydrate: vi.fn(),
   },
-  /** settingsStore 自己的 setState，主进程推来的悬停显示经它写进去 */
+  /** settingsStore 自己的 setState，主进程推来的小窗三项经它写进去 */
   settingsSetState: vi.fn(),
   voice: {
     getOptions: () => ({ name: 'voice-store' }),
@@ -44,7 +36,7 @@ vi.mock('@/lib/logger', () => ({
 
 import {
   bindCrossWindowStorageSync,
-  bindHoverRevealSync,
+  bindMiniWindowSync,
 } from '../src/renderer/lib/cross-window-storage';
 
 function emitStorage(key: string | null): void {
@@ -97,51 +89,74 @@ describe('bindCrossWindowStorageSync', () => {
   });
 });
 
-/** 挂上悬停显示的同步，返回主进程那头收到的两个探针。查当前值的那一个回的是开 */
-function bindHover(): {
-  onHoverRevealChanged: Mock;
-  getHoverReveal: Mock;
-} {
-  const onHoverRevealChanged = vi.fn();
-  const getHoverReveal = vi.fn(() => Promise.resolve(true));
-  window.api = {
-    miniWindow: { onHoverRevealChanged, getHoverReveal },
-  } as unknown as Window['api'];
-  bindHoverRevealSync();
-  return { onHoverRevealChanged, getHoverReveal };
+/** 挂上小窗三项的同步，返回主进程那头的探针。查当前值的三条回的是开、开、关 */
+function bindMini() {
+  const probes = {
+    onChanged: vi.fn(),
+    onHoverRevealChanged: vi.fn(),
+    onAlwaysOnTopChanged: vi.fn(),
+    getState: vi.fn(() => Promise.resolve(true)),
+    getHoverReveal: vi.fn(() => Promise.resolve(true)),
+    getAlwaysOnTop: vi.fn(() => Promise.resolve(false)),
+  };
+  window.api = { miniWindow: probes } as unknown as Window['api'];
+  bindMiniWindowSync();
+  return probes;
 }
 
-describe('bindHoverRevealSync', () => {
-  it('挂上时查一次当前值，查到的写进 settingsStore', async () => {
-    const { getHoverReveal } = bindHover();
+describe('bindMiniWindowSync', () => {
+  it('挂上时三项各查一次当前值，查到的写进 settingsStore', async () => {
+    const probes = bindMini();
     await vi.waitFor(() =>
-      expect(stores.settingsSetState).toHaveBeenCalledWith({
-        miniHoverReveal: true,
-      })
+      expect(stores.settingsSetState).toHaveBeenCalledTimes(3)
     );
-    expect(getHoverReveal).toHaveBeenCalledTimes(1);
+    expect(stores.settingsSetState).toHaveBeenCalledWith({ miniOpen: true });
+    expect(stores.settingsSetState).toHaveBeenCalledWith({
+      miniHoverReveal: true,
+    });
+    expect(stores.settingsSetState).toHaveBeenCalledWith({
+      miniAlwaysOnTop: false,
+    });
+    expect(probes.getState).toHaveBeenCalledTimes(1);
+    expect(probes.getHoverReveal).toHaveBeenCalledTimes(1);
+    expect(probes.getAlwaysOnTop).toHaveBeenCalledTimes(1);
   });
 
-  it('主进程推来的值写进 settingsStore', async () => {
-    const { onHoverRevealChanged } = bindHover();
-    await vi.waitFor(() => expect(stores.settingsSetState).toHaveBeenCalled());
-    expect(onHoverRevealChanged).toHaveBeenCalledTimes(1);
-    onHoverRevealChanged.mock.calls[0][0](false);
-    expect(stores.settingsSetState).toHaveBeenLastCalledWith({
+  it('主进程推来哪一项，哪一项的新值写进 settingsStore', async () => {
+    const probes = bindMini();
+    await vi.waitFor(() =>
+      expect(stores.settingsSetState).toHaveBeenCalledTimes(3)
+    );
+    probes.onChanged.mock.calls[0][0](false);
+    probes.onHoverRevealChanged.mock.calls[0][0](false);
+    probes.onAlwaysOnTopChanged.mock.calls[0][0](true);
+    expect(stores.settingsSetState).toHaveBeenNthCalledWith(4, {
+      miniOpen: false,
+    });
+    expect(stores.settingsSetState).toHaveBeenNthCalledWith(5, {
       miniHoverReveal: false,
+    });
+    expect(stores.settingsSetState).toHaveBeenNthCalledWith(6, {
+      miniAlwaysOnTop: true,
     });
   });
 
-  it('先订阅再查，查和订阅之间那一段的变化不会漏', () => {
-    const { onHoverRevealChanged, getHoverReveal } = bindHover();
-    expect(onHoverRevealChanged.mock.invocationCallOrder[0]).toBeLessThan(
-      getHoverReveal.mock.invocationCallOrder[0]
+  it('每一项都先订阅再查，查和订阅之间那一段的变化不会漏', () => {
+    const probes = bindMini();
+    expect(probes.onChanged.mock.invocationCallOrder[0]).toBeLessThan(
+      probes.getState.mock.invocationCallOrder[0]
     );
+    expect(
+      probes.onHoverRevealChanged.mock.invocationCallOrder[0]
+    ).toBeLessThan(probes.getHoverReveal.mock.invocationCallOrder[0]);
+    expect(
+      probes.onAlwaysOnTopChanged.mock.invocationCallOrder[0]
+    ).toBeLessThan(probes.getAlwaysOnTop.mock.invocationCallOrder[0]);
   });
 
   it('没有 window.api 时什么都不做', () => {
     window.api = undefined;
-    expect(() => bindHoverRevealSync()).not.toThrow();
+    expect(() => bindMiniWindowSync()).not.toThrow();
     expect(stores.settingsSetState).not.toHaveBeenCalled();
   });
 });
