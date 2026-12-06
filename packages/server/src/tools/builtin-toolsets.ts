@@ -1,5 +1,5 @@
 /**
- * @fileoverview 内置工具集定义，五组条目的声明式清单。
+ * @fileoverview 内置工具集定义，六组条目的声明式清单。
  *
  * 定义是静态的，server 启动时投影成注册表条目登记，条目顺序即定义顺序。
  * 执行体按会话构造，create 收会话依赖返回实例，功能全名在这里统一加条目前缀，
@@ -18,6 +18,12 @@ import {
   MemoryForgetTool,
   MemorySearchTool,
 } from './memory-tools.js';
+import {
+  TaskCreateTool,
+  TaskListTool,
+  TaskUpdateTool,
+  TaskDeleteTool,
+} from './task-tools.js';
 import type { SessionManager } from '../session/session-manager.js';
 import { getAgentAssetsPoseDir } from '../util/paths.js';
 import { Logger } from '../util/logger.js';
@@ -29,10 +35,11 @@ export {
   BUILTIN_TOOLSET_IDS,
   BUILTIN_TOOLSET_ID_SET,
   POSE_TOOLSET_ID,
+  TASK_TOOLSET_ID,
   effectiveToolNames,
 } from './tool-ids.js';
 
-/** 会话级构造依赖，五个 create 各取所需 */
+/** 会话级构造依赖，六个 create 各取所需 */
 export interface BuiltinToolDeps {
   workspaceDir: string;
   bashPath?: string;
@@ -245,7 +252,43 @@ Maintains long-term notes about the user, persisted across sessions. Pinned entr
 - Only durable facts are stored, never one-off request details or things from the current turn
 - Identical entries are rejected by dedup, and repeats should update the existing entry instead`;
 
-/** 五组定义，create 里的构造参数与各工具类的既有签名一致 */
+const TASK_INSTRUCTIONS = `## 能力说明
+
+管理这个 Agent 的定时任务，建、列出、修改、删除各一个功能，Agent 在对话里就能替用户安排到点执行的事。
+
+## 使用方式
+
+- create 新建任务，参数和任务页的表单一一对应
+- list 列出全部任务，每个任务带编号和全部字段，拿不准有没有类似的任务先列一次
+- update 按编号修改，只传要改的字段，用户要改时间、暂停、重新打开都用它
+- 用户说先别提醒了是把任务关掉，不是删掉
+- delete 只在用户明确说不要这个任务时用
+
+## 安全边界
+
+- 只在用户要求时建任务，用户没有说要定时做的事不自己决定建
+- 定时任务执行的那一轮里不建也不改任务
+- 每个 Agent 最多四十个任务，开着、暂停、结束的都算在内`;
+
+const TASK_INSTRUCTIONS_EN = `## What it does
+
+Manages this agent's scheduled tasks with one function each to create, list, update, and delete, so the agent can arrange recurring work for the user from the conversation.
+
+## How to use it
+
+- create saves a task, and its parameters match the task form on the tasks page
+- list returns every task with its number and all fields, so run it first when a similar task may exist
+- update changes a task by its number and takes only the fields that change, and it covers changing the time, pausing, and resuming
+- When the user says to stop reminding for now, turn the task off instead of deleting it
+- Use delete only when the user clearly wants the task gone
+
+## Safety
+
+- Create a task only when the user asks for it, never on your own
+- Never create or change a task from inside a scheduled run
+- Each agent has at most forty tasks, including paused and finished ones`;
+
+/** 六组定义，create 里的构造参数与各工具类的既有签名一致 */
 export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
   {
     id: 'built_in_terminal',
@@ -394,6 +437,44 @@ export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
         new MemorySearchTool(deps.agentId),
       ]),
   },
+  {
+    id: TASK_TOOLSET_ID,
+    name: '定时任务',
+    nameEn: 'Scheduled Tasks',
+    description: '建、列出、修改、删除定时任务',
+    descriptionEn: 'Create, list, update, and delete scheduled tasks',
+    instructions: TASK_INSTRUCTIONS,
+    instructionsEn: TASK_INSTRUCTIONS_EN,
+    functions: [
+      {
+        shortName: 'create',
+        description: '新建一个定时任务',
+        descriptionEn: 'Create a scheduled task',
+      },
+      {
+        shortName: 'list',
+        description: '列出当前 Agent 的全部任务',
+        descriptionEn: 'List every task of this agent',
+      },
+      {
+        shortName: 'update',
+        description: '按编号修改任务或者开关它',
+        descriptionEn: 'Update a task by its number or turn it on or off',
+      },
+      {
+        shortName: 'delete',
+        description: '按编号删除任务',
+        descriptionEn: 'Delete a task by its number',
+      },
+    ],
+    create: (deps) =>
+      prefixed(TASK_TOOLSET_ID, [
+        new TaskCreateTool(deps),
+        new TaskListTool(deps),
+        new TaskUpdateTool(deps),
+        new TaskDeleteTool(deps),
+      ]),
+  },
 ];
 
 /**
@@ -420,11 +501,11 @@ export function hasPoseAssets(agentId: string): boolean {
 }
 
 /**
- * 启动时把五个内置条目登记进注册表。
+ * 启动时把六个内置条目登记进注册表。
  *
  * 幂等，重复调用只登记一次。模块装载时自动执行，
  * 任何导入方跑起装配或 API 前内置条目必然在表，不依赖 http-server 的启动顺序。
- * 内置 id 是固定五个，登记失败按错误落日志不阻断启动。
+ * 内置 id 是固定六个，登记失败按错误落日志不阻断启动。
  */
 export function registerBuiltinToolsets(): void {
   for (const def of BUILTIN_TOOLSETS) {
