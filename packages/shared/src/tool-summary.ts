@@ -19,6 +19,7 @@ export const BUILTIN_TOOLSET_IDS = [
   'built_in_web',
   'built_in_pose',
   'built_in_memory',
+  'built_in_task',
 ] as const;
 
 /** 立绘条目 id，可见性按 Agent 资产现算 */
