@@ -110,6 +110,19 @@ export interface AppNotificationMessage {
 }
 
 /**
+ * 定时任务触发消息。
+ *
+ * 存储层独立于 user，source 是任务名。
+ * 运行时由 chat-service 转成带前缀的 user 消息发给 LLM，界面渲染成带定时任务标签的气泡。
+ */
+export interface TaskTriggerMessage {
+  role: 'task_trigger';
+  source: string;
+  /** 需求说明原文 */
+  content: string;
+}
+
+/**
  * 运行时上下文注入消息。
  *
  * 存储层独立角色，落盘到 session JSONL，前端不渲染。
@@ -137,5 +150,6 @@ export type Message = (
   | AssistantMessage
   | ErrorMessage
   | AppNotificationMessage
+  | TaskTriggerMessage
   | ContextMessage
 ) & { seq?: number; createdAt?: number };

@@ -3,6 +3,7 @@
  * @description WebSocket 连接生命周期管理 - 客户端角随当前连接收数据，主机角独立连本机收配对与手机事件
  */
 import { useEffect, useRef } from 'react';
+import type { TaskItem } from '@persona/shared';
 import {
   WebSocketClient,
   getBaseUrl,
@@ -11,20 +12,19 @@ import {
   invalidateBaseUrl,
 } from '../lib/api';
 import { SyncEngine } from '../lib/sync-engine';
-import { useChatStore } from '../stores/chatStore';
+import { useChatStore, CACHE_REFRESH_DEBOUNCE_MS } from '../stores/chatStore';
 import { useSessionStore } from '../stores/sessionStore';
 import { useAgentStore } from '../stores/agentStore';
 import { useMcpStore } from '../stores/mcpStore';
 import { useTunnelStore } from '../stores/tunnelStore';
 import { useConnectionStore } from '../stores/connectionStore';
 import { useLauncherPrefsStore } from '../stores/launcherPrefsStore';
+import { useRuntimeStore } from '../stores/runtimeStore';
+import { useTaskStore } from '../stores/taskStore';
 import { toast } from '../stores/toastStore';
 import i18n from '../i18n';
 import { logger } from '../lib/logger';
 import { getOrCreateDeviceId } from '../lib/device-id';
-
-/** 缓存更新驱动界面刷新的去抖间隔 */
-const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
 interface WebSocketProviderProps {
   children: React.ReactNode;
@@ -52,6 +52,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
     let connectionUnsubscribe: (() => void) | undefined;
     let syncUnsubscribe: (() => void) | undefined;
     let hostChangeUnsubscribe: (() => void) | undefined;
+    let runtimeUnsubscribe: (() => void) | undefined;
     let cacheUnsubscribe: (() => void) | undefined;
     let cacheRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -90,12 +91,25 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
 
     unsubscribe = client.onMessage(handleWsMessage);
 
+    // 环境安装的进度和结果只认 runtime_install 一种消息，交给挂在应用根部的状态仓库
+    runtimeUnsubscribe = client.onMessage(
+      useRuntimeStore.getState().handleWsMessage
+    );
+
     syncUnsubscribe = client.onMessage((msg) => {
       if (msg.type !== 'change') return;
       engine.onChange(msg.change);
       // 事件体不带增量数据，整份重拉角色清单
       if (msg.change.kind === 'agents_invalidated') {
         void useAgentStore.getState().loadAgents();
+      }
+      // 任务变更带整份列表，直接覆盖本地，不再发请求
+      if (msg.change.kind === 'tasks_updated') {
+        const { agentId, tasks } = msg.change.data as {
+          agentId: string;
+          tasks: TaskItem[];
+        };
+        useTaskStore.getState().applyChange(agentId, tasks);
       }
       // 注册表条目变化同样整份重拉，用最近一次加载的 agentId 保住分配标记
       if (msg.change.kind === 'tools_invalidated') {
@@ -120,6 +134,8 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
         sourceHostId =
           useConnectionStore.getState().snapshot?.current.hostId ?? '';
         engine.sync();
+        // 断开期间环境可能装完或者装失败，补查一次追平
+        void useRuntimeStore.getState().refresh();
       }
     });
 
@@ -141,6 +157,8 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
       void invalidateBaseUrl().then(() => {
         client.connect();
         void useAgentStore.getState().loadAgents();
+        // 新主机连不上时这一次查询会落回未安装，上一台主机的环境状态不会留在这一行上
+        void useRuntimeStore.getState().refresh();
       });
     });
 
@@ -171,6 +189,7 @@ export function WebSocketProvider({ children }: WebSocketProviderProps) {
       syncUnsubscribe?.();
       connectionUnsubscribe?.();
       hostChangeUnsubscribe?.();
+      runtimeUnsubscribe?.();
       cacheUnsubscribe?.();
       window.removeEventListener('focus', handleWindowFocus);
       if (cacheRefreshTimer) clearTimeout(cacheRefreshTimer);

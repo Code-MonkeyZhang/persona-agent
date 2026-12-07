@@ -19,6 +19,8 @@ import { uploadAttachment } from '../lib/api';
 import { logger } from '../lib/logger';
 
 interface UseAttachmentsOptions {
+  /** 数量上限，不传就是 MAX_ATTACHMENTS */
+  maxCount?: number;
   /** 超出合计上限时回调，用于提示 */
   onLimitReached?: () => void;
   /** 单件超出体积上限时回调，用于提示 */
@@ -90,6 +92,7 @@ async function settleUpload(
 }
 
 export function useAttachments({
+  maxCount,
   onLimitReached,
   onOversize,
 }: UseAttachmentsOptions = {}) {
@@ -111,7 +114,7 @@ export function useAttachments({
       const sized = incoming.filter((f) => f.size <= MAX_ATTACH_BYTES);
       if (sized.length < incoming.length) onOversize?.();
 
-      const room = Math.max(0, MAX_ATTACHMENTS - items.length);
+      const room = Math.max(0, (maxCount ?? MAX_ATTACHMENTS) - items.length);
       const taken = sized.slice(0, room);
       if (sized.length > room) onLimitReached?.();
       logger.info('Attachments accepted', {
@@ -146,7 +149,7 @@ export function useAttachments({
         }
       });
     },
-    [items.length, onLimitReached, onOversize, patchItem]
+    [items.length, maxCount, onLimitReached, onOversize, patchItem]
   );
 
   /** 从草稿删除：objectURL 立即回收 */

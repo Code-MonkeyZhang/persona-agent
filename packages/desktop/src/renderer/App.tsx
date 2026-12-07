@@ -35,17 +35,19 @@ import {
 } from './components/chat/MessageList';
 import { InputBox } from './components/chat/InputBox';
 import { AgentSidebar } from './components/shell/AgentSidebar';
+import { UpdateNotice } from './components/shell/UpdateNotice';
 import { SessionSidebar } from './components/shell/SessionSidebar';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { AgentEditor } from './components/agent-editor/AgentEditor';
 import { AgentToolsView } from './components/tools/AgentToolsView';
 import { SkillsView } from './components/skills/SkillsView';
 import { MemoryPage } from './components/memory/MemoryPage';
+import { TasksView } from './components/tasks/TasksView';
 import { MarketplaceView } from './components/marketplace/MarketplaceView';
 import { CompanionContent } from './components/companion/CompanionContent';
 import { CompanionReplyBubble } from './components/companion/CompanionReplyBubble';
 import { PhonePanel } from './components/phone/PhonePanel';
-import { LandingWizard } from './components/landing/LandingWizard';
+import { LandingView } from './components/landing/LandingView';
 import {
   Group,
   Panel,
@@ -77,7 +79,7 @@ import { useTunnelStore } from './stores/tunnelStore';
 import { useConnectionStore } from './stores/connectionStore';
 import { logger } from './lib/logger';
 import { cn } from './lib/utils';
-import { getSeedStatus, markSeedOnboarded } from './lib/api';
+import { getSeedStatus } from './lib/api';
 import { shouldAutoShowWizard } from './lib/landing';
 import type { ModelConfig } from '@persona/shared';
 
@@ -97,15 +99,29 @@ const overlayViews = {
 } as const;
 
 /**
- * 视图覆盖层：非 chat 视图在内容区之上的宿主。
+ * 视图覆盖层：非 chat 视图与启动引导在内容区之上的宿主。
  * 绝对定位盖满内容区，不透明背景隔离底层视觉，挂载时接管焦点。
+ * inert 为真时阻断焦点与读屏，引导盖在设置页上时设置页那一层用它。
  */
-function ViewLayer({ children }: { children: React.ReactNode }) {
+function ViewLayer({
+  children,
+  inert = false,
+}: {
+  children: React.ReactNode;
+  inert?: boolean;
+}) {
   const layerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     layerRef.current?.focus();
   }, []);
+
+  /** React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性 */
+  useEffect(() => {
+    if (layerRef.current) {
+      layerRef.current.inert = inert;
+    }
+  }, [inert]);
 
   return (
     <div
@@ -125,7 +141,6 @@ function ViewLayer({ children }: { children: React.ReactNode }) {
 function AppContent() {
   const companionVisible = useCompanionStore((s) => s.visible);
   const currentView = useViewStore((s) => s.currentView);
-  const editingAgentId = useViewStore((s) => s.editingAgentId);
   const activeNav = useViewStore((s) => s.activeNav);
   const phonePanelCollapsed = useViewStore((s) => s.phonePanelCollapsed);
   const phonePanelSize = useViewStore((s) => s.phonePanelSize);
@@ -273,19 +288,24 @@ function AppContent() {
 
   const OverlayView =
     currentView === 'chat' ? undefined : overlayViews[currentView];
+  /** 启动引导打开时独占内容区，首次打开与主动打开都盖在基座之上 */
+  const landingOpen = useViewStore((s) => s.landing.mode !== null);
   const baseHostRef = useRef<HTMLDivElement>(null);
 
   /**
    * 视图覆盖期间给基座宿主写 inert，阻断键盘焦点与读屏进入被盖住的三栏。
+   * 设置页等覆盖视图与启动引导都算盖住。
    * React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性。
    */
   useEffect(() => {
-    const covered = currentView !== 'chat';
+    const covered = currentView !== 'chat' || landingOpen;
     if (baseHostRef.current) {
       baseHostRef.current.inert = covered;
     }
-    logger.info(`[App] view layer: ${currentView}, base covered: ${covered}`);
-  }, [currentView]);
+    logger.info(
+      `[App] view layer: ${currentView}, landing: ${landingOpen}, base covered: ${covered}`
+    );
+  }, [currentView, landingOpen]);
 
   const messageListRef = useRef<MessageListRef>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
@@ -366,17 +386,9 @@ function AppContent() {
     loadSessions,
   } = useSessionStore();
 
-  const {
-    loadAgents,
-    currentAgent,
-    deleteAgentById,
-    switchAgent,
-    refreshAgentById,
-  } = useAgentStore();
+  const { loadAgents, currentAgent, deleteAgentById, switchAgent } =
+    useAgentStore();
   const { providers, loadProviders } = useProviderStore();
-
-  /** 向导打开状态已提升进 viewStore，首启门控与设置页重放入口共用 */
-  const landing = useViewStore((s) => s.landing);
 
   /**
    * 删除指定 Agent
@@ -408,83 +420,55 @@ function AppContent() {
   }, [connectionStatus, loadProviders]);
 
   /**
-   * 首启向导触发，编排角色，判断逻辑收敛在 shouldAutoShowWizard。
-   * 仅本机连接、seed-status 未引导、播种 Agent 仍在列表时弹出。
-   * 在 loadAgents 完成后检查，保证播种 Agent 已进列表。
+   * 启动引导的首次打开触发，判断逻辑收敛在 shouldAutoShowWizard。
+   * 只在本机连接时读记录文件，读到先存进 viewStore 供设置页的说明行复用，未走完就自动弹出。
+   * 新模型下角色在提交时才建，这里不再依赖角色列表已加载。
    */
-  const agentsLoaded = useAgentStore((s) => s.agents.length > 0);
   const connectionSnapshot = useConnectionStore((s) => s.snapshot);
   useEffect(() => {
-    if (
-      connectionStatus !== 'connected' ||
-      !connectionSnapshot ||
-      !agentsLoaded
-    )
-      return;
+    if (connectionStatus !== 'connected' || !connectionSnapshot) return;
     const isLocal =
       connectionSnapshot.current.hostId === connectionSnapshot.local.hostId;
-    // 迁移桥接只对本机 server 做：补写 onboarded 成功即删旧标记，失败保留下次再试
-    if (localStorage.getItem('landing-completed')) {
-      if (isLocal) {
-        void markSeedOnboarded()
-          .then(() => {
-            localStorage.removeItem('landing-completed');
-            logger.info('[Landing] legacy mark bridged to server onboarded');
-          })
-          .catch((err) =>
-            logger.warn('[Landing] bridge legacy mark failed:', err)
-          );
-      }
-      return;
-    }
+    if (!isLocal) return;
     let cancelled = false;
     void getSeedStatus()
       .then((status) => {
         if (cancelled) return;
-        const seededAgentExists = useAgentStore
-          .getState()
-          .agents.some((a) => a.id === status.agentId);
-        if (
-          shouldAutoShowWizard({
-            isLocalConnection: isLocal,
-            seed: status,
-            seededAgentExists,
-          }) &&
-          status.agentId
-        ) {
-          logger.info(`[Landing] showing wizard for seeded agent`);
-          useViewStore.getState().openLanding(status.agentId, 'first-run');
+        const viewStore = useViewStore.getState();
+        viewStore.setLandingStatus(status);
+        if (shouldAutoShowWizard({ isLocalConnection: true, seed: status })) {
+          logger.info('[Landing] first-run auto show: onboarding pending');
+          viewStore.openLanding('first-run');
+        } else {
+          logger.info(
+            '[Landing] first-run auto show skipped: already onboarded'
+          );
         }
       })
-      .catch(() => {
-        /* seed-status 读取失败按不弹处理 */
-      });
+      .catch((err) =>
+        logger.warn('[Landing] seed status read failed, skip auto show:', err)
+      );
     return () => {
       cancelled = true;
     };
-  }, [connectionStatus, connectionSnapshot, agentsLoaded]);
+  }, [connectionStatus, connectionSnapshot]);
 
   /**
-   * 向导完成出口，首启与重放共用：切换到目标 Agent 并进入聊天视图。
-   * 向导直写磁盘不经过 store，这里补拉供应商列表与目标 Agent，
-   * 让聊天页的模型选择器立即读到新保存的凭据与默认模型。
+   * 引导完成出口，首次打开与主动打开共用：关引导、刷供应商、切到聊天并落到主角。
+   * 提交在引导里已经写盘，这里让新建的角色进列表，再切到主角让它重取一遍配置，
+   * 主角是已有角色时刚改过的字段也在这里刷新，聊天页的模型选择器立即读到新保存的凭据与默认模型。
+   * 从设置页主动打开也落到聊天，这是开始对话的语义。
    */
-  const handleLandingComplete = async () => {
-    const { landing, closeLanding, setView, setActiveNav } =
-      useViewStore.getState();
-    const agentId = landing.agentId;
+  const handleLandingComplete = async (agentId: string | null) => {
+    const { closeLanding, setView, setActiveNav } = useViewStore.getState();
     closeLanding();
     void loadProviders();
-    if (!agentId) return;
     setView('chat');
     setActiveNav('chat');
-    if (useAgentStore.getState().currentAgent?.id === agentId) {
-      // 同 Agent 时 PUT 刚改过配置，重取并同步进列表与 currentAgent
-      await refreshAgentById(agentId);
-    } else {
-      await switchAgent(agentId);
-    }
-    logger.info(`[Landing] completion refreshed stores for agent: ${agentId}`);
+    if (!agentId) return;
+    await loadAgents();
+    await switchAgent(agentId);
+    logger.info(`[Landing] completion landed on agent: ${agentId}`);
   };
 
   useEffect(() => {
@@ -703,7 +687,7 @@ function AppContent() {
           <div
             ref={baseHostRef}
             className="contents"
-            aria-hidden={OverlayView ? true : undefined}
+            aria-hidden={OverlayView || landingOpen ? true : undefined}
           >
             <Group
               orientation="horizontal"
@@ -808,12 +792,10 @@ function AppContent() {
                     </div>
                   )}
                   {activeNav === 'agent-settings' && (
-                    <AgentEditor
-                      editingAgentId={editingAgentId}
-                      onDelete={handleDeleteAgent}
-                    />
+                    <AgentEditor onDelete={handleDeleteAgent} />
                   )}
                   {activeNav === 'memory' && <MemoryPage />}
+                  {activeNav === 'tasks' && <TasksView />}
                   {activeNav === 'tools' && <AgentToolsView />}
                   {activeNav === 'skills' && <SkillsView />}
                 </div>
@@ -832,25 +814,22 @@ function AppContent() {
             </Group>
           </div>
           {OverlayView && (
-            <ViewLayer>
+            <ViewLayer inert={landingOpen}>
               <OverlayView />
+            </ViewLayer>
+          )}
+          {/* 启动引导同层后渲染，主动打开时盖在设置页上。基座三栏保持挂载，收尾切聊天时零布局位移 */}
+          {landingOpen && (
+            <ViewLayer>
+              <LandingView
+                onComplete={(agentId) => void handleLandingComplete(agentId)}
+              />
             </ViewLayer>
           )}
         </div>
       </div>
       <ToastContainer />
-      {landing.agentId && (
-        <LandingWizard
-          agentId={landing.agentId}
-          mode={landing.mode}
-          onComplete={() => void handleLandingComplete()}
-          onClose={
-            landing.mode === 'replay'
-              ? () => useViewStore.getState().closeLanding()
-              : undefined
-          }
-        />
-      )}
+      <UpdateNotice />
     </div>
   );
 }

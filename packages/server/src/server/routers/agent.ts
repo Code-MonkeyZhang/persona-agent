@@ -3,8 +3,6 @@
  *
  * Routes:
  * - GET    /api/agents              - List all agents
- * - GET    /api/agents/seed-status  - Initial agent seed status
- * - POST   /api/agents/seed-status/onboarded - Mark first-run onboarding done
  * - GET    /api/agents/:id          - Get single agent
  * - POST   /api/agents              - Create agent
  * - PUT    /api/agents/:id          - Update agent
@@ -23,14 +21,13 @@ import {
   createAgentConfig,
   updateAgentConfig,
   deleteAgentConfig,
-  readAgentSeedStatus,
-  markSeedOnboarded,
   AgentConfigInputSchema,
   AgentConfigUpdateSchema,
 } from '../../agent/index.js';
 import { SessionStore } from '../../session/store.js';
 import { SessionManager } from '../../session/session-manager.js';
 import { MemoryStore } from '../../agent/memory/memory-store.js';
+import { deleteAgentTasks } from '../../task/task-store.js';
 import {
   MemoryUpdateInputSchema,
   MemoryWriteInputSchema,
@@ -67,22 +64,6 @@ export function createAgentRouter(
     asyncHandler('AGENT', 'Error listing agents', (_req, res) => {
       const agents = listAgentsWithHashes();
       res.json({ agents });
-    })
-  );
-
-  /** GET /api/agents/seed-status - 初始 Agent 播种状态（读取失败返回 seeded: false） */
-  router.get(
-    '/seed-status',
-    asyncHandler('AGENT', 'Error getting seed status', (_req, res) => {
-      res.json(readAgentSeedStatus());
-    })
-  );
-
-  /** POST /api/agents/seed-status/onboarded - 标记首启引导完成，幂等，返回最新状态 */
-  router.post(
-    '/seed-status/onboarded',
-    asyncHandler('AGENT', 'Error marking onboarded', (_req, res) => {
-      res.json(markSeedOnboarded());
     })
   );
 
@@ -147,6 +128,7 @@ export function createAgentRouter(
       const existing = getAgentConfig(id);
       if (!existing) throw new AppError(404, 'Agent not found');
 
+      deleteAgentTasks(id);
       deleteAgentConfig(id);
 
       if (sessionManagers) {

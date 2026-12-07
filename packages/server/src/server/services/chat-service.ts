@@ -7,12 +7,16 @@ import {
   getAgentConfig,
   AgentCore,
   createAgentRunConfig,
-  formatAppNotificationForAgent,
+  ORIGINS,
+  formatOriginForAgent,
   formatPendingInputForAgent,
+  originKindOfRole,
   resolveWorkspaceDir,
   persistResolvedWorkspace,
+  toOriginMessage,
 } from '../../agent/index.js';
-import { getMcpDisplayName, getMcpToolLogoUrl } from '../../mcp/index.js';
+import type { MessageOrigin, TurnOverrides } from '../../agent/index.js';
+import { getMcpToolLogoUrl } from '../../mcp/index.js';
 import {
   runCompression,
   currentSummary,
@@ -38,8 +42,10 @@ import type { AgentRunConfig, ModelConfig } from '../../agent/types.js';
 import type { BreakdownShares } from '@persona/shared';
 import {
   messagePreviewText,
+  type AppNotificationMessage,
   type ContentBlock,
   type PendingInput,
+  type TaskTriggerMessage,
 } from '@persona/shared';
 import {
   getLanguageBoost,
@@ -49,6 +55,7 @@ import {
 import type { ToolResult } from '../../tools/index.js';
 import {
   POSE_TOOLSET_ID,
+  TASK_RUN_WITHHELD_TOOLS,
   effectiveToolNames,
   toFullName,
 } from '../../tools/index.js';
@@ -125,8 +132,10 @@ interface ChatRequest {
   /** 发起设备的编号，透传进语音事件，接收端据此跳过非本机的播放，App 通知路径不设置 */
   initiatorDeviceId?: string;
   sessionManager: SessionManager;
-  /** 设置时表示本次对话由 App 通知触发，跳过标题生成 */
-  appSource?: string;
+  /** 非用户来源的消息从哪来，App 通知和定时任务触发设置，设置时跳过标题生成 */
+  origin?: MessageOrigin;
+  /** 本回合强制使用的模型，定时任务带着任务自己的模型进来 */
+  modelOverride?: ModelConfig;
   /**
    * 内部重投标记：超限证据路径压缩成功后原样重跑本回合。
    * 置位的调用不再重复持久化用户消息，最多重投一次防循环。
@@ -147,15 +156,21 @@ interface ChatResponse {
 /**
  * 将一条历史消息加载进 Agent 的消息列表。
  *
- * app_notification / context 消息在运行时转成 user 消息发给 LLM，不写回存储。
+ * app_notification、task_trigger 与 context 消息在运行时转成 user 消息发给 LLM，不写回存储，
+ * 来源消息按描述表加前缀，准时和历史重放都不带迟到说明。
  * error 消息已由上游构建期过滤换成净化短语，此处照常占助手槽位。
  */
 function loadMessageIntoAgent(agent: AgentCore, msg: Message): void {
   if (msg.role === 'system') return;
-  if (msg.role === 'app_notification') {
+  const originKind = originKindOfRole(msg.role);
+  if (originKind) {
+    const source = msg as AppNotificationMessage | TaskTriggerMessage;
     agent.messages.push({
       role: 'user',
-      content: formatAppNotificationForAgent(msg.source, msg.content),
+      content: formatOriginForAgent(
+        { kind: originKind, name: source.source },
+        source.content
+      ),
     });
   } else if (msg.role === 'context') {
     agent.messages.push({
@@ -196,17 +211,16 @@ function loadSanitizedHistory(
 /**
  * 待注入消息的落盘形态：一律存原文，前缀只在进入 Agent 上下文时拼接。
  * - user 插话存原始内容，纯文本或块数组与落盘、上下文、界面显示保持同一份
- * - app 通知存既有 app_notification 角色，与空闲直发路径一致
+ * - app 通知按来源描述表落盘，与空闲直发路径一致
  */
 function toPersistedMessage(input: PendingInput): Message {
   if (input.source === 'app') {
     // App 通知恒为纯文本，类型收窄守卫
     const content = typeof input.content === 'string' ? input.content : '';
-    return {
-      role: 'app_notification',
-      source: input.sourceName ?? input.source,
-      content,
-    };
+    return toOriginMessage(
+      { kind: 'app', name: input.sourceName ?? input.source },
+      content
+    );
   }
   return { role: 'user', content: input.content };
 }
@@ -278,7 +292,8 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
     voiceEnabled,
     initiatorDeviceId,
     sessionManager,
-    appSource,
+    origin,
+    modelOverride,
   } = request;
 
   /**
@@ -293,6 +308,29 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
     return { success: false, error: errorContent };
   };
 
+  // 重入保护：生成中的会话不做并发回合。
+  // 用户插话和 App 通知进待注入缓冲立刻返回，定时任务等这一轮整个结束再单独开一轮，
+  // 这样它用的是任务自己的模型和摘过的工具表
+  if (sessionRegistry.has(sessionId)) {
+    if (origin?.kind === 'task') {
+      while (sessionRegistry.has(sessionId)) {
+        Logger.log('TASK', 'Target session busy, waiting for idle', {
+          sessionId,
+          taskName: origin.name,
+        });
+        await sessionRegistry.waitForIdle(sessionId);
+      }
+    } else {
+      const input: Omit<PendingInput, 'id'> =
+        origin?.kind === 'app'
+          ? { source: 'app', sourceName: origin.name, content }
+          : { source: 'user', content };
+      const pending = addPendingInput(sessionId, input);
+      return { success: true, pendingId: pending.id };
+    }
+  }
+
+  // 等空闲之后才读会话，getSession 每次从库里重读，先读再等会拿到一份缺少上一轮消息的旧快照
   const session = sessionManager.getSession(sessionId);
   // TODO: 这个已经在外面查过了, 是不是不用再查一遍了? 或者这个本来就应该放在这里check?
   if (!session) {
@@ -307,6 +345,22 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
   // 首条消息固化会话模型:空值取 Agent 默认值落库,后续快照与收尾读到的都是已固化值
   const frozenModel = sessionManager.ensureModel(sessionId, agentConfig);
   if (frozenModel) session.model = frozenModel;
+
+  // 会话与角色都没有模型时发不出回合,这里给出可读的错误,不让空值走到取供应商属性那一步。
+  // 带模型覆盖进来的回合放行,定时任务的模型在任务上,会话没选过模型也能跑
+  if (!session.model && !modelOverride) {
+    return emitError(`No model configured for agent: ${agentConfig.name}`);
+  }
+  /** 本回合用的模型,标题生成与收尾的语音处理都读它,与回合真正用的模型一致。有覆盖时取覆盖的值 */
+  // 上面的检查保证两处必有一处有值
+  const turnModel = (modelOverride ?? session.model)!;
+
+  const overrides: TurnOverrides = {
+    model: modelOverride,
+    // 定时轮不给出建、改、删,任务不会在自己执行的时候再建出新的任务,也不会把自己改掉
+    withheldTools:
+      origin?.kind === 'task' ? TASK_RUN_WITHHELD_TOOLS : undefined,
+  };
 
   // 运行时解析工作目录：显式配置失效时写回生效路径并广播，
   // 下次解析直接通过，避免每个回合重复回退
@@ -328,15 +382,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
     });
   }
 
-  // 重入保护：生成中的会话不做并发回合，消息进入待注入缓冲
-  if (sessionRegistry.has(sessionId)) {
-    const input: Omit<PendingInput, 'id'> = appSource
-      ? { source: 'app', sourceName: getMcpDisplayName(appSource), content }
-      : { source: 'user', content };
-    const pending = addPendingInput(sessionId, input);
-    return { success: true, pendingId: pending.id };
-  }
-
+  // 重入保护已在前面的读会话之前做完，这里注册控制器开始回合
   const abortController = new AbortController();
   sessionRegistry.register(sessionId, agentId, abortController);
   Logger.log('CHAT', 'Abort controller registered', { sessionId, agentId });
@@ -379,7 +425,8 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         agentConfig,
         currentSession,
         workspaceDir,
-        sessionManager
+        sessionManager,
+        overrides
       );
       // 忙时插话接线：runStream 每个步骤间隙取空待注入缓冲
       runConfig.takePendingInputs = () => drainPendingInputs(sessionId);
@@ -426,30 +473,26 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         }
         historyLength = agent.messages.length;
 
-        if (appSource) {
-          // App 通知：机器键在入口换成显示名，Agent 前缀、落盘与广播同用一份
-          const sourceName = getMcpDisplayName(appSource);
-          // App 通知恒为纯文本，类型收窄守卫
-          const appContent = typeof content === 'string' ? content : '';
-          // Agent 收到带前缀的 user 消息，session 存储 app_notification 原文
-          agent.addUserMessage(
-            formatAppNotificationForAgent(sourceName, appContent)
+        if (origin) {
+          // 来源消息：Agent 收到带前缀的 user 消息，session 存原文和来源名，事件名与落盘角色都查描述表
+          // 来源消息恒为纯文本，类型收窄守卫
+          const originContent = typeof content === 'string' ? content : '';
+          agent.addUserMessage(formatOriginForAgent(origin, originContent));
+          sessionManager.appendMessage(
+            sessionId,
+            toOriginMessage(origin, originContent)
           );
-          sessionManager.appendMessage(sessionId, {
-            role: 'app_notification',
-            source: sourceName,
-            content: appContent,
-          });
-          // 广播回合开始信号，客户端据此创建 AI 占位气泡，之后 step_complete 正常填入
+          // 广播回合开始信号，客户端据此切生成态，之后 step_complete 正常填入
           broadcastToSession(sessionId, {
-            type: 'app_notification',
+            type: ORIGINS[origin.kind].event,
             sessionId,
-            source: sourceName,
-            content: appContent,
+            source: origin.name,
+            content: originContent,
           });
-          Logger.log('CHAT', 'App notification broadcast', {
+          Logger.log('CHAT', 'Origin message broadcast', {
             sessionId,
-            source: sourceName,
+            origin: origin.kind,
+            source: origin.name,
           });
         } else {
           agent.addUserMessage(content);
@@ -489,7 +532,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       Logger.log('CHAT', 'Message added', {
         agentId,
         sessionId,
-        source: appSource ?? 'user',
+        source: origin?.kind ?? 'user',
         redispatched: attempt > 0,
       });
 
@@ -526,7 +569,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       const isDefaultTitle = session.title === 'New Session';
       if (
         attempt === 0 &&
-        !appSource &&
+        !origin &&
         isFirstMessage &&
         isDefaultTitle &&
         // 常驻聊天固定标题，不参与首消息自动命名
@@ -535,8 +578,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         const titleSource = messagePreviewText({ role: 'user', content }) ?? '';
         if (titleSource.trim()) {
           Logger.log('TITLE', 'Auto-generating title', { sessionId });
-          const { provider: modelProvider, model: modelId } =
-            session.model ?? agentConfig.defaultModel;
+          const { provider: modelProvider, model: modelId } = turnModel;
           generateTitle(titleSource, modelProvider, modelId)
             .then((title) => {
               if (!title) {
@@ -903,7 +945,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       if (voiceEnabled) {
         handleTtsAsync(
           sessionId,
-          session.model ?? agentConfig.defaultModel,
+          turnModel,
           agentConfig,
           lastContentText,
           initiatorDeviceId

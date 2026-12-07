@@ -1,7 +1,7 @@
 /**
  * @fileoverview 工具系统核心机制的测试。
  *
- * 覆盖：ToolRegistry 的同名报错与顺序稳定与订阅、内置五组的登记与全名、
+ * 覆盖：ToolRegistry 的同名报错与顺序稳定与订阅、内置六组的登记与全名、
  * effectiveToolNames 的默认派生、updateAgentConfig 的分配直写、
  * migrateLegacyToolNames 的存量迁移。
  * Mock 策略：mock paths.js 到临时目录，agent 配置走真实文件落盘。
@@ -94,7 +94,7 @@ describe('ToolRegistry', () => {
 });
 
 describe('builtin toolsets', () => {
-  it('五组登记进注册表，顺序即定义顺序，功能名带前缀', () => {
+  it('六组登记进注册表，顺序即定义顺序，功能名带前缀', () => {
     registerBuiltinToolsets();
     const snapshot = toolRegistry.snapshot();
 
@@ -104,6 +104,7 @@ describe('builtin toolsets', () => {
       'built_in_web',
       'built_in_pose',
       'built_in_memory',
+      'built_in_task',
     ]);
     expect(snapshot.every((e) => e.kind === 'builtin')).toBe(true);
     expect(snapshot.every((e) => e.status === 'connected')).toBe(true);
@@ -121,6 +122,15 @@ describe('builtin toolsets', () => {
       'bash_output',
       'bash_kill',
     ]);
+    const task = toolRegistry.get('built_in_task')!;
+    expect(task.functions.map((fn) => fn.name)).toEqual([
+      'built_in_task__create',
+      'built_in_task__list',
+      'built_in_task__update',
+      'built_in_task__delete',
+    ]);
+    expect(task.meta?.instructions).toContain('安全边界');
+    expect(task.meta?.instructionsEn).toContain('## Safety');
   });
 
   it('中文基底与英文覆盖成对登记，条目与功能与文档俱全', () => {
@@ -161,7 +171,11 @@ describe('builtin toolsets', () => {
     expect(names).toContain('built_in_web__web_fetch');
     expect(names).toContain('built_in_pose__show_pose');
     expect(names).toContain('built_in_memory__write');
-    expect(names).toHaveLength(13);
+    expect(names).toContain('built_in_task__create');
+    expect(names).toContain('built_in_task__list');
+    expect(names).toContain('built_in_task__update');
+    expect(names).toContain('built_in_task__delete');
+    expect(names).toHaveLength(17);
     expect(toFullName('built_in_memory', 'write')).toBe(
       'built_in_memory__write'
     );
@@ -192,6 +206,7 @@ describe('effectiveToolNames', () => {
       'built_in_web',
       'built_in_pose',
       'built_in_memory',
+      'built_in_task',
     ]);
   });
 
@@ -294,6 +309,7 @@ describe('migrateLegacyToolNames 存量迁移', () => {
       'built_in_web',
       'built_in_pose',
       'built_in_memory',
+      'built_in_task',
       'ticktick',
     ]);
   });

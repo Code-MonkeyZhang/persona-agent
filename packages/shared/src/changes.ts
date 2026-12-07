@@ -14,7 +14,8 @@ export type ChangeKind =
   | 'turn_end'
   | 'agents_invalidated'
   | 'launcher_prefs_updated'
-  | 'tools_invalidated';
+  | 'tools_invalidated'
+  | 'tasks_updated';
 
 /**
  * 单条变更事件。
@@ -26,6 +27,7 @@ export type ChangeKind =
  * - agents_invalidated 的 data 为 { agentId }，标记哪个 Agent 的配置变了，sessionId 为 null，客户端整份重拉角色列表
  * - launcher_prefs_updated 的 data 为 { key, payload, updatedAt }，携带整份偏好文档
  * - tools_invalidated 的 data 为 { agentIds } 或空对象，空对象表示注册表级全局变化，sessionId 为 null，客户端整份重拉工具注册表
+ * - tasks_updated 的 data 为 { agentId, tasks }，tasks 是该 Agent 当前的整份任务列表，sessionId 为 null，客户端收到就整份替换
  */
 export interface SessionChange {
   /** 全局递增序号，客户端以此判断自己追平到哪里 */

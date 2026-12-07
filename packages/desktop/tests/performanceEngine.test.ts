@@ -1,6 +1,6 @@
 /**
  * @file 演出状态机的纯逻辑测试
- * 取图、解码、定时器与时钟全部用假实现，门控、竞态、回退、短路、气泡寿命、生成相位与瞬切在此锁定
+ * 取图、解码、定时器与时钟全部用假实现，门控、竞态、回退、短路、舞台图片失败、气泡寿命、生成相位与瞬切在此锁定
  */
 import { describe, expect, it, vi } from 'vitest';
 import { THINKING_BUBBLE, type BubbleName } from '@persona/shared';
@@ -205,6 +205,34 @@ describe('PerformanceEngine 换脸门控', () => {
     await settled();
     expect(kept.last().failed).toBe(false);
     expect(kept.last().shownPose).toBe('default');
+  });
+
+  it('着色层的图在舞台上加载失败时标记无脸可显示，未着色层失败只落日志', async () => {
+    const { engine, last, states, log } = setup();
+    engine.restore('default');
+    await settled();
+    const count = states.length;
+
+    engine.faceLost('a');
+    expect(states).toHaveLength(count);
+    expect(last().failed).toBe(false);
+    expect(log.warn).toHaveBeenCalledWith('unlit layer image failed', {
+      layer: 'a',
+    });
+
+    engine.faceLost('b');
+    expect(last().failed).toBe(true);
+    expect(log.warn).toHaveBeenCalledWith('face lost', {
+      pose: 'default',
+      layer: 'b',
+    });
+
+    engine.faceLost('b');
+    expect(states).toHaveLength(count + 1);
+
+    engine.restore('happy');
+    await settled();
+    expect(last().failed).toBe(false);
   });
 });
 

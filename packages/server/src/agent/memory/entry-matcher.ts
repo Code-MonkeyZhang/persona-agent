@@ -75,7 +75,8 @@ function keyHits(key: string, scanText: string): boolean {
 /**
  * 从 session 消息取扫描文本。
  *
- * 倒序收集 role 为 user 或 assistant 的最近两条有文本消息，再正序拼接。
+ * 倒序收集 role 为 user、task_trigger 或 assistant 的最近两条有文本消息，再正序拼接。
+ * task_trigger 的正文就是用户交代的话，和 user 同样进窗口。
  * context、app_notification、system、error 角色一律不进窗口，context 消息
  * 的环境变化文字不会造成假命中。拼接在两条消息中间放换行符，防止某词
  * 前半段与后半段分居两条消息在接缝处拼成假词。
@@ -87,7 +88,13 @@ export function buildScanText(messages: Message[]): string {
   const picked: string[] = [];
   for (let i = messages.length - 1; picked.length < 2 && i >= 0; i--) {
     const msg = messages[i]!;
-    if (msg.role !== 'user' && msg.role !== 'assistant') continue;
+    if (
+      msg.role !== 'user' &&
+      msg.role !== 'task_trigger' &&
+      msg.role !== 'assistant'
+    ) {
+      continue;
+    }
     const text = messageContentText(msg).trim();
     if (text) picked.push(text);
   }

@@ -1,66 +1,98 @@
 /**
- * @fileoverview 初始 Agent 预装（seed）。
+ * @fileoverview 初始角色记录文件、模板档案与引导提交。
  *
- * 三要素门控（同时满足才播种，各跳过分支均有日志）：
- * - env PERSONA_AGENT_TEMPLATE_DIR 存在且指向存在的目录
- * - config/agent-seed.json 未标记已播种
- * - agents/ 无有效 Agent
+ * 启动不再建角色。引导期间用户的修改只记在桌面端的内存里，
+ * 点开始对话时提交接口一次为每个角色建或改，这是唯一往磁盘写角色的时刻。
  *
- * 语言检测链：env PERSONA_AGENT_LANG（测试/特殊场景显式覆盖）→
- * Intl 主机语言（zh* → zh-CN、en* → en、其余 → zh-CN）。
- * 播种只发生在首启，此刻 app 必无用户语言记录，主机语言即最可靠信号。
+ * 三件事：
+ * - 读写记录文件 config/agent-seed.json，它只回答引导走完没有与哪两个是初始角色
+ * - 按语言读模板档案，供引导预填与照模板建角色
+ * - 执行引导提交，逐个角色建或改，全部成功才把 onboarded 标成 true
  *
- * 流程：读模板档案 → safeParse → createAgentConfig → cpSync assets →
- * 原子写 agent-seed.json。任一步失败 log 后放弃，绝不阻塞启动。
- *
- * 状态文件是双开关：seeded 记播种事实防删除复活，
- * onboarded 记首启引导完成没有，由 markSeedOnboarded 幂等翻转。
+ * 记录文件只在首次启动的检测与提交两个时刻被写。
+ * 引导中途退出、关掉或崩溃，磁盘上什么都不留。
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import {
+  INITIAL_AGENT_TEMPLATES,
+  type AgentConfig,
+  type AgentSeedStatus,
+  type InitialAgentTemplate,
+  type LandingCommit,
+  type LandingCommitResult,
+  type LandingTemplateProfile,
+} from '@persona/shared';
 import { readJsonFile } from '../util/fs-helpers.js';
+import { errorMessage } from '../util/errors.js';
 import { Logger } from '../util/logger.js';
-import { getAgentAssetsDir, getAgentSeedStatusPath } from '../util/paths.js';
-import type { AgentSeedStatus } from '@persona/shared';
-import { createAgentConfig, listAgentConfigs } from './agent-config-store.js';
-import { AgentConfigInputSchema } from './types.js';
+import { getFileHash } from '../util/asset-hash.js';
+import {
+  getAgentAssetsDir,
+  getAgentSeedStatusPath,
+  getTemplateAssetsDir,
+  getTemplateAvatarPath,
+  getTemplateProfileDir,
+  getTemplatesDir,
+} from '../util/paths.js';
+import {
+  createAgentConfig,
+  deleteAgentConfig,
+  hasAgentConfig,
+  listAgentConfigs,
+  updateAgentConfig,
+} from './agent-config-store.js';
+import {
+  AgentConfigInputSchema,
+  type AgentConfigInput,
+  type AgentConfigUpdate,
+} from './types.js';
 
-/** 模板名，与 templates/ 目录下的文件夹同名 */
-const TEMPLATE_NAME = 'arona-adult';
+/** 档案语言，与模板目录下的一级子目录名一致 */
+type TemplateLang = 'zh-CN' | 'en';
 
-/** 前缀匹配播种语言：zh* → zh-CN、en* → en、其余 null */
-const matchLang = (locale: string): 'zh-CN' | 'en' | null =>
-  locale.startsWith('zh') ? 'zh-CN' : locale.startsWith('en') ? 'en' : null;
-
-/**
- * 解析播种语言。
- *
- * env PERSONA_AGENT_LANG 以 zh/en 前缀识别（如 en-US 也归入 en），
- * 未设置或无法识别时回退 Intl 主机语言，其余地区默认 zh-CN。
- */
-export function resolveSeedLang(): 'zh-CN' | 'en' {
-  const override = matchLang(
-    (process.env['PERSONA_AGENT_LANG'] ?? '').toLowerCase()
-  );
-  if (override) return override;
-  return (
-    matchLang(Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase()) ??
-    'zh-CN'
-  );
+/** 记录文件的默认值，引导视为已走完且两个位置都没有角色，老用户不会被弹出来 */
+function defaultSeedStatus(): AgentSeedStatus {
+  return {
+    onboarded: true,
+    templates: [...INITIAL_AGENT_TEMPLATES],
+    agentIds: INITIAL_AGENT_TEMPLATES.map(() => null),
+  };
 }
 
 /**
- * 读取播种状态文件。
- * 文件不存在或损坏（非法 json）视同未播种，返回 { seeded: false }。
+ * 读取记录文件。
+ * 文件缺失、损坏或旧格式一律回退到默认值。
+ * 合法时按固定的模板顺序重排，记录文件里的 templates 顺序不保证与随包清单一致，
+ * agentIds 里不是字符串的位置记 null。
  */
 export function readAgentSeedStatus(): AgentSeedStatus {
-  return readJsonFile<AgentSeedStatus>(getAgentSeedStatusPath(), {
-    seeded: false,
-  });
+  const raw = readJsonFile<Partial<AgentSeedStatus> | null>(
+    getAgentSeedStatusPath(),
+    null
+  );
+  const { onboarded, templates, agentIds } = raw ?? {};
+  if (
+    typeof onboarded !== 'boolean' ||
+    !Array.isArray(templates) ||
+    !Array.isArray(agentIds)
+  ) {
+    return defaultSeedStatus();
+  }
+  const recorded = { templates, agentIds };
+  return {
+    onboarded,
+    templates: [...INITIAL_AGENT_TEMPLATES],
+    agentIds: INITIAL_AGENT_TEMPLATES.map((template) => {
+      const index = recorded.templates.indexOf(template);
+      const id = index === -1 ? undefined : recorded.agentIds[index];
+      return typeof id === 'string' ? id : null;
+    }),
+  };
 }
 
-/** 原子写播种状态文件（tmp + rename，与 agent-config-store 同模式） */
+/** 原子写记录文件，tmp 加 rename，与 agent-config-store 同模式 */
 function writeSeedStatus(status: AgentSeedStatus): void {
   const filePath = getAgentSeedStatusPath();
   const tmpPath = `${filePath}.tmp`;
@@ -69,99 +101,171 @@ function writeSeedStatus(status: AgentSeedStatus): void {
 }
 
 /**
- * 标记首启引导完成，onboarded 翻 true。
- * 幂等：未播种或已引导时不写盘，直接返回当前状态。
+ * 第一次启动的检测。
+ * 没有可解析的记录文件并且角色目录为空时写一份 onboarded 为 false 的记录，其余情况只落日志。
+ * 没有模板目录时也跳过，这台机器上提交必失败，写记录会把用户困在引导里。
  */
-export function markSeedOnboarded(): AgentSeedStatus {
-  const status = readAgentSeedStatus();
-  if (!status.seeded || status.onboarded === true) return status;
-  const next = { ...status, onboarded: true };
-  writeSeedStatus(next);
-  Logger.log('AGENT', 'Seed marked onboarded');
-  return next;
-}
-
-/**
- * 静默播种初始 Agent。
- *
- * 挂载点在 initSessionManagers 之前（src/index.ts 动态 import server），
- * 创建的 Agent 由后者统一注册并补建聊天 Session。
- * 任何失败只 log，不影响 server 正常启动。
- */
-export function seedInitialAgent(): void {
-  const templateDir = process.env['PERSONA_AGENT_TEMPLATE_DIR'];
-  if (!templateDir || !fs.existsSync(templateDir)) {
-    Logger.log('AGENT', 'Seed skipped: PERSONA_AGENT_TEMPLATE_DIR not set');
+export function ensureFirstRunRecord(): void {
+  const templatesDir = getTemplatesDir();
+  if (!templatesDir || !fs.existsSync(templatesDir)) {
+    Logger.log('LANDING', 'First-run record skipped: no templates dir');
     return;
   }
-
-  if (readAgentSeedStatus().seeded) {
-    Logger.log('AGENT', 'Seed skipped: already seeded');
+  const existing = readJsonFile<unknown>(getAgentSeedStatusPath(), null);
+  if (existing && typeof existing === 'object') {
+    Logger.log('LANDING', 'First-run record skipped: record file exists');
     return;
   }
-
   const agents = listAgentConfigs();
   if (agents.length > 0) {
     Logger.log(
-      'AGENT',
-      `Seed skipped: ${agents.length} agent(s) already exist`
+      'LANDING',
+      `First-run record skipped: ${agents.length} agent(s) already exist`
     );
     return;
   }
+  writeSeedStatus({ ...defaultSeedStatus(), onboarded: false });
+  Logger.log('LANDING', 'First-run record written, onboarding pending');
+}
 
-  try {
-    const lang = resolveSeedLang();
-    const profileDir = path.join(templateDir, TEMPLATE_NAME, lang);
-
-    const rawConfig = readJsonFile<Record<string, unknown> | null>(
-      path.join(profileDir, 'config.json'),
-      null
-    );
-    if (rawConfig === null) {
-      Logger.log('AGENT', `Seed aborted: profile config not found (${lang})`);
-      return;
-    }
-    const systemPrompt = fs.readFileSync(
-      path.join(profileDir, 'systemPrompt.md'),
-      'utf-8'
-    );
-
-    const parsed = AgentConfigInputSchema.safeParse({
-      ...rawConfig,
-      systemPrompt,
-    });
-    if (!parsed.success) {
-      Logger.log(
-        'AGENT',
-        `Seed aborted: invalid template config (${lang}): ${JSON.stringify(
-          parsed.error.issues
-        )}`
-      );
-      return;
-    }
-
-    const agent = createAgentConfig(parsed.data);
-
-    const srcAssets = path.join(templateDir, TEMPLATE_NAME, 'assets');
-    if (fs.existsSync(srcAssets)) {
-      fs.cpSync(srcAssets, getAgentAssetsDir(agent.id), { recursive: true });
-    }
-
-    writeSeedStatus({
-      seeded: true,
-      onboarded: false,
-      template: TEMPLATE_NAME,
-      lang,
-      agentId: agent.id,
-      seededAt: Date.now(),
-    });
-    Logger.log('AGENT', `Seeded initial agent (${lang}): ${agent.id}`);
-  } catch (error) {
-    Logger.log(
-      'AGENT',
-      `Seed failed, fallback to empty state: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+/**
+ * 读一份模板档案并过输入校验，读档案只有这一处。
+ * config.json 与 systemPrompt.md 合并后必须满足 AgentConfigInputSchema，
+ * 任一步失败抛错并带上模板名与语言。
+ */
+function readTemplateInput(
+  template: InitialAgentTemplate,
+  lang: TemplateLang
+): AgentConfigInput {
+  const profileDir = getTemplateProfileDir(template, lang);
+  const rawConfig = readJsonFile<Record<string, unknown> | null>(
+    path.join(profileDir, 'config.json'),
+    null
+  );
+  if (!rawConfig) {
+    throw new Error(`Template config not found: ${template} (${lang})`);
+  }
+  const systemPrompt = fs.readFileSync(
+    path.join(profileDir, 'systemPrompt.md'),
+    'utf-8'
+  );
+  const parsed = AgentConfigInputSchema.safeParse({
+    ...rawConfig,
+    systemPrompt,
+  });
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid template config: ${template} (${lang}): ${JSON.stringify(parsed.error.issues)}`
     );
   }
+  return parsed.data;
+}
+
+/**
+ * 按语言读一份模板档案，投影为引导预填要的字段加头像哈希。
+ * 档案缺失的可选字段按角色编辑器的默认值补齐。
+ */
+export function readTemplateProfile(
+  template: InitialAgentTemplate,
+  lang: TemplateLang
+): LandingTemplateProfile {
+  const input = readTemplateInput(template, lang);
+  return {
+    name: input.name,
+    description: input.description ?? '',
+    systemPrompt: input.systemPrompt,
+    voiceId: input.voiceId ?? '',
+    voiceLanguage: input.voiceLanguage ?? 'default',
+    defaultModel: input.defaultModel,
+    avatarHash: getFileHash(getTemplateAvatarPath(template)),
+  };
+}
+
+/** 照模板建一个角色并复制素材，复制失败回滚刚建的角色，不留半成品 */
+function createFromTemplate(
+  template: InitialAgentTemplate,
+  lang: TemplateLang,
+  patch: AgentConfigUpdate
+): AgentConfig {
+  const agent = createAgentConfig({
+    ...readTemplateInput(template, lang),
+    ...patch,
+  });
+  try {
+    fs.cpSync(getTemplateAssetsDir(template), getAgentAssetsDir(agent.id), {
+      recursive: true,
+    });
+  } catch (error) {
+    deleteAgentConfig(agent.id);
+    throw error;
+  }
+  return agent;
+}
+
+/**
+ * 执行引导提交，为每个角色建或改，写记录文件。
+ * 请求带编号且角色存在就只更新，没有要改的字段时不写盘。
+ * 编号为空或编号对应的角色不存在就照模板建，记录文件与磁盘不一致时能自愈。
+ * 每个角色互不影响，失败收进 errors 继续下一个。
+ * 全部成功才把 onboarded 标成 true，否则保持提交前的值，首次打开的用户下次启动重弹，重放的用户不会被弹出来。
+ * created 只含新建的角色，调用方据此注册进聊天系统，这里不认识 SessionManager。
+ */
+export function commitLanding(input: LandingCommit): LandingCommitResult & {
+  created: AgentConfig[];
+} {
+  Logger.log(
+    'LANDING',
+    `Commit started: lang=${input.lang}, characters=${input.characters.length}`
+  );
+  const before = readAgentSeedStatus();
+  const agentIds = [...before.agentIds];
+  const created: AgentConfig[] = [];
+  const errors: LandingCommitResult['errors'] = [];
+
+  for (const character of input.characters) {
+    const index = INITIAL_AGENT_TEMPLATES.indexOf(character.template);
+    try {
+      const patch: AgentConfigUpdate = { ...character.profile };
+      if (character.defaultModel) patch.defaultModel = character.defaultModel;
+
+      let agentId = character.agentId;
+      if (agentId && hasAgentConfig(agentId)) {
+        if (Object.keys(patch).length > 0) updateAgentConfig(agentId, patch);
+        Logger.log(
+          'LANDING',
+          `Commit updated ${character.template}: ${agentId}`
+        );
+      } else {
+        const agent = createFromTemplate(character.template, input.lang, patch);
+        created.push(agent);
+        agentId = agent.id;
+        Logger.log(
+          'LANDING',
+          `Commit created ${character.template}: ${agentId}`
+        );
+      }
+      agentIds[index] = agentId;
+    } catch (error) {
+      errors.push({
+        template: character.template,
+        message: errorMessage(error),
+      });
+      Logger.log(
+        'LANDING',
+        `Commit failed for ${character.template}: ${errorMessage(error)}`
+      );
+    }
+  }
+
+  const status: AgentSeedStatus = {
+    onboarded: errors.length === 0 ? true : before.onboarded,
+    templates: [...INITIAL_AGENT_TEMPLATES],
+    agentIds,
+  };
+  writeSeedStatus(status);
+  Logger.log(
+    'LANDING',
+    `Commit finished: onboarded=${status.onboarded}, errors=${errors.length}`
+  );
+  return { status, created, errors };
 }

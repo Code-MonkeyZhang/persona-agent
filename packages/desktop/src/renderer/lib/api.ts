@@ -32,6 +32,10 @@ import type {
   TtsModel,
   VoiceOption,
   AgentSeedStatus,
+  InitialAgentTemplate,
+  LandingCommit,
+  LandingCommitResult,
+  LandingTemplateProfile,
   LauncherOrderDoc,
   LauncherPrefEntry,
   WallpaperDoc,
@@ -42,11 +46,42 @@ import type {
   MemoryEntry,
   MemoryWriteInput,
   MemoryUpdateInput,
+  RuntimeStatus,
+  TaskDraft,
+  TaskItem,
 } from '@persona/shared';
 import { logger } from './logger';
 import { getErrorMessage } from './utils';
-import { getOrCreateDeviceId } from './device-id';
+import { getInitiatorDeviceId } from './device-id';
 import type { WallpaperImagePair } from './wallpaper-image';
+
+/**
+ * 接口回了非 2xx。
+ * status 是状态码，code 是服务端给的错误码，没有时为 undefined，表单拿它查语言文件。
+ */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/** 读非 2xx 响应的正文。服务端按 { error, code } 回，读不出 JSON 就只留状态码 */
+async function readApiError(
+  response: Response,
+  fallback: string
+): Promise<ApiError> {
+  const data = (await response.json().catch(() => null)) as {
+    error?: string;
+    code?: string;
+  } | null;
+  return new ApiError(response.status, data?.error ?? fallback, data?.code);
+}
 
 interface ListAgentsResponse {
   agents: AgentConfig[];
@@ -995,7 +1030,7 @@ export async function sendChatMessage(
       body: JSON.stringify({
         content,
         voiceEnabled,
-        deviceId: getOrCreateDeviceId(),
+        deviceId: getInitiatorDeviceId(),
       }),
     }
   );
@@ -1097,30 +1132,18 @@ export async function getBashStatus(): Promise<BashStatus> {
   return bash ?? { ok: false, path: null };
 }
 
-export interface UvStatus {
-  ok: boolean;
-  source: 'app' | 'system' | null;
-  path: string | null;
-  version?: string;
-}
-
-/** 查询 uv 运行时状态。 */
-export async function getUvStatus(): Promise<UvStatus> {
+/** 查询运行时状态，拿回 uv 的检测结果和进行中或刚失败的那一次安装。 */
+export async function getRuntimeStatus(): Promise<RuntimeStatus> {
   const baseUrl = await getBaseUrl();
   const response = await fetch(`${baseUrl}/api/runtimes`);
-  if (!response.ok) return { ok: false, source: null, path: null };
-  const data = await response.json();
-  return (
-    (data as { uv?: UvStatus }).uv ?? {
-      ok: false,
-      source: null,
-      path: null,
-    }
-  );
+  if (!response.ok) {
+    throw new Error(`Failed to get runtime status: ${response.status}`);
+  }
+  return (await response.json()) as RuntimeStatus;
 }
 
-/** 一键安装 uv 运行时，下载二进制 + Python 解释器。 */
-export async function installUv(): Promise<UvStatus> {
+/** 发起环境安装。服务端收到就返回 202，不等装完，进度和结果靠 WebSocket 推送。 */
+export async function startRuntimeInstall(): Promise<RuntimeStatus> {
   const baseUrl = await getBaseUrl();
   const response = await fetch(`${baseUrl}/api/runtimes/uv/install`, {
     method: 'POST',
@@ -1129,11 +1152,10 @@ export async function installUv(): Promise<UvStatus> {
     const data = await response.json().catch(() => ({}));
     throw new Error(
       (data as { error?: string }).error ||
-        `Failed to install uv: ${response.status}`
+        `Failed to install runtime: ${response.status}`
     );
   }
-  const data = await response.json();
-  return (data as { uv: UvStatus }).uv;
+  return (await response.json()) as RuntimeStatus;
 }
 
 /**
@@ -1162,13 +1184,13 @@ export async function listAgents(): Promise<AgentConfig[]> {
 }
 
 /**
- * 获取初始 Agent 播种状态。
- * 读取失败时 server 返回 seeded: false，向导触发判定据此跳过。
- * @returns 播种状态对象
+ * 读取初始角色记录文件，它回答引导走完没有与哪两个是初始角色。
+ * 文件缺失或旧格式由 server 回默认值，向导触发判定据此跳过。
+ * @returns 记录文件内容
  */
 export async function getSeedStatus(): Promise<AgentSeedStatus> {
   const baseUrl = await getBaseUrl();
-  const response = await fetch(`${baseUrl}/api/agents/seed-status`, {
+  const response = await fetch(`${baseUrl}/api/landing/status`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });
@@ -1181,19 +1203,55 @@ export async function getSeedStatus(): Promise<AgentSeedStatus> {
 }
 
 /**
- * 标记首启引导完成，onboarded 翻 true。
- * 仅在本机连接时调用，baseUrl 天然指向本机 server。
- * @returns 更新后的播种状态
+ * 按语言读随包的两份模板档案，供引导为还没建的角色预填。
+ * @param lang - 档案语言，与界面语言一致
+ * @returns 固定顺序的模板名与档案
  */
-export async function markSeedOnboarded(): Promise<AgentSeedStatus> {
+export async function getLandingTemplates(
+  lang: 'zh-CN' | 'en'
+): Promise<
+  Array<{ name: InitialAgentTemplate; profile: LandingTemplateProfile }>
+> {
   const baseUrl = await getBaseUrl();
-  const response = await fetch(`${baseUrl}/api/agents/seed-status/onboarded`, {
+  const response = await fetch(
+    `${baseUrl}/api/landing/templates?lang=${lang}`,
+    {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to get landing templates: ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    templates: Array<{
+      name: InitialAgentTemplate;
+      profile: LandingTemplateProfile;
+    }>;
+  };
+  return data.templates;
+}
+
+/**
+ * 引导提交，唯一一个往电脑上写角色的时刻。
+ * server 永远回 200 加 errors 数组，部分失败不抛错，调用方按数组是否为空分支。
+ * @param input - 档案语言与每个角色的模板名、编号、改过的档案字段与可选的默认模型
+ * @returns 新的记录文件与失败清单
+ */
+export async function commitLanding(
+  input: LandingCommit
+): Promise<LandingCommitResult> {
+  const baseUrl = await getBaseUrl();
+  const response = await fetch(`${baseUrl}/api/landing/commit`, {
     method: 'POST',
-    headers: { Accept: 'application/json' },
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(input),
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to mark onboarded: ${response.status}`);
+    throw new Error(`Failed to commit landing: ${response.status}`);
   }
 
   return response.json();
@@ -1389,6 +1447,133 @@ export async function deleteAgentMemory(
   if (!response.ok) {
     throw new Error(`Failed to delete memory: ${response.status}`);
   }
+}
+
+/** 任务接口的地址前缀，六个任务函数共用 */
+async function tasksUrl(agentId: string, suffix = ''): Promise<string> {
+  return `${await getBaseUrl()}/api/agents/${agentId}/tasks${suffix}`;
+}
+
+/** 发一次带 JSON 请求体的请求，非 2xx 时抛带错误码的 ApiError */
+async function sendTaskRequest(
+  url: string,
+  method: string,
+  fallback: string,
+  body?: unknown
+): Promise<Response> {
+  const response = await fetch(url, {
+    method,
+    headers:
+      body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw await readApiError(response, fallback);
+  return response;
+}
+
+/**
+ * 列出某个 Agent 的全部定时任务。
+ * @param agentId - Agent ID
+ * @returns 任务数组，编号升序，含暂停与结束的
+ */
+export async function listTasks(agentId: string): Promise<TaskItem[]> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId),
+    'GET',
+    'Failed to list tasks'
+  );
+  const data = (await response.json()) as { tasks: TaskItem[] };
+  return data.tasks;
+}
+
+/**
+ * 新建一个定时任务。
+ * @param agentId - Agent ID
+ * @param draft - 任务内容
+ * @returns 建好的任务
+ */
+export async function createTask(
+  agentId: string,
+  draft: TaskDraft
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId),
+    'POST',
+    'Failed to create task',
+    draft
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 修改一个定时任务的内容与排程。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ * @param draft - 任务内容
+ * @returns 改后的任务
+ */
+export async function updateTask(
+  agentId: string,
+  id: number,
+  draft: TaskDraft
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}`),
+    'PUT',
+    'Failed to update task',
+    draft
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 打开或者关掉一个定时任务。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ * @param enabled - true 打开，false 关掉
+ * @returns 改后的任务
+ */
+export async function setTaskEnabled(
+  agentId: string,
+  id: number,
+  enabled: boolean
+): Promise<TaskItem> {
+  const response = await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}/enabled`),
+    'PUT',
+    'Failed to toggle task',
+    { enabled }
+  );
+  const data = (await response.json()) as { task: TaskItem };
+  return data.task;
+}
+
+/**
+ * 让一个定时任务立刻执行一次，不改它自己的排程。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ */
+export async function runTaskNow(agentId: string, id: number): Promise<void> {
+  await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}/run`),
+    'POST',
+    'Failed to run task'
+  );
+}
+
+/**
+ * 删除一个定时任务。
+ * @param agentId - Agent ID
+ * @param id - 任务编号
+ */
+export async function deleteTask(agentId: string, id: number): Promise<void> {
+  await sendTaskRequest(
+    await tasksUrl(agentId, `/${id}`),
+    'DELETE',
+    'Failed to delete task'
+  );
 }
 
 /**
@@ -1973,49 +2158,65 @@ export async function deleteCredential(
 }
 
 /**
- * 获取指定 agent 的头像地址，内容哈希承担缓存身份。
+ * 素材来源。字符串是 Agent id，对象是随包模板名。
+ * 引导期间角色还没建时按模板读安装目录里的原件，角色存在后按编号读它自己的。
+ */
+export type AssetSource = string | { template: InitialAgentTemplate };
+
+/** 素材路由的路径段，两种来源只差这一段，与主机地址无关 */
+function assetPath(source: AssetSource): string {
+  return typeof source === 'string'
+    ? `/api/agents/${source}`
+    : `/api/templates/${source.template}`;
+}
+
+/**
+ * 获取素材来源的头像地址，内容哈希承担缓存身份。
  * 哈希存在时产出协议地址，未命中由主进程下载校验落盘后本地命中，
  * 缺失时退回 http 地址，由服务端 no-cache 防御兜底。
- * @param agentId - Agent ID
+ * @param source - 素材来源
  * @param hash - 头像内容哈希
  * @returns 头像图片地址
  */
-export function getAgentAvatarUrl(agentId: string, hash?: string): string {
+export function getAvatarUrl(source: AssetSource, hash?: string): string {
   const base = cachedBaseUrl || `http://localhost:${DEFAULT_PORT}`;
-  const httpUrl = `${base}/api/agents/${agentId}/avatar`;
+  const httpUrl = `${base}${assetPath(source)}/avatar`;
   return hash ? toProtocolUrl(hash, `${httpUrl}?h=${hash}`) : httpUrl;
 }
 
 /**
- * 获取指定 agent 的姿态图片地址，内容哈希承担缓存身份。
+ * 获取素材来源的姿态图片地址，内容哈希承担缓存身份。
  * 哈希存在时产出协议地址，未命中由主进程下载校验落盘后本地命中，
  * 缺失时退回 http 地址，由服务端 no-cache 防御兜底。
- * @param agentId - Agent ID
+ * @param source - 素材来源
  * @param poseName - 姿态名称
  * @param hash - 姿态图片内容哈希
  * @returns 姿态图片地址
  */
 export function getPoseImageUrl(
-  agentId: string,
+  source: AssetSource,
   poseName: string,
   hash?: string
 ): string {
   const base = cachedBaseUrl || `http://localhost:${DEFAULT_PORT}`;
-  const httpUrl = `${base}/api/agents/${agentId}/assets/pose/${encodeURIComponent(poseName)}`;
+  const httpUrl = `${base}${assetPath(source)}/assets/pose/${encodeURIComponent(poseName)}`;
   return hash ? toProtocolUrl(hash, `${httpUrl}?h=${hash}`) : httpUrl;
 }
 
 /**
- * 获取指定 agent 的背景图片地址，内容哈希承担缓存身份。
+ * 获取素材来源的背景图片地址，内容哈希承担缓存身份。
  * 哈希存在时产出协议地址，未命中由主进程下载校验落盘后本地命中，
  * 缺失时退回 http 地址，由服务端 no-cache 防御兜底。
- * @param agentId - Agent ID
+ * @param source - 素材来源
  * @param hash - 背景内容哈希
  * @returns 背景图片地址
  */
-export function getBackgroundImageUrl(agentId: string, hash?: string): string {
+export function getBackgroundImageUrl(
+  source: AssetSource,
+  hash?: string
+): string {
   const base = cachedBaseUrl || `http://localhost:${DEFAULT_PORT}`;
-  const httpUrl = `${base}/api/agents/${agentId}/assets/background`;
+  const httpUrl = `${base}${assetPath(source)}/assets/background`;
   return hash ? toProtocolUrl(hash, `${httpUrl}?h=${hash}`) : httpUrl;
 }
 
@@ -2032,13 +2233,13 @@ export interface PoseAssets {
 }
 
 /**
- * 获取指定 agent 的立绘清单与背景哈希。
- * @param agentId - Agent ID
+ * 获取素材来源的立绘清单与背景哈希。
+ * @param source - 素材来源
  * @returns 立绘哈希清单与背景哈希，背景不存在时哈希为空串
  */
-export async function listPoses(agentId: string): Promise<PoseAssets> {
+export async function listPoses(source: AssetSource): Promise<PoseAssets> {
   const baseUrl = await getBaseUrl();
-  const response = await fetch(`${baseUrl}/api/agents/${agentId}/assets/pose`, {
+  const response = await fetch(`${baseUrl}${assetPath(source)}/assets/pose`, {
     method: 'GET',
     headers: { Accept: 'application/json' },
   });

@@ -136,6 +136,12 @@ export function createSessionRouter(
       if (!agentConfig) throw new AppError(404, `Agent not found: ${agentId}`);
 
       const modelConfig = session.model ?? agentConfig.defaultModel;
+      if (!modelConfig) {
+        throw new AppError(
+          400,
+          `No model configured for agent: ${agentConfig.name}`
+        );
+      }
       runCompression({
         sessionId: id,
         sessionManager: manager,

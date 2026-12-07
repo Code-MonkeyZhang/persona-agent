@@ -1,6 +1,7 @@
 /**
  * @file src/renderer/components/agent-editor/AgentEditor.tsx
- * @description Agent 编辑全页面组件，负责状态编排与保存流程，各配置分区拆分至同目录子卡片
+ * @description Agent 编辑全页面组件，负责状态编排与保存流程，各配置分区拆分至同目录子卡片。
+ * 表单状态不放在组件里，整体落在 viewStore.agentDraft，侧栏头部与离开守卫读同一份草稿。
  */
 
 import React, { useState, useEffect } from 'react';
@@ -27,7 +28,7 @@ import type { ModelConfig } from '@persona/shared';
 import type {
   AgentConfigInput,
   AgentConfigUpdate,
-  AgentConfig,
+  PoseImage,
 } from '../../types/agent';
 import { logger } from '../../lib/logger';
 import { BasicInfoCard } from './BasicInfoCard';
@@ -35,92 +36,30 @@ import { AppearanceCard } from './AppearanceCard';
 import { ModelConfigCard } from './ModelConfigCard';
 import { VoiceCard } from './VoiceCard';
 import { WorkspaceCard } from './WorkspaceCard';
-import type { PoseImage } from './PoseImageCardList';
+import type { AvatarAgent } from '../common/AgentAvatar';
 
 interface AgentEditorProps {
-  editingAgentId: string | null;
   onDelete?: (id: string) => void;
 }
 
 /**
- * Agent 编辑全页面组件，以独立页面形式展示，支持创建新 Agent 或编辑已有 Agent
- * @param props.editingAgentId - 正在编辑的 Agent ID，为 null 时进入新建模式
+ * Agent 编辑全页面组件，以独立页面形式展示，支持创建新 Agent 或编辑已有 Agent。
+ * 由 App 在 activeNav 为 agent-settings 时挂载，此时 viewStore.agentDraft 必然非空。
  * @param props.onDelete - 删除 Agent 回调
  */
-export const AgentEditor: React.FC<AgentEditorProps> = ({
-  editingAgentId,
-  onDelete,
-}) => {
-  const {
-    agents,
-    createNewAgent,
-    updateAgentById,
-    setAvatarPreview,
-    removeAvatarPreview,
-  } = useAgentStore();
+export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
   const { t } = useTranslation();
+  const { createNewAgent, updateAgentById, refreshAgentById } = useAgentStore();
+  const draft = useViewStore((s) => s.agentDraft);
   const closeAgentEditor = useViewStore((s) => s.closeAgentEditor);
-  const editingAgent = editingAgentId
-    ? agents.find((a) => a.id === editingAgentId)
-    : null;
+  const patchAgentDraft = useViewStore((s) => s.patchAgentDraft);
+  const hydrateAgentDraft = useViewStore((s) => s.hydrateAgentDraft);
+  const requestLeaveAgentEditor = useViewStore(
+    (s) => s.requestLeaveAgentEditor
+  );
 
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
-
-  const [previewDataUrl, setPreviewDataUrl] = useState<string | undefined>();
-  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [provider, setProvider] = useState<string>('deepseek');
-  const [modelId, setModelId] = useState('');
-  const [systemPrompt, setSystemPrompt] = useState('');
-  const [maxSteps, setMaxSteps] = useState('50');
-  const [defaultWorkspacePath, setDefaultWorkspacePath] = useState<
-    string | undefined
-  >();
-  const [voiceId, setVoiceId] = useState<string>('');
-  const [voiceLanguage, setVoiceLanguage] = useState('default');
-
-  const [isLoading, setIsLoading] = useState(false);
-
-  const [poseImages, setPoseImages] = useState<PoseImage[]>([]);
-  const [pendingBgFile, setPendingBgFile] = useState<File | null>(null);
-  const [bgPreviewUrl, setBgPreviewUrl] = useState<string | undefined>();
-  const [bgDeleted, setBgDeleted] = useState(false);
-
-  useEffect(() => {
-    loadOptions();
-  }, []);
-
-  useEffect(() => {
-    if (editingAgent) {
-      setName(editingAgent.name);
-      setDescription(editingAgent.description || '');
-      setProvider(editingAgent.defaultModel.provider);
-      setModelId(editingAgent.defaultModel.model);
-      setSystemPrompt(editingAgent.systemPrompt);
-      setMaxSteps(String(editingAgent.maxSteps));
-      setDefaultWorkspacePath(editingAgent.defaultWorkspacePath);
-      setPreviewDataUrl(undefined);
-      setVoiceId(editingAgent.voiceId || '');
-      setVoiceLanguage(editingAgent.voiceLanguage || 'default');
-      loadPoseImages(editingAgent.id);
-      setBgDeleted(false);
-      setPendingBgFile(null);
-    } else {
-      resetForm();
-    }
-  }, [editingAgentId, editingAgent]);
-
-  useEffect(() => {
-    if (providers.length > 0 && modelId === '') {
-      const firstProvider = providers[0];
-      if (firstProvider && firstProvider.models.length > 0) {
-        setProvider(firstProvider.id);
-        setModelId(firstProvider.models[0]);
-      }
-    }
-  }, [providers, modelId]);
 
   /** 并行加载 Provider 列表和音色列表 */
   const loadOptions = async () => {
@@ -136,59 +75,63 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
     }
   };
 
-  /** 加载已有 Agent 的立绘清单与背景哈希，背景预览地址一并拼装 */
+  /**
+   * 加载已有 Agent 的立绘清单与背景哈希，背景预览地址一并拼装。
+   * 结果只写回仍指向同一 Agent 的草稿，用户已经切走时丢弃这次响应。
+   */
   const loadPoseImages = async (agentId: string) => {
+    let poseImages: PoseImage[] = [];
+    let bgPreviewUrl: string | undefined;
     try {
       const { poses, backgroundHash } = await listPoses(agentId);
-      setPoseImages(
-        poses.map(({ name, hash }) => ({
-          name,
-          hash,
-          status: 'existing' as const,
-        }))
-      );
-      setBgPreviewUrl(
-        backgroundHash
-          ? getBackgroundImageUrl(agentId, backgroundHash)
-          : undefined
-      );
+      poseImages = poses.map(({ name, hash }) => ({
+        name,
+        hash,
+        status: 'existing' as const,
+      }));
+      bgPreviewUrl = backgroundHash
+        ? getBackgroundImageUrl(agentId, backgroundHash)
+        : undefined;
     } catch (error) {
       logger.error('Failed to load pose images:', error);
-      setPoseImages([]);
-      setBgPreviewUrl(undefined);
     }
+    if (useViewStore.getState().agentDraft?.agentId !== agentId) return;
+    hydrateAgentDraft({ poseImages, bgPreviewUrl });
   };
 
-  /** 将表单所有字段重置为默认值 */
-  const resetForm = () => {
-    setName('');
-    setDescription('');
-    setProvider('deepseek');
-    setModelId('');
-    setSystemPrompt('');
-    setMaxSteps('50');
-    setDefaultWorkspacePath(undefined);
-    setPreviewDataUrl(undefined);
-    setPendingAvatarFile(null);
-    setVoiceId('');
-    setVoiceLanguage('default');
-    setPoseImages([]);
-    setPendingBgFile(null);
-    setBgPreviewUrl(undefined);
-    setBgDeleted(false);
-  };
+  useEffect(() => {
+    loadOptions();
+  }, []);
+
+  /** 供应商列表到达后给新建态补上首个模型，这是默认值而非用户改动，不标记 dirty */
+  const modelId = draft?.modelId;
+  useEffect(() => {
+    if (providers.length > 0 && modelId === '') {
+      const firstProvider = providers[0];
+      if (firstProvider && firstProvider.models.length > 0) {
+        hydrateAgentDraft({
+          provider: firstProvider.id,
+          modelId: firstProvider.models[0],
+        });
+      }
+    }
+  }, [providers, modelId]);
+
+  /** 已有 Agent 的立绘清单在挂载与切换目标时加载，新建态没有目标不加载 */
+  const draftAgentId = draft?.agentId;
+  useEffect(() => {
+    if (draftAgentId) loadPoseImages(draftAgentId);
+  }, [draftAgentId]);
+
+  if (!draft) return null;
 
   /** 点选模型时一次写入供应商与模型，两者始终成对来自同一次点选 */
-  const handleModelChange = ({ provider, model }: ModelConfig) => {
-    setProvider(provider);
-    setModelId(model);
-  };
+  const handleModelChange = ({ provider, model }: ModelConfig) =>
+    patchAgentDraft({ provider, modelId: model });
 
   /** 暂存头像上传的 base64 预览与原始文件，保存时统一提交 */
-  const handleAvatarUpload = (file: File, dataUrl: string) => {
-    setPreviewDataUrl(dataUrl);
-    setPendingAvatarFile(file);
-  };
+  const handleAvatarUpload = (file: File, dataUrl: string) =>
+    patchAgentDraft({ avatarPreviewUrl: dataUrl, pendingAvatarFile: file });
 
   /**
    * 处理立绘上传，加入待保存列表。
@@ -196,34 +139,36 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
    * 保证陪伴面板始终有默认立绘可显示；否则沿用文件名并去重。
    */
   const handlePoseAdd = (file: File, dataUrl: string, name: string) => {
-    const hasDefault = poseImages.some(
+    const hasDefault = draft.poseImages.some(
       (p) => p.status !== 'deleted' && p.name === 'default'
     );
     const finalName = hasDefault ? generatePoseName(name) : 'default';
     if (!hasDefault) {
       logger.info(`Auto-named new pose to default (original: ${name})`);
     }
-    setPoseImages((prev) => [
-      ...prev,
-      { name: finalName, file, previewUrl: dataUrl, status: 'added' },
-    ]);
-  };
-
-  const handlePoseRemove = (index: number) => {
-    setPoseImages((prev) => {
-      const item = prev[index];
-      if (item.status === 'added') {
-        return prev.filter((_, i) => i !== index);
-      }
-      return prev.map((p, i) =>
-        i === index ? { ...p, status: 'deleted' as const } : p
-      );
+    patchAgentDraft({
+      poseImages: [
+        ...draft.poseImages,
+        { name: finalName, file, previewUrl: dataUrl, status: 'added' },
+      ],
     });
   };
 
-  const handlePoseRename = (index: number, newName: string) => {
-    setPoseImages((prev) =>
-      prev.map((p, i) => {
+  const handlePoseRemove = (index: number) => {
+    const item = draft.poseImages[index];
+    patchAgentDraft({
+      poseImages:
+        item.status === 'added'
+          ? draft.poseImages.filter((_, i) => i !== index)
+          : draft.poseImages.map((p, i) =>
+              i === index ? { ...p, status: 'deleted' as const } : p
+            ),
+    });
+  };
+
+  const handlePoseRename = (index: number, newName: string) =>
+    patchAgentDraft({
+      poseImages: draft.poseImages.map((p, i) => {
         if (i !== index) return p;
         return {
           ...p,
@@ -232,14 +177,13 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
             p.originalName ||
             (p.status === 'existing' ? p.name : p.originalName),
         };
-      })
-    );
-  };
+      }),
+    });
 
   /** 自动生成不重复的立绘名称 */
   const generatePoseName = (baseName: string): string => {
     const existing = new Set(
-      poseImages.filter((p) => p.status !== 'deleted').map((p) => p.name)
+      draft.poseImages.filter((p) => p.status !== 'deleted').map((p) => p.name)
     );
     if (!existing.has(baseName)) return baseName;
     let i = 1;
@@ -248,74 +192,72 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
   };
 
   /** 暂存背景图上传的 base64 预览与原始文件，保存时统一提交 */
-  const handleBgUpload = (file: File, dataUrl: string) => {
-    setBgPreviewUrl(dataUrl);
-    setPendingBgFile(file);
-    setBgDeleted(false);
-  };
+  const handleBgUpload = (file: File, dataUrl: string) =>
+    patchAgentDraft({
+      bgPreviewUrl: dataUrl,
+      pendingBgFile: file,
+      bgDeleted: false,
+    });
 
   /** 移除背景图预览与暂存文件，编辑已有 Agent 时标记待删除 */
-  const handleBgRemove = () => {
-    setBgPreviewUrl(undefined);
-    setPendingBgFile(null);
-    if (editingAgentId) {
-      setBgDeleted(true);
-    }
-  };
+  const handleBgRemove = () =>
+    patchAgentDraft({
+      bgPreviewUrl: undefined,
+      pendingBgFile: null,
+      bgDeleted: draft.agentId !== null,
+    });
 
   /** 切换音色，清空音色时同步重置语音语言 */
-  const handleVoiceChange = (v: string) => {
-    if (v === '') {
-      setVoiceId('');
-      setVoiceLanguage('default');
-    } else {
-      setVoiceId(v);
-    }
-  };
+  const handleVoiceChange = (v: string) =>
+    patchAgentDraft(
+      v === '' ? { voiceId: '', voiceLanguage: 'default' } : { voiceId: v }
+    );
 
   /** 保存 Agent 配置及形象资源：先保存基本信息，再并行上传/删除/重命名立绘和背景图 */
   const handleSave = async () => {
-    if (!name.trim()) return;
+    if (!draft.name.trim()) return;
 
-    setIsLoading(true);
+    hydrateAgentDraft({ saving: true });
     try {
-      let savedId = editingAgentId;
+      let savedId = draft.agentId;
+      /** 没选模型就不写默认模型，角色没有默认模型时聊天页会让用户先选一个 */
+      const defaultModel = draft.modelId
+        ? { provider: draft.provider, model: draft.modelId }
+        : null;
 
-      if (editingAgentId) {
-        if (pendingAvatarFile) {
-          await uploadAvatar(editingAgentId, pendingAvatarFile);
+      if (draft.agentId) {
+        if (draft.pendingAvatarFile) {
+          await uploadAvatar(draft.agentId, draft.pendingAvatarFile);
         }
 
         const input: AgentConfigUpdate = {
-          name: name.trim(),
-          description: description.trim() || undefined,
-          defaultModel: { provider, model: modelId },
-          systemPrompt,
-          maxSteps: parseInt(maxSteps) || 50,
-          defaultWorkspacePath: defaultWorkspacePath || '',
-          voiceId: voiceId || undefined,
-          voiceLanguage: voiceId ? voiceLanguage : undefined,
+          name: draft.name.trim(),
+          description: draft.description.trim() || undefined,
+          defaultModel,
+          systemPrompt: draft.systemPrompt,
+          maxSteps: parseInt(draft.maxSteps) || 50,
+          defaultWorkspacePath: draft.defaultWorkspacePath || '',
+          voiceId: draft.voiceId || undefined,
+          voiceLanguage: draft.voiceId ? draft.voiceLanguage : undefined,
         };
-        await updateAgentById(editingAgentId, input);
+        await updateAgentById(draft.agentId, input);
       } else {
         const input: AgentConfigInput = {
-          name: name.trim(),
-          description: description.trim() || undefined,
-          defaultModel: { provider, model: modelId },
-          systemPrompt,
+          name: draft.name.trim(),
+          description: draft.description.trim() || undefined,
+          defaultModel,
+          systemPrompt: draft.systemPrompt,
           skillNames: [],
-          maxSteps: parseInt(maxSteps) || 50,
-          defaultWorkspacePath: defaultWorkspacePath || '',
-          voiceId: voiceId || undefined,
-          voiceLanguage: voiceId ? voiceLanguage : undefined,
+          maxSteps: parseInt(draft.maxSteps) || 50,
+          defaultWorkspacePath: draft.defaultWorkspacePath || '',
+          voiceId: draft.voiceId || undefined,
+          voiceLanguage: draft.voiceId ? draft.voiceLanguage : undefined,
         };
         const newAgent = await createNewAgent(input);
         savedId = newAgent?.id || null;
 
-        if (newAgent && pendingAvatarFile && previewDataUrl) {
-          setAvatarPreview(newAgent.id, previewDataUrl);
-          await uploadAvatar(newAgent.id, pendingAvatarFile);
-          removeAvatarPreview(newAgent.id);
+        if (newAgent && draft.pendingAvatarFile) {
+          await uploadAvatar(newAgent.id, draft.pendingAvatarFile);
         }
       }
 
@@ -326,14 +268,14 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
       if (savedId) {
         const assetOps: Promise<unknown>[] = [];
 
-        if (pendingBgFile) {
-          assetOps.push(uploadBackgroundImage(savedId, pendingBgFile));
+        if (draft.pendingBgFile) {
+          assetOps.push(uploadBackgroundImage(savedId, draft.pendingBgFile));
         }
-        if (bgDeleted) {
+        if (draft.bgDeleted) {
           assetOps.push(deleteBackgroundImage(savedId));
         }
 
-        for (const pose of poseImages) {
+        for (const pose of draft.poseImages) {
           if (pose.status === 'added' && pose.file) {
             assetOps.push(uploadPoseImage(savedId, pose.name, pose.file));
           }
@@ -358,47 +300,40 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
         }
 
         // 新建角色的 POST 响应早于形象上传，重取补正头像哈希
-        if (!editingAgentId) {
-          await useAgentStore.getState().refreshAgentById(savedId);
+        if (!draft.agentId) {
+          await refreshAgentById(savedId);
         }
       }
 
+      logger.info(
+        `[AgentEditor] saved: ${draft.agentId ? `edit ${draft.agentId}` : `create ${savedId}`}`
+      );
       closeAgentEditor();
     } catch (error) {
       logger.error('Failed to save agent:', error);
     } finally {
-      setIsLoading(false);
+      hydrateAgentDraft({ saving: false });
     }
   };
 
   /** 删除当前编辑的 Agent 并返回聊天页面 */
   const handleDelete = () => {
-    if (editingAgentId && onDelete) {
+    if (draft.agentId && onDelete) {
       if (!confirm(t('agentEditor.confirmDelete'))) return;
-      onDelete(editingAgentId);
+      onDelete(draft.agentId);
       closeAgentEditor();
     }
   };
 
-  const previewAgent: AgentConfig = {
-    id: editingAgentId || 'preview',
-    name: name || 'A',
-    description,
-    avatarHash: editingAgent?.avatarHash,
-    systemPrompt,
-    defaultModel: { provider, model: modelId },
-    maxSteps: parseInt(maxSteps) || 50,
-    skillNames: [],
-    defaultWorkspacePath,
-    voiceId: voiceId || undefined,
-    voiceLanguage: voiceId ? voiceLanguage : undefined,
-    createdAt: 0,
-    updatedAt: 0,
+  const previewAgent: AvatarAgent = {
+    id: draft.agentId ?? 'preview',
+    name: draft.name || 'A',
+    avatarHash: draft.avatarHash,
   };
 
   // 立绘展示列表：隐藏已删除项，default 立绘固定排在最前
   const visiblePoseImages = (() => {
-    const visible = poseImages.filter((p) => p.status !== 'deleted');
+    const visible = draft.poseImages.filter((p) => p.status !== 'deleted');
     const def = visible.find((p) => p.name === 'default');
     const rest = visible.filter((p) => p.name !== 'default');
     return def ? [def, ...rest] : rest;
@@ -406,33 +341,33 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
 
   /** 将展示列表索引映射回完整 poseImages 数组的原始索引 */
   const poseActualIndex = (index: number) =>
-    poseImages.indexOf(visiblePoseImages[index]);
+    draft.poseImages.indexOf(visiblePoseImages[index]);
 
   return (
     <div className="h-full w-full flex flex-col bg-muted">
       <div className="shrink-0 flex items-center gap-2 px-5 h-[65px] border-b border-border bg-muted">
-        <BackButton onClick={closeAgentEditor} />
+        <BackButton onClick={() => requestLeaveAgentEditor()} />
         <h1 className="text-title-page font-bold text-foreground">
-          {editingAgentId
+          {draft.agentId
             ? t('agentEditor.editAgent')
             : t('agentEditor.addAgent')}
         </h1>
         <div className="flex-1" />
         <div className="flex gap-2">
           <button
-            onClick={closeAgentEditor}
+            onClick={() => requestLeaveAgentEditor()}
             className="rounded-lg border border-border h-8 px-5 text-body hover:bg-muted"
           >
             {t('common.cancel')}
           </button>
           <button
             onClick={handleSave}
-            disabled={!name.trim() || isLoading}
+            disabled={!draft.name.trim() || draft.saving}
             className="bg-foreground text-background hover:bg-foreground/90 rounded-lg h-8 px-5 text-body disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading
+            {draft.saving
               ? t('common.saving')
-              : editingAgentId
+              : draft.agentId
                 ? t('agentEditor.save')
                 : t('agentEditor.add')}
           </button>
@@ -444,48 +379,58 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({
             <div className="flex flex-col gap-4">
               <BasicInfoCard
                 previewAgent={previewAgent}
-                avatarPreviewUrl={previewDataUrl}
-                name={name}
-                onNameChange={setName}
-                description={description}
-                onDescriptionChange={setDescription}
+                avatarPreviewUrl={draft.avatarPreviewUrl}
+                name={draft.name}
+                onNameChange={(name) => patchAgentDraft({ name })}
+                description={draft.description}
+                onDescriptionChange={(description) =>
+                  patchAgentDraft({ description })
+                }
                 onAvatarUpload={handleAvatarUpload}
               />
               <AppearanceCard
-                agentId={editingAgentId}
+                agentId={draft.agentId}
                 poseImages={visiblePoseImages}
                 onPoseAdd={handlePoseAdd}
                 onPoseRemove={(idx) => handlePoseRemove(poseActualIndex(idx))}
                 onPoseRename={(idx, newName) =>
                   handlePoseRename(poseActualIndex(idx), newName)
                 }
-                bgPreviewUrl={bgPreviewUrl}
+                bgPreviewUrl={draft.bgPreviewUrl}
                 onBgUpload={handleBgUpload}
                 onBgRemove={handleBgRemove}
-                onBgPreviewError={() => setBgPreviewUrl(undefined)}
+                onBgPreviewError={() =>
+                  hydrateAgentDraft({ bgPreviewUrl: undefined })
+                }
               />
               <ModelConfigCard
                 providers={providers}
-                provider={provider}
-                modelId={modelId}
+                provider={draft.provider}
+                modelId={draft.modelId}
                 onModelChange={handleModelChange}
-                maxSteps={maxSteps}
-                onMaxStepsChange={setMaxSteps}
-                systemPrompt={systemPrompt}
-                onSystemPromptChange={setSystemPrompt}
+                maxSteps={draft.maxSteps}
+                onMaxStepsChange={(maxSteps) => patchAgentDraft({ maxSteps })}
+                systemPrompt={draft.systemPrompt}
+                onSystemPromptChange={(systemPrompt) =>
+                  patchAgentDraft({ systemPrompt })
+                }
               />
               <VoiceCard
                 voices={voices}
-                voiceId={voiceId}
+                voiceId={draft.voiceId}
                 onVoiceChange={handleVoiceChange}
-                voiceLanguage={voiceLanguage}
-                onVoiceLanguageChange={setVoiceLanguage}
+                voiceLanguage={draft.voiceLanguage}
+                onVoiceLanguageChange={(voiceLanguage) =>
+                  patchAgentDraft({ voiceLanguage })
+                }
               />
               <WorkspaceCard
-                value={defaultWorkspacePath}
-                onChange={setDefaultWorkspacePath}
+                value={draft.defaultWorkspacePath}
+                onChange={(defaultWorkspacePath) =>
+                  patchAgentDraft({ defaultWorkspacePath })
+                }
               />
-              {editingAgentId && (
+              {draft.agentId && (
                 <div className="flex justify-center pb-6">
                   <button
                     onClick={handleDelete}

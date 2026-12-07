@@ -15,6 +15,7 @@ import type {
   UsageSnapshot,
   CompressionFailReason,
   CompressionRecord,
+  ModelConfig,
 } from '@persona/shared';
 import {
   buildPreviewText,
@@ -28,7 +29,8 @@ import {
   WebSocketClient,
   resolveTimelineIconUrl,
 } from '../lib/api';
-import { getOrCreateDeviceId } from '../lib/device-id';
+import { getInitiatorDeviceId } from '../lib/device-id';
+import { WINDOW_KIND } from '../lib/window-kind';
 import { toContentBlocks, fromContentBlocks } from '../lib/attachments';
 import type { UIAttachment } from '../types/chat';
 import { toast } from './toastStore';
@@ -39,6 +41,10 @@ import { useAgentStore } from './agentStore';
 import { useSessionStore, stripLastTextThought } from './sessionStore';
 import { usePerformanceStore } from './performanceStore';
 import { useVoiceStore } from './voiceStore';
+import { useProviderStore } from './providerStore';
+
+/** 缓存变更驱动界面刷新的去抖间隔，主窗口和小窗共用一个数，把连续的写合并成一次重载 */
+export const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
 /**
  * 将 step_complete 消息中的思考过程和工具调用转换为 Thought 数组。
@@ -224,6 +230,53 @@ function withLoadingState(sessionState: SessionChatState): SessionChatState {
     isLoading: true,
     liveRun: { steps: [] },
   };
+}
+
+/**
+ * 发送前的本地拒收：用户消息照常上屏，紧跟一条红底提示，不进生成态也不发起回合。
+ * 断连与供应商没有密钥两种情况共用，提示文案由调用方给。
+ */
+function appendLocalRejection(
+  sessionId: string,
+  content: string,
+  messageExtra: Partial<UIMessage> | undefined,
+  reason: string
+): void {
+  useChatStore.setState((state) => {
+    const newStates = new Map(state.sessionStates);
+    const sessionState = newStates.get(sessionId) || {
+      messages: [],
+      isLoading: false,
+      ...emptyPending(),
+    };
+    newStates.set(sessionId, {
+      messages: [
+        ...sessionState.messages,
+        createMessage('user', content, messageExtra),
+        createMessage('error', reason),
+      ],
+      isLoading: false,
+      ...emptyPending(),
+    });
+    return { sessionStates: newStates };
+  });
+}
+
+/**
+ * 这一回合要用的模型，会话自带优先，否则取角色默认，与服务端拼运行配置的取法一致。
+ * 两处都没有时返回 null，角色照模板建出来又跳过了模型页就是这种情况。
+ */
+function resolveTurnModel(
+  agentId: string,
+  sessionId: string
+): ModelConfig | null {
+  return (
+    useSessionStore.getState().sessions.find((s) => s.id === sessionId)
+      ?.model ??
+    useAgentStore.getState().agents.find((a) => a.id === agentId)
+      ?.defaultModel ??
+    null
+  );
 }
 
 /** 单个 session 的聊天状态 */
@@ -441,27 +494,12 @@ export const useChatStore = create<ChatStore>((set, get) => {
       const messageExtra = attachments.length > 0 ? { attachments } : undefined;
 
       if (connectionStatus !== 'connected') {
-        set((state) => {
-          const newStates = new Map(state.sessionStates);
-          const sessionState = newStates.get(sessionId) || {
-            messages: [],
-            isLoading: false,
-            ...emptyPending(),
-          };
-          newStates.set(sessionId, {
-            messages: [
-              ...sessionState.messages,
-              createMessage('user', content, messageExtra),
-              createMessage(
-                'error',
-                'Cannot connect to server. Please ensure Agent Server is running.'
-              ),
-            ],
-            isLoading: false,
-            ...emptyPending(),
-          });
-          return { sessionStates: newStates };
-        });
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          'Cannot connect to server. Please ensure Agent Server is running.'
+        );
         toast.error('Cannot connect to server');
         return;
       }
@@ -504,6 +542,52 @@ export const useChatStore = create<ChatStore>((set, get) => {
         } catch {
           toast.error(i18n.t('inputBox.queueFailed'));
         }
+        return;
+      }
+
+      // 发起新回合前的两项本地预检。忙时插话进的是正在跑的回合，模型在回合开始时已经固化，不走这里
+      /** 会话与角色都没有模型时发不出回合，角色照模板建出来又跳过了模型页就是这种情况 */
+      const turnModel = resolveTurnModel(agentId, sessionId);
+      if (!turnModel) {
+        logger.warn('Turn rejected, no model for the turn', {
+          sessionId,
+          agentId,
+        });
+        const agentName = useAgentStore
+          .getState()
+          .agents.find((a) => a.id === agentId)?.name;
+        // 小窗里没有模型选择器，这条提示让它去主窗口选，文案另给一条
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          i18n.t(
+            WINDOW_KIND === 'mini'
+              ? 'mini.modelMissing'
+              : 'inputBox.modelMissing',
+            {
+              name: agentName ?? agentId,
+            }
+          )
+        );
+        return;
+      }
+
+      /** 没有密钥的供应商发不出回合，服务端拼运行配置时会抛错，这里在本地先拦下并把原因说清楚 */
+      const turnProvider = useProviderStore
+        .getState()
+        .providers.find((p) => p.id === turnModel.provider);
+      if (turnProvider && !turnProvider.hasAuth) {
+        logger.warn('Turn rejected, provider has no key', {
+          sessionId,
+          provider: turnProvider.id,
+        });
+        appendLocalRejection(
+          sessionId,
+          content,
+          messageExtra,
+          i18n.t('inputBox.providerKeyMissing', { provider: turnProvider.name })
+        );
         return;
       }
 
@@ -702,8 +786,9 @@ export const useChatStore = create<ChatStore>((set, get) => {
           break;
         }
 
-        case 'app_notification': {
-          // 外部（App）触发的回合：与用户发消息一样切生成态，
+        case 'app_notification':
+        case 'task_trigger': {
+          // 来源触发的回合，App 通知与定时任务触发共用：与用户发消息一样切生成态，
           // 首步 step_complete 现场创建助手消息并填入，而非被 isLoading 守卫丢弃
           const sessionId = msg.sessionId;
           set((state) => {
@@ -714,8 +799,9 @@ export const useChatStore = create<ChatStore>((set, get) => {
             }
             return { sessionStates: newStates };
           });
-          logger.info('App notification received', {
+          logger.info('Origin message received', {
             sessionId,
+            kind: msg.type,
             source: msg.source,
           });
           break;
@@ -736,7 +822,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 : m
             );
             // 服务端有而本地没有的条目：本窗口刚发的与其他客户端写入的插话，补灰气泡；
-            // app 来源的通知不在聊天窗口显示，直接过滤
+            // app 来源的通知不在聊天窗口显示，直接过滤，剩下的都是 user 来源
             const localPendingIds = new Set(
               messages
                 .filter((m) => m.pendingId)
@@ -750,8 +836,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 return createMessage('user', parsed.text, {
                   queued: true,
                   pendingId: p.id,
-                  source: p.source === 'app' ? ('app' as const) : undefined,
-                  sourceName: p.sourceName,
                   ...(parsed.attachments.length > 0
                     ? { attachments: parsed.attachments }
                     : {}),
@@ -1100,7 +1184,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_ready': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_ready ignored: initiated by another device');
             break;
@@ -1126,7 +1210,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
         case 'speak_error': {
           if (
             msg.initiatorDeviceId &&
-            msg.initiatorDeviceId !== getOrCreateDeviceId()
+            msg.initiatorDeviceId !== getInitiatorDeviceId()
           ) {
             logger.info('speak_error ignored: initiated by another device');
             break;

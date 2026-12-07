@@ -176,9 +176,9 @@ function getCloudflaredPath(): string {
 }
 
 /**
- * 返回初始 Agent 播种模板目录。
+ * 返回初始角色模板目录。
  * dev 模式下位于仓库 packages/server/templates，生产模式位于 resources/templates。
- * 通过环境变量传递给 server 进程，播种语言由 server 端检测。
+ * 通过环境变量传递给 server 进程，档案语言由引导提交按界面语言指定。
  */
 function getTemplatesPath(): string {
   if (is.dev) {

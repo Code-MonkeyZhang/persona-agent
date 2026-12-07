@@ -12,10 +12,20 @@ export {
   AgentConfigSchema,
   AgentConfigInputSchema,
   AgentConfigUpdateSchema,
+  INITIAL_AGENT_TEMPLATES,
+  isInitialAgentTemplate,
+  LandingProfileSchema,
+  LandingTemplateProfileSchema,
+  LandingCommitSchema,
   type AgentConfig,
   type AgentConfigInput,
   type AgentConfigUpdate,
   type AgentSeedStatus,
+  type InitialAgentTemplate,
+  type LandingProfile,
+  type LandingTemplateProfile,
+  type LandingCommit,
+  type LandingCommitResult,
 } from './agent.js';
 export type {
   ContentBlock,
@@ -29,6 +39,8 @@ export type {
   ErrorMessage,
   /** 存储层的 App 通知消息；WS 事件版本见 ws.ts 的 AppNotificationEvent */
   AppNotificationMessage,
+  /** 存储层的定时任务触发消息；WS 事件版本见 ws.ts 的 TaskTriggerEvent */
+  TaskTriggerMessage,
   /** 存储层的运行时上下文注入消息；前端不渲染 */
   ContextMessage,
   Message,
@@ -95,6 +107,7 @@ export {
 } from './launcher.js';
 export type { HandshakeInfo } from './handshake.js';
 export * from './ws.js';
+export * from './task.js';
 export type { ProviderStatus } from './provider.js';
 export type {
   McpServerStatus,
@@ -117,6 +130,7 @@ export {
   stepPhrase,
   BUILTIN_TOOLSET_IDS,
   POSE_TOOLSET_ID,
+  TASK_TOOLSET_ID,
   type NarrationTranslate,
   type NarrationStep,
 } from './tool-summary.js';

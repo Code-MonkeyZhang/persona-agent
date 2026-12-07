@@ -13,6 +13,7 @@ import * as fs from 'fs';
 import { initStore } from './store';
 import { shouldHideOnClose } from './close-behavior';
 import { TrayController } from './tray';
+import { MiniWindowController } from './mini-window';
 import { registerCacheIpc } from './cache/cache-ipc';
 import { ImageCache } from './image/image-cache';
 import { attachmentsDirFor } from './cache/cache-layout';
@@ -24,7 +25,20 @@ import { HostManager } from './host/host-manager';
 import { LocalHostProvider } from './host/local-host-provider';
 import { IPC } from '@shared/channels';
 import type { ProxyFetchOptions, SelectFolderOptions } from '@shared/api';
-import { setupUpdater } from './updater';
+import {
+  isMiniScale,
+  MINI_WINDOW_KIND,
+  MINI_WINDOW_PARAM,
+} from '@shared/mini-window';
+import pkg from 'electron-updater';
+import { UpdateManager } from './updater';
+
+/**
+ * electron-updater 是 CommonJS 包，autoUpdater 挂在 exports 的 getter 上。
+ * 主进程是 ESM，具名导入要靠 Node 静态分析认出这个名字，认不出时应用在加载阶段就抛错，
+ * 所以从默认导出上解构。
+ */
+const { autoUpdater } = pkg;
 
 const isMac = process.platform === 'darwin';
 
@@ -42,41 +56,42 @@ if (!app.requestSingleInstanceLock()) {
  */
 function bootstrapApp(): void {
   // 日志配置。dev 与正式版统一写入用户数据目录 logs/desktop.log，与 server
-  // 的 agent-server.log 同目录，每次启动清空，路径规则与 server 侧 util/paths.ts 一致
+  // 的 agent-server.log 同目录，写到体积上限由 electron-log 自动滚动，路径规则与 server 侧 util/paths.ts 一致
   if (!xdgData) {
     throw new Error('Unable to determine XDG data directory');
   }
   const DATA_DIR = join(xdgData, 'persona-agent');
   const LOGS_DIR = join(DATA_DIR, 'logs');
   const LOG_FILE = join(LOGS_DIR, 'desktop.log');
+  /** 单个日志文件的体积上限，与服务端的 agent-server.log 一致 */
+  const LOG_MAX_BYTES = 5 * 1024 * 1024;
 
   /** 本机服务端的提供方式，HostManager 通过它拿到本机那条连接 */
   const localProvider = new LocalHostProvider();
 
-  /** 镜像库数据变化时通知全部窗口 */
-  function broadcastCacheChanged(): void {
+  /** 向所有还活着的窗口推一条消息，镜像变更、连接变更、更新状态、小窗的开关和两项设置都走这里 */
+  function broadcastToAll(channel: string, ...args: unknown[]): void {
     for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send(IPC.CACHE_CHANGED);
+      if (!win.isDestroyed()) {
+        win.webContents.send(channel, ...args);
+      }
     }
   }
 
   /** 连接事实的唯一来源，渲染层与镜像层只认它给出的连接 */
-  const hostManager = new HostManager(
-    localProvider,
-    DATA_DIR,
-    broadcastCacheChanged
+  const hostManager = new HostManager(localProvider, DATA_DIR, () =>
+    broadcastToAll(IPC.CACHE_CHANGED)
   );
 
   // 连接变更广播给全部窗口，渲染层据此换地址重连重追平
   hostManager.subscribe((snapshot) => {
-    for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send(IPC.CONNECTION_CHANGED, snapshot);
-    }
+    broadcastToAll(IPC.CONNECTION_CHANGED, snapshot);
   });
 
   /**
    * 从 server 的 config.yaml 读取日志开关
    * 文件由 server 侧 yaml.stringify 写出，行格式固定，按行匹配即可
+   * 读不到开关时按开处理，与服务端 config.ts 的默认值一致
    */
   function readEnableLogging(): boolean {
     try {
@@ -84,10 +99,9 @@ function bootstrapApp(): void {
         join(DATA_DIR, 'config', 'config.yaml'),
         'utf-8'
       );
-      const match = content.match(/^enableLogging:\s*(true|false)\s*$/m);
-      return match?.[1] === 'true';
+      return !/^enableLogging:\s*false\s*$/m.test(content);
     } catch {
-      return false;
+      return true;
     }
   }
 
@@ -102,10 +116,8 @@ function bootstrapApp(): void {
     log.transports.file.level = enabled ? 'info' : false;
   }
 
-  if (fs.existsSync(LOG_FILE)) {
-    fs.unlinkSync(LOG_FILE);
-  }
   log.transports.file.resolvePath = () => LOG_FILE;
+  log.transports.file.maxSize = LOG_MAX_BYTES;
   setFileLogging(readEnableLogging());
   if (is.dev) {
     log.transports.console.level = false;
@@ -138,18 +150,47 @@ function bootstrapApp(): void {
     return hostId ? imageCacheFor(hostId) : null;
   }
 
-  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入 */
-  const trayController = new TrayController({
+  /** 主窗口的引用，建窗时赋值，真关闭时置回 null。窗口控制、唤回与小窗的初始位置都认它，不按创建顺序猜 */
+  let mainWindow: BrowserWindow | null = null;
+
+  /** 小窗的开关、悬停显示或者小窗置顶变了都走同一条路，推给所有窗口，托盘菜单的字跟着换 */
+  const announceMiniChange = (channel: string, value: boolean): void => {
+    broadcastToAll(channel, value);
+    trayController.refreshMenu();
+  };
+
+  /** 小窗控制器：开关、位置记忆、悬停显示和小窗置顶在 electron-store，主窗口位置与建窗经依赖注入。开关和两项设置一变就推给所有窗口 */
+  const miniWindowController = new MiniWindowController({
     store: initStore(),
-    getMainWindow: () => BrowserWindow.getAllWindows()[0] ?? null,
-    createMainWindow: () => createWindow(),
+    getMainWindowBounds: () => mainWindow?.getBounds() ?? null,
+    createMiniWindow,
+    onChange: (open) => announceMiniChange(IPC.WINDOW_MINI_CHANGED, open),
+    onHoverRevealChange: (enabled) =>
+      announceMiniChange(IPC.WINDOW_MINI_HOVER_REVEAL_CHANGED, enabled),
+    onAlwaysOnTopChange: (enabled) =>
+      announceMiniChange(IPC.WINDOW_MINI_ALWAYS_ON_TOP_CHANGED, enabled),
   });
 
-  // 再次启动应用时唤回驻留窗口；启动未完成时窗口还没建，忽略即可由首窗接管
+  /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入，菜单里小窗的开关、悬停显示和小窗置顶走小窗控制器 */
+  const trayController = new TrayController({
+    store: initStore(),
+    getMainWindow: () => mainWindow,
+    createMainWindow: () => createWindow(),
+    miniWindow: miniWindowController,
+  });
+
+  /** 更新流程的唯一状态源，状态一变推给所有窗口，安装前后经 provider 与 HostManager 停起本机服务 */
+  const updateManager = new UpdateManager({
+    updater: autoUpdater,
+    broadcast: (status) => broadcastToAll(IPC.UPDATER_STATUS_CHANGED, status),
+    stopLocalServer: () => localProvider.stop(),
+    restartLocalServer: () => hostManager.restartLocal(),
+    store: initStore(),
+  });
+
+  /** 再次启动应用时唤回驻留窗口。启动未完成或者主窗口已真关闭时 mainWindow 还是空，忽略即可 */
   app.on('second-instance', () => {
-    if (BrowserWindow.getAllWindows().length > 0) {
-      trayController.showMainWindow();
-    }
+    if (mainWindow) trayController.showMainWindow();
   });
 
   /** 应用主入口 */
@@ -282,22 +323,88 @@ function bootstrapApp(): void {
       }
     );
 
-    // IPC：窗口控制操作
-    ipcMain.handle(IPC.WINDOW_MINIMIZE, () =>
-      BrowserWindow.getFocusedWindow()?.minimize()
+    /** 发请求的窗口，窗口已销毁或者来源不明时为 null */
+    function senderWindow(
+      event: Electron.IpcMainInvokeEvent
+    ): BrowserWindow | null {
+      const win = BrowserWindow.fromWebContents(event.sender);
+      return win && !win.isDestroyed() ? win : null;
+    }
+
+    /** IPC 传进来的布尔值，类型不对时记一条 warn 返回 null，主进程不因一条坏消息改动设置 */
+    function booleanArg(what: string, value: unknown): boolean | null {
+      if (typeof value !== 'boolean') {
+        log.warn(
+          `[mini-window] rejected ${what} of wrong type ${typeof value}`
+        );
+        return null;
+      }
+      return value;
+    }
+
+    // IPC：窗口控制操作，操作的是发请求的那个窗口。焦点落在小窗上时，主窗口自己的按钮仍然操作主窗口
+    ipcMain.handle(IPC.WINDOW_MINIMIZE, (event) =>
+      senderWindow(event)?.minimize()
     );
-    ipcMain.handle(IPC.WINDOW_MAXIMIZE, () =>
-      BrowserWindow.getFocusedWindow()?.maximize()
+    ipcMain.handle(IPC.WINDOW_MAXIMIZE, (event) =>
+      senderWindow(event)?.maximize()
     );
-    ipcMain.handle(IPC.WINDOW_UNMAXIMIZE, () =>
-      BrowserWindow.getFocusedWindow()?.unmaximize()
+    ipcMain.handle(IPC.WINDOW_UNMAXIMIZE, (event) =>
+      senderWindow(event)?.unmaximize()
     );
-    ipcMain.handle(IPC.WINDOW_CLOSE, () =>
-      BrowserWindow.getFocusedWindow()?.close()
-    );
+    ipcMain.handle(IPC.WINDOW_CLOSE, (event) => senderWindow(event)?.close());
     ipcMain.handle(
       IPC.WINDOW_IS_MAXIMIZED,
-      () => BrowserWindow.getFocusedWindow()?.isMaximized() ?? false
+      (event) => senderWindow(event)?.isMaximized() ?? false
+    );
+
+    // IPC：小窗右键菜单里的显示主窗口，和托盘菜单的那一项是同一个方法
+    ipcMain.handle(IPC.WINDOW_SHOW_MAIN, () => trayController.showMainWindow());
+
+    // IPC：小窗的开关、状态与缩放档位，位置和建窗都在 MiniWindowController 里。close 是小窗右键菜单里隐藏小窗用的，只关不开
+    ipcMain.handle(IPC.WINDOW_MINI_TOGGLE, () => miniWindowController.toggle());
+    ipcMain.handle(IPC.WINDOW_MINI_CLOSE, () => miniWindowController.close());
+    ipcMain.handle(IPC.WINDOW_MINI_STATE, () => miniWindowController.isOpen());
+    ipcMain.handle(IPC.WINDOW_MINI_SCALE, (_event, scale: unknown) => {
+      if (!isMiniScale(scale)) {
+        log.warn(`[mini-window] rejected unknown scale ${String(scale)}`);
+        return;
+      }
+      miniWindowController.setScale(scale);
+    });
+
+    // IPC：悬停显示和小窗置顶的读写，事实由主进程 electron-store 持有，设置页、托盘菜单和小窗右键菜单都经 MiniWindowController 改
+    ipcMain.handle(IPC.WINDOW_MINI_HOVER_REVEAL_STATE, () =>
+      miniWindowController.getHoverReveal()
+    );
+    ipcMain.handle(IPC.WINDOW_MINI_ALWAYS_ON_TOP_STATE, () =>
+      miniWindowController.getAlwaysOnTop()
+    );
+    ipcMain.handle(IPC.WINDOW_MINI_HOVER_REVEAL, (_event, enabled: unknown) => {
+      const value = booleanArg('hover reveal', enabled);
+      if (value !== null) miniWindowController.setHoverReveal(value);
+    });
+    ipcMain.handle(
+      IPC.WINDOW_MINI_ALWAYS_ON_TOP,
+      (_event, enabled: unknown) => {
+        const value = booleanArg('always on top', enabled);
+        if (value !== null) miniWindowController.setAlwaysOnTop(value);
+      }
+    );
+
+    // IPC：拖小窗。移动事件每秒上百次，走单向的 send 不走 invoke，来源不是小窗的由控制器拒掉
+    ipcMain.on(
+      IPC.WINDOW_DRAG_START,
+      (event, screenX: number, screenY: number) =>
+        miniWindowController.dragStart(event.sender, { x: screenX, y: screenY })
+    );
+    ipcMain.on(
+      IPC.WINDOW_DRAG_MOVE,
+      (event, screenX: number, screenY: number) =>
+        miniWindowController.dragMove(event.sender, { x: screenX, y: screenY })
+    );
+    ipcMain.on(IPC.WINDOW_DRAG_END, (event) =>
+      miniWindowController.dragEnd(event.sender)
     );
 
     // IPC：将渲染进程日志转发到主进程日志
@@ -320,6 +427,9 @@ function bootstrapApp(): void {
     ipcMain.handle(IPC.SET_CLOSE_TO_TRAY, (_event, enabled: boolean) => {
       trayController.setCloseToTray(enabled);
     });
+
+    // IPC：小窗右键菜单里的退出，和托盘菜单的退出走同一条路
+    ipcMain.handle(IPC.APP_QUIT, () => trayController.quit());
 
     // IPC：代理 HTTP 请求，绕过渲染进程的 CORS 限制
     // 主进程运行在 Node.js 环境，可直接使用全局 fetch，不受浏览器 CORS 策略约束
@@ -370,17 +480,19 @@ function bootstrapApp(): void {
     // 缓存 IPC 注册一次不随切换重建，handler 经 getter 取当前库
     registerCacheIpc(() => hostManager.getCacheDb());
 
-    const mainWindow = createWindow();
-
-    // 安装更新前经 provider 优雅停止本机服务端进程
-    setupUpdater(mainWindow, () => localProvider.stop());
+    // 更新模块先于窗口就位，渲染层一挂载就要查询状态
+    updateManager.start();
+    createWindow();
 
     trayController.setupTray();
 
+    // 上次小窗开着就照着开。主窗口这时已经建好，没存过位置时小窗挨着它摆
+    miniWindowController.restoreAtLaunch();
+
     // macOS 设计惯例：点 Dock 图标在无窗口时重开窗口；closeToTray 驻留时窗口隐藏但存在，走唤回
+    // 主窗口真关闭时小窗已连带关闭，不会出现只剩小窗的情况，所以直接问托盘控制器要主窗口
     app.on('activate', function () {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
-      else trayController.showMainWindow();
+      trayController.showMainWindow();
     });
   });
 
@@ -402,9 +514,10 @@ function bootstrapApp(): void {
   /**
    * 创建主应用窗口
    * 初始化 BrowserWindow、加载渲染进程内容、配置 WebPreferences
+   * 建好赋给 mainWindow，真关闭时置回 null 并连带关掉小窗
    */
   function createWindow(): BrowserWindow {
-    const mainWindow = new BrowserWindow({
+    const win = new BrowserWindow({
       width: 1200,
       height: 800,
       minWidth: 620,
@@ -422,45 +535,55 @@ function bootstrapApp(): void {
         webviewTag: true,
       },
     });
+    mainWindow = win;
 
-    mainWindow.on('maximize', () => {
-      mainWindow.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, true);
+    win.on('maximize', () => {
+      win.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, true);
     });
 
-    mainWindow.on('unmaximize', () => {
-      mainWindow.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, false);
+    win.on('unmaximize', () => {
+      win.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, false);
     });
 
     // 窗口准备好显示时触发，此时内部资源已加载完成
-    mainWindow.on('ready-to-show', () => {
-      mainWindow.show();
+    win.on('ready-to-show', () => {
+      win.show();
     });
 
-    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、开关关闭、linux 与 mac 全屏放行原语义
-    mainWindow.on('close', (event) => {
+    // 真关闭后引用置空并连带关掉小窗。小窗跟着没了不算用户关的，开关不记。关闭驻留关着的时候用户关掉主窗口，小窗跟着关，window-all-closed 才能在 Windows 和 Linux 上触发退出
+    win.on('closed', () => {
+      mainWindow = null;
+      miniWindowController.dispose();
+    });
+
+    // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义
+    win.on('close', (event) => {
       const hide = shouldHideOnClose({
         platform: process.platform,
-        quitting: trayController.isQuitting(),
+        // 安装更新时放行，mac 上库先关窗口再发 before-quit，托盘的退出标志这时还没置上
+        quitting:
+          trayController.isQuitting() ||
+          updateManager.getStatus().state === 'restarting',
         closeToTrayEnabled: trayController.getCloseToTray(),
-        isFullScreen: mainWindow.isFullScreen(),
+        isFullScreen: win.isFullScreen(),
       });
       if (!hide) return;
       event.preventDefault();
-      trayController.hideToTray(mainWindow);
+      trayController.hideToTray(win);
     });
 
     if (process.platform === 'win32') {
       // 隐藏副作用兜底：Alt-Tab 等旁路恢复不经过托盘点击，透明度与任务栏条目在此复原
       const restoreAppearance = (): void => {
-        mainWindow.setOpacity(1);
-        mainWindow.setSkipTaskbar(false);
+        win.setOpacity(1);
+        win.setSkipTaskbar(false);
       };
-      mainWindow.on('show', restoreAppearance);
-      mainWindow.on('restore', restoreAppearance);
+      win.on('show', restoreAppearance);
+      win.on('restore', restoreAppearance);
     }
 
     // 处理窗口内打开新链接的行为，调用系统默认浏览器打开
-    mainWindow.webContents.setWindowOpenHandler((details) => {
+    win.webContents.setWindowOpenHandler((details) => {
       shell.openExternal(details.url);
       return { action: 'deny' };
     });
@@ -468,11 +591,71 @@ function bootstrapApp(): void {
     // 根据环境决定加载页面
     // 开发环境加载 dev server URL，生产环境加载打包后的静态文件
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-      mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL']);
+      win.loadURL(process.env['ELECTRON_RENDERER_URL']);
     } else {
-      mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+      win.loadFile(join(__dirname, '../renderer/index.html'));
     }
 
-    return mainWindow;
+    return win;
+  }
+
+  /**
+   * 创建小窗，和 createWindow 并列，窗口创建只在这一个文件里
+   * - 透明和无边框是建窗参数，运行期改不了，所以一开始就带上
+   * - 透明加可缩放在部分 Windows 10 上有冲突，小窗本来就不可缩放，顺手避开
+   * - 置顶是设置，默认不置顶和普通窗口一样参与叠放，MiniWindowController 在建窗以后按记下来的值设。跨工作区可见
+   * - 地址里带窗口身份的参数，渲染层据此分流到小窗自己的根组件
+   * @param bounds - 位置和大小，由 MiniWindowController 算好传进来
+   */
+  function createMiniWindow(bounds: Electron.Rectangle): BrowserWindow {
+    const win = new BrowserWindow({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      show: false,
+      frame: false,
+      transparent: true,
+      backgroundColor: '#00000000',
+      hasShadow: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.cjs'),
+        sandbox: false,
+        nodeIntegration: false,
+        contextIsolation: true,
+      },
+    });
+
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+
+    // 等首帧画完再显示，透明窗口先显示会闪一下白底
+    win.on('ready-to-show', () => {
+      win.show();
+    });
+
+    // 回复里的链接用系统浏览器打开，不在小窗里导航走
+    win.webContents.setWindowOpenHandler((details) => {
+      shell.openExternal(details.url);
+      return { action: 'deny' };
+    });
+
+    // 和主窗口同一个 bundle，地址多一个窗口身份的参数
+    if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+      win.loadURL(
+        `${process.env['ELECTRON_RENDERER_URL']}?${MINI_WINDOW_PARAM}=${MINI_WINDOW_KIND}`
+      );
+    } else {
+      win.loadFile(join(__dirname, '../renderer/index.html'), {
+        query: { [MINI_WINDOW_PARAM]: MINI_WINDOW_KIND },
+      });
+    }
+
+    return win;
   }
 }

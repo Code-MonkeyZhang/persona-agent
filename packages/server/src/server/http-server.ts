@@ -10,7 +10,9 @@ import { createServer as createHttpServer } from 'http';
 import { Logger } from '../util/logger.js';
 import { createProviderRouter, createAuthRouter } from './routers/auth.js';
 import { createAgentRouter, type SessionManagersMap } from './routers/agent.js';
+import { createLandingRouter } from './routers/landing.js';
 import { createSessionRouter } from './routers/session.js';
+import { createTaskRouter } from './routers/task.js';
 import { createChatRouter } from './routers/chat.js';
 import { createTtsRouter } from './routers/tts.js';
 import { createVoiceRouter } from './routers/voice.js';
@@ -22,8 +24,16 @@ import { createMarketplaceRouter } from './routers/marketplace.js';
 import { createTunnelRouter } from './routers/tunnel.js';
 import { createPairRouter } from './routers/pair.js';
 import { createRuntimesRouter } from './routers/runtimes.js';
-import { createAssetsRouter } from './routers/assets.js';
-import { createAvatarRouter } from './routers/avatar.js';
+import {
+  createAssetsRouter,
+  agentAssetDirs,
+  templateAssetDirs,
+} from './routers/assets.js';
+import {
+  createAvatarRouter,
+  agentAvatarPath,
+  templateAvatarPath,
+} from './routers/avatar.js';
 import { createChangesRouter } from './routers/changes.js';
 import { createHandshakeRouter } from './routers/handshake.js';
 import { createDeviceRouter } from './routers/device.js';
@@ -96,8 +106,8 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-/** Global session managers map */
-const sessionManagers: SessionManagersMap = new Map();
+/** Global session managers map。调度器与各路由都要这张表，所以导出 */
+export const sessionManagers: SessionManagersMap = new Map();
 
 /**
  * 给所有Agent创建对应的SessionStore, 然后保存在SessionManagersMap映射关系。
@@ -218,9 +228,26 @@ app.use('/api/runtimes', createRuntimesRouter());
 app.use('/api/tunnel', createTunnelRouter());
 app.use('/api/pair', createPairRouter());
 app.use('/api/agents', createAgentRouter(sessionManagers));
-app.use('/api/agents/:agentId/assets', createAssetsRouter());
-app.use('/api/agents/:agentId/avatar', createAvatarRouter());
+app.use(
+  '/api/agents/:agentId/assets',
+  createAssetsRouter(agentAssetDirs, true)
+);
+app.use(
+  '/api/agents/:agentId/avatar',
+  createAvatarRouter(agentAvatarPath, true)
+);
+// 随包模板的素材只读挂载，引导期间还没建的角色按模板名读安装目录里的原件
+app.use(
+  '/api/templates/:template/assets',
+  createAssetsRouter(templateAssetDirs, false)
+);
+app.use(
+  '/api/templates/:template/avatar',
+  createAvatarRouter(templateAvatarPath, false)
+);
+app.use('/api/landing', createLandingRouter(sessionManagers));
 app.use('/api/agents/:agentId/sessions', createSessionRouter(sessionManagers));
+app.use('/api/agents/:agentId/tasks', createTaskRouter(sessionManagers));
 app.use(
   '/api/agents/:agentId/sessions/:sessionId/chat',
   createChatRouter(sessionManagers)

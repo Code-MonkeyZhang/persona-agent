@@ -79,8 +79,8 @@ export const getOAuthTokensPath = () =>
   path.join(getMcpDir(), 'oauth-tokens.json');
 
 /**
- * 初始 Agent 播种状态文件路径（config/agent-seed.json）。
- * 记录「播种发生过没有」的一次性事实，防删除后复活。
+ * 初始角色记录文件路径（config/agent-seed.json）。
+ * 记引导走完没有与哪两个是初始角色，只在首次启动的检测与引导提交两个时刻被写。
  */
 export const getAgentSeedStatusPath = () =>
   path.join(getConfigDir(), 'agent-seed.json');
@@ -136,4 +136,40 @@ export function getAgentAssetsBackgroundsDir(agentId: string): string {
 
 export function getAgentMemoryDir(agentId: string): string {
   return path.join(getAgentDir(agentId), 'memory');
+}
+
+// --- Template paths ---
+
+/** 随包模板目录，桌面端主进程经 PERSONA_AGENT_TEMPLATE_DIR 注入，未注入时为 null */
+export const getTemplatesDir = (): string | null =>
+  process.env['PERSONA_AGENT_TEMPLATE_DIR'] || null;
+
+/**
+ * 模板目录的根。
+ * 未注入时抛错而不是回落到相对路径，相对路径会读到工作目录去。
+ */
+function requireTemplatesDir(): string {
+  const dir = getTemplatesDir();
+  if (!dir) throw new Error('PERSONA_AGENT_TEMPLATE_DIR is not set');
+  return dir;
+}
+
+export function getTemplateProfileDir(template: string, lang: string): string {
+  return path.join(requireTemplatesDir(), template, lang);
+}
+
+export function getTemplateAssetsDir(template: string): string {
+  return path.join(requireTemplatesDir(), template, 'assets');
+}
+
+export function getTemplateAvatarPath(template: string): string {
+  return path.join(getTemplateAssetsDir(template), 'avatar.png');
+}
+
+export function getTemplateAssetsPoseDir(template: string): string {
+  return path.join(getTemplateAssetsDir(template), 'pose');
+}
+
+export function getTemplateAssetsBackgroundsDir(template: string): string {
+  return path.join(getTemplateAssetsDir(template), 'backgrounds');
 }

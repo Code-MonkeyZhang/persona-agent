@@ -1,0 +1,9 @@
+{
+  "name": "Deepseek Guy",
+  "description": "A male personification of the DeepSeek model family",
+  "defaultModel": null,
+  "maxSteps": 30,
+  "skillNames": [],
+  "voiceId": "Chinese (Mandarin)_Reliable_Executive",
+  "voiceLanguage": "en"
+}
