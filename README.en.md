@@ -135,6 +135,7 @@ Voice synthesis is powered by **MiniMax TTS**: pick straight from the built-in p
 
 ## 📢 Recent Updates
 
+- **2026-12-07 `v1.22.1`** Remote MCP servers such as Notion no longer hang for 60 seconds and fail on networks where IPv6 to some sites is unreachable, and the marketplace list loads again. The embedded runtime only tried IPv6 on such networks, and the runtime upgrade restores parallel IPv4 and IPv6 connections.
 - **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. Give an Agent a prompt, a model and a time, once or repeating by day, week or month, and it runs in the target session on time. The mini window gets a context menu and an always on top setting, the tray menu follows, and the app remembers whether the window was open.
 - **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
 - **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
