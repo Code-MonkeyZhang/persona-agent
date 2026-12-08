@@ -6,6 +6,7 @@
 import * as React from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { Input } from './Input';
 
 /**
  * 密码输入框组件，右侧内置眼睛图标切换明文/密文显示。
@@ -19,14 +20,11 @@ export const PasswordInput = React.forwardRef<
 
   return (
     <div className="relative">
-      <input
+      <Input
         ref={ref}
         type={show ? 'text' : 'password'}
-        className={cn(
-          'w-64 h-8 px-3 text-body border border-input rounded-lg focus:outline-none focus:ring-1 focus:ring-muted-foreground pr-10',
-          className
-        )}
         {...props}
+        className={cn('w-64 pr-10 text-body', className)}
       />
       <button
         type="button"

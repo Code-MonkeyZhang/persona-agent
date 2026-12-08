@@ -5,12 +5,15 @@
  */
 
 import React from 'react';
-import { X, Loader2, Router, AlertTriangle, RotateCcw } from 'lucide-react';
+import { Loader2, Router, AlertTriangle, RotateCcw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { useTunnelStore } from '../../stores/tunnelStore';
 import { CopyButton } from '../ui/CopyButton';
 import { StatusDot } from '../ui/StatusDot';
+import { cn } from '../../lib/utils';
+import { ModalShell } from '../common/ModalShell';
+import { Button } from '../ui/Button';
 
 interface ServerManagerModalProps {
   isOpen: boolean;
@@ -26,36 +29,15 @@ export const ServerManagerModal: React.FC<ServerManagerModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  if (!isOpen) return null;
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/20 z-40" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center">
-        <div
-          className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-6 pt-6 pb-0">
-            <div className="flex items-center justify-between">
-              <h3 className="text-foreground">
-                {t('server.remoteAccessTitle')}
-              </h3>
-              <button
-                onClick={onClose}
-                className="p-1 hover:bg-secondary rounded text-muted-foreground"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-4 overflow-y-auto px-6 pb-6 space-y-5">
-            <TunnelSection />
-          </div>
-        </div>
-      </div>
-    </>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('server.remoteAccessTitle')}
+    >
+      <TunnelSection />
+    </ModalShell>
   );
 };
 
@@ -103,21 +85,23 @@ function TunnelSection() {
             {t('server.tunnelDesc')}
           </p>
         </div>
-        <button
+        <Button
           onClick={handleToggle}
           disabled={status === 'starting'}
-          className={`px-3 py-1.5 rounded-xl text-body transition-colors ${
+          size="sm"
+          className={cn(
+            'rounded-xl',
             status === 'running'
-              ? 'bg-red-500/20 text-red-500 hover:bg-red-500/30'
+              ? 'bg-destructive/20 text-destructive hover:bg-destructive/30'
               : 'bg-foreground/10 text-foreground hover:bg-foreground/20'
-          } disabled:opacity-50`}
+          )}
         >
           {status === 'starting'
             ? t('server.tunnelConnecting')
             : isEnabled
               ? t('server.stopTunnel')
               : t('server.startTunnel')}
-        </button>
+        </Button>
       </div>
 
       {status === 'starting' && (
@@ -141,13 +125,14 @@ function TunnelSection() {
             <code className="text-body bg-white px-2 py-1 rounded-[12px] text-orange-500">
               {url}
             </code>
-            <button
+            <Button
               onClick={handleRetry}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-body bg-orange-500/20 text-orange-500 hover:bg-orange-500/30 transition-colors"
+              size="sm"
+              className="gap-1 rounded-xl bg-orange-500/20 text-orange-500 hover:bg-orange-500/30"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               {t('server.retry')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -182,8 +167,8 @@ function TunnelSection() {
       )}
 
       {status === 'error' && error && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-[16px] p-3">
-          <p className="text-content text-red-500">
+        <div className="bg-destructive/10 border border-destructive/30 rounded-[16px] p-3">
+          <p className="text-content text-destructive">
             {t('server.tunnelFailed')}: {error}
           </p>
         </div>

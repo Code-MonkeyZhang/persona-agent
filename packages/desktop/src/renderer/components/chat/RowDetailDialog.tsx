@@ -26,7 +26,7 @@ import {
   DialogTitle,
 } from '../ui/Dialog';
 import { CopyButton } from '../ui/CopyButton';
-import { toolIcon } from './LiveStrip';
+import { toolIcon } from './LiveStripModel';
 
 /** 时间线行的详情载荷，行共用一个浮层
  *  工具行带原始入参与输出，文字类行只带全文，failed 标记失败行浮层头部多一块错误区
@@ -205,7 +205,7 @@ export function RowDetailDialog({
             <span
               className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-micro font-medium shrink-0 ${
                 isTool && detail.failed
-                  ? 'bg-red-500/10 text-[#d5392e]'
+                  ? 'bg-destructive/10 text-[#d5392e]'
                   : 'bg-muted text-muted-foreground'
               }`}
             >
@@ -242,7 +242,7 @@ export function RowDetailDialog({
                   copyText={errorText}
                   copyTitle={t('live.copyError')}
                 />
-                <pre className="rounded-md bg-red-500/10 border border-red-500/20 p-3 font-mono text-xs text-[#d5392e] whitespace-pre-wrap break-all leading-relaxed">
+                <pre className="rounded-md bg-destructive/10 border border-destructive/20 p-3 font-mono text-xs text-[#d5392e] whitespace-pre-wrap break-all leading-relaxed">
                   {errorText}
                 </pre>
               </section>

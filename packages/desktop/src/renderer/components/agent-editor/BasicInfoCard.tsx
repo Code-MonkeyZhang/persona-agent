@@ -70,7 +70,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             placeholder={t('agentEditor.namePlaceholder')}
-            className="rounded-lg border-border h-8 text-body"
+            className="text-body"
           />
           <span className="text-body text-muted-foreground">
             {t('agentEditor.description')}
@@ -79,7 +79,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder={t('agentEditor.descPlaceholder')}
-            className="rounded-lg border-border h-8 text-body"
+            className="text-body"
           />
         </div>
       </div>

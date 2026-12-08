@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Loader2, Volume2 } from 'lucide-react';
+import { Volume2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { groupVoices, type VoiceGroup } from '@persona/shared';
 import { cn } from '../../lib/utils';
@@ -21,6 +21,7 @@ import {
 } from '../ui/Select';
 import { useVoicePreview } from '../../hooks/useVoicePreview';
 import type { VoiceOption } from '../../lib/api';
+import { Button } from '../ui/Button';
 
 /** 「不启用语音」项的选项值，下拉组件不接受空串作选项值，回传调用方时还原为空串 */
 const NONE_VALUE = '__none__';
@@ -106,7 +107,7 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
         onValueChange={handleValueChange}
         onOpenChange={handleOpenChange}
       >
-        <SelectTrigger className={cn('h-8 w-48 text-body', triggerClassName)}>
+        <SelectTrigger size="sm" className={cn('w-48', triggerClassName)}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -120,7 +121,7 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
           {groups.filter((group) => group !== clonedGroup).map(renderGroup)}
         </SelectContent>
       </Select>
-      <button
+      <Button
         onClick={() =>
           previewVoice(
             voiceId,
@@ -131,18 +132,16 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
             voiceLanguage
           )
         }
-        disabled={!voiceId || !!previewingVoiceId}
+        disabled={!voiceId}
+        loading={!!previewingVoiceId}
+        variant="outline"
+        size="icon"
+        icon={<Volume2 className="w-3.5 h-3.5" />}
         className={cn(
-          'rounded-lg border border-border w-8 h-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+          'shrink-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:pointer-events-auto disabled:cursor-not-allowed',
           buttonClassName
         )}
-      >
-        {previewingVoiceId ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <Volume2 className="w-3.5 h-3.5" />
-        )}
-      </button>
+      ></Button>
     </div>
   );
 };

@@ -118,3 +118,14 @@ export function EmptyPane({ text }: { text: string }) {
     </div>
   );
 }
+
+/** 右栏没有选中项时的占位，居中一句灰字，设置页的管理面板用 */
+export function DetailPlaceholder({ text }: { text: string }) {
+  return (
+    <div className="min-h-0 min-w-0 flex-1">
+      <div className="flex h-full items-center justify-center text-body text-muted-foreground">
+        {text}
+      </div>
+    </div>
+  );
+}

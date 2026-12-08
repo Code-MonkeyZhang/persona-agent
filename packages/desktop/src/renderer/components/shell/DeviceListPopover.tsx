@@ -22,7 +22,7 @@ import {
 export const deviceStatusDot: Record<DeviceDotStatus, string> = {
   online: 'bg-green-500',
   connecting: 'bg-yellow-500 animate-pulse',
-  offline: 'bg-red-500',
+  offline: 'bg-destructive',
   unknown: 'bg-muted-foreground/40 animate-pulse',
 };
 
