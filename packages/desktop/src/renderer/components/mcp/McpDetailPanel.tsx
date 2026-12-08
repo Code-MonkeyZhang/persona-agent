@@ -3,10 +3,11 @@
  * @description MCP 服务详情面板，工具页与设置页 MCP 管理共用
  * 头部为介绍，段落为连接状态、工具表格与文档
  * 状态只在连接状态行出现，OAuth 的授权按钮随状态行走，错误红字并入状态行
+ * McpDetailConnector 把面板接到 mcpStore，两个页面各传一个 id
  */
 
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, RotateCw } from 'lucide-react';
+import { ExternalLink, RotateCw } from 'lucide-react';
 import type { McpServerInfo, McpToolInfo } from '../../lib/api';
 import { Markdown } from '../common/Markdown';
 import {
@@ -17,12 +18,15 @@ import {
   SectionHint,
 } from '../common/DetailSection';
 import { IntroHead } from '../common/IntroHead';
+import { DetailShell } from '../common/DetailShell';
 import { UninstallButton } from '../common/UninstallButton';
-import { ExternalLogo } from '../tools/toolRows';
+import { LogoWithFallback } from '../common/LogoWithFallback';
+import { externalFallbackIcon } from '../tools/toolRows';
 import { mcpStatusMeta } from '../tools/mcpStatus';
-import { ScrollArea } from '../ui/ScrollArea';
 import { StatusDot } from '../ui/StatusDot';
 import { useCurrentDevice } from '../../stores/connectionStore';
+import { useMcpStore } from '../../stores/mcpStore';
+import { ActionButton } from '../ui/ActionButton';
 
 /**
  * 按展示状态取区块占位文案的 i18n 键。
@@ -52,7 +56,7 @@ function previewOf(text: string | undefined): string {
 
 /** 状态行小按钮的公共样式，授权与重试按钮共用 */
 const STATUS_ACTION_CLASS =
-  'ml-2 inline-flex h-6 items-center gap-1 rounded-lg border border-border bg-white px-2 text-caption text-muted-foreground transition-colors hover:border-muted-foreground hover:text-foreground disabled:opacity-50';
+  'ml-2 h-6 gap-1 rounded-lg border-border bg-white px-2 text-caption text-muted-foreground hover:border-muted-foreground hover:bg-transparent hover:text-foreground';
 
 /** 工具表格，固定布局两列按比例分宽同步收缩，功能名连字符处折行放不下时任意断开，描述列按字数截断悬停看全文 */
 export function ToolTable({ tools }: { tools: McpToolInfo[] }) {
@@ -130,117 +134,139 @@ export function McpDetailPanel({
   );
 
   return (
-    <ScrollArea className="h-full bg-general-bg">
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-6">
-        {/* 介绍段，图标、名字、简介与作者 */}
-        <IntroHead
-          icon={
-            <ExternalLogo
-              logoUrl={server.logoUrl}
-              app={server.agentApp === true}
-              boxClass="h-11 w-11 border border-border bg-white"
-              imgClass="h-9 w-9 object-contain"
-            />
-          }
-          name={server.displayName}
-          desc={server.description}
-          author={server.author}
-        />
+    <DetailShell>
+      {/* 介绍段，图标、名字、简介与作者 */}
+      <IntroHead
+        icon={
+          <LogoWithFallback
+            logoUrl={server.logoUrl}
+            alt=""
+            fallbackIcon={externalFallbackIcon(server.agentApp === true)}
+            boxClass="h-11 w-11 shrink-0 rounded-lg border border-border bg-white"
+            iconClass="h-5 w-5"
+            imgClass="p-1"
+          />
+        }
+        name={server.displayName}
+        desc={server.description}
+        author={server.author}
+      />
 
-        {/* 连接状态段，类型、地址与当前状态，错误红字并入状态行第二行 */}
-        <DetailSection title={t('mcpPool.sectionConnection')}>
-          <DetailTable>
-            <DetailRow label={t('mcpPool.fieldType')}>
-              {server.agentApp ? t('tools.typeAgentApp') : t('tools.typeMcp')}
+      {/* 连接状态段，类型、地址与当前状态，错误红字并入状态行第二行 */}
+      <DetailSection title={t('mcpPool.sectionConnection')}>
+        <DetailTable>
+          <DetailRow label={t('mcpPool.fieldType')}>
+            {server.agentApp ? t('tools.typeAgentApp') : t('tools.typeMcp')}
+          </DetailRow>
+          {server.url && (
+            <DetailRow label={t('mcpPool.fieldUrl')}>
+              <span className="text-body">{server.url}</span>
             </DetailRow>
-            {server.url && (
-              <DetailRow label={t('mcpPool.fieldUrl')}>
-                <span className="text-body">{server.url}</span>
-              </DetailRow>
-            )}
-            <DetailRow label={t('mcpPool.fieldStatus')}>
-              <span className="flex flex-col items-start gap-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5">
-                    <StatusDot color={meta.dot} className="h-1.5 w-1.5" />
-                    {t(meta.labelKey)}
-                  </span>
-                  {server.status === 'needs_auth' && onAuthorize && (
-                    <button
-                      onClick={onAuthorize}
-                      disabled={authorizing || remote}
-                      title={remote ? t('mcpPool.oauthRemoteHint') : undefined}
-                      className={STATUS_ACTION_CLASS}
-                    >
-                      {authorizing ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <ExternalLink className="h-3 w-3" />
-                      )}
-                      {authorizing
-                        ? t('mcpPool.authorizing')
-                        : t('mcpPool.connect')}
-                    </button>
-                  )}
-                  {server.status === 'failed' && onRetry && (
-                    <button
-                      onClick={onRetry}
-                      disabled={retrying}
-                      className={STATUS_ACTION_CLASS}
-                    >
-                      {retrying ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <RotateCw className="h-3 w-3" />
-                      )}
-                      {retrying ? t('mcpPool.retrying') : t('mcpPool.retry')}
-                    </button>
-                  )}
+          )}
+          <DetailRow label={t('mcpPool.fieldStatus')}>
+            <span className="flex flex-col items-start gap-1">
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <StatusDot color={meta.dot} className="h-1.5 w-1.5" />
+                  {t(meta.labelKey)}
                 </span>
-                {server.error && (
-                  <span className="pl-3 text-caption text-red-500">
-                    {server.error}
-                  </span>
+                {server.status === 'needs_auth' && onAuthorize && (
+                  <ActionButton
+                    onClick={onAuthorize}
+                    disabled={remote}
+                    loading={authorizing}
+                    icon={<ExternalLink className="h-3 w-3" />}
+                    title={remote ? t('mcpPool.oauthRemoteHint') : undefined}
+                    variant="outline"
+                    className={STATUS_ACTION_CLASS}
+                  >
+                    {authorizing
+                      ? t('mcpPool.authorizing')
+                      : t('mcpPool.connect')}
+                  </ActionButton>
+                )}
+                {server.status === 'failed' && onRetry && (
+                  <ActionButton
+                    onClick={onRetry}
+                    loading={retrying}
+                    icon={<RotateCw className="h-3 w-3" />}
+                    variant="outline"
+                    className={STATUS_ACTION_CLASS}
+                  >
+                    {retrying ? t('mcpPool.retrying') : t('mcpPool.retry')}
+                  </ActionButton>
                 )}
               </span>
-            </DetailRow>
-          </DetailTable>
-        </DetailSection>
+              {server.error && (
+                <span className="pl-3 text-caption text-destructive">
+                  {server.error}
+                </span>
+              )}
+            </span>
+          </DetailRow>
+        </DetailTable>
+      </DetailSection>
 
-        {/* 工具段，两列表格，名称等宽，描述多行换行 */}
-        <DetailSection title={t('mcpPool.sectionTools')}>
-          {toolsHint ? (
-            <SectionHint text={t(toolsHint)} />
-          ) : !server.tools || server.tools.length === 0 ? (
-            <SectionHint text={t('mcpPool.toolsEmpty')} />
-          ) : (
-            <ToolTable tools={server.tools} />
-          )}
-        </DetailSection>
-
-        {/* 文档段，握手 instructions 按 markdown 渲染 */}
-        <DetailSection title={t('mcpPool.sectionDocs')}>
-          {docsHint ? (
-            <SectionHint text={t(docsHint)} />
-          ) : server.instructions ? (
-            <DocBox>
-              <Markdown
-                content={server.instructions}
-                className="text-content"
-              />
-            </DocBox>
-          ) : (
-            <SectionHint text={t('mcpPool.docsMissing')} />
-          )}
-        </DetailSection>
-
-        {onUninstall && (
-          <UninstallButton
-            onUninstall={onUninstall}
-            hint={t('mcpPool.confirmUninstallHint')}
-          />
+      {/* 工具段，两列表格，名称等宽，描述多行换行 */}
+      <DetailSection title={t('mcpPool.sectionTools')}>
+        {toolsHint ? (
+          <SectionHint text={t(toolsHint)} />
+        ) : !server.tools || server.tools.length === 0 ? (
+          <SectionHint text={t('mcpPool.toolsEmpty')} />
+        ) : (
+          <ToolTable tools={server.tools} />
         )}
-      </div>
-    </ScrollArea>
+      </DetailSection>
+
+      {/* 文档段，握手 instructions 按 markdown 渲染 */}
+      <DetailSection title={t('mcpPool.sectionDocs')}>
+        {docsHint ? (
+          <SectionHint text={t(docsHint)} />
+        ) : server.instructions ? (
+          <DocBox>
+            <Markdown content={server.instructions} className="text-content" />
+          </DocBox>
+        ) : (
+          <SectionHint text={t('mcpPool.docsMissing')} />
+        )}
+      </DetailSection>
+
+      {onUninstall && (
+        <UninstallButton
+          onUninstall={onUninstall}
+          hint={t('mcpPool.confirmUninstallHint')}
+        />
+      )}
+    </DetailShell>
+  );
+}
+
+/**
+ * 详情面板接到 mcpStore 的接线件，授权、重试与卸载三个动作从这里发出。
+ * id 是 store 认服务用的键，设置页给服务名，工具页给注册表条目 id。
+ * 调用方按 id 给 key，切换时重挂载以复位确认态。
+ */
+export function McpDetailConnector({
+  id,
+  server,
+}: {
+  id: string;
+  server: McpServerInfo;
+}) {
+  const authorizing = useMcpStore((s) => s.authorizing);
+  const retrying = useMcpStore((s) => s.retrying);
+  const authorize = useMcpStore((s) => s.authorize);
+  const retry = useMcpStore((s) => s.retry);
+  const uninstall = useMcpStore((s) => s.uninstall);
+
+  return (
+    <McpDetailPanel
+      server={server}
+      authorizing={authorizing === id}
+      onAuthorize={() => void authorize(id)}
+      retrying={retrying === id}
+      onRetry={() => void retry(id)}
+      onUninstall={() => void uninstall(id)}
+    />
   );
 }

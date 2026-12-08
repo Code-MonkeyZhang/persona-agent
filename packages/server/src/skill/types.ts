@@ -12,8 +12,6 @@ export const SkillMetaSchema = z.object({
   description: z.string().optional(),
 });
 
-export type SkillMeta = z.infer<typeof SkillMetaSchema>;
-
 /**
  * Represents a fully parsed skill from a SKILL.md file.
  */

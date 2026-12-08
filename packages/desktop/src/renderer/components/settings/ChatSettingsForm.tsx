@@ -74,10 +74,7 @@ function CompressionCard() {
   };
 
   return (
-    <Card
-      title={t('config.compression')}
-      titleClassName="text-title-section font-semibold"
-    >
+    <Card title={t('config.compression')}>
       <div className="flex flex-col">
         <SwitchRow
           label={t('config.autoCompress')}
@@ -136,10 +133,7 @@ function MiniWindowCard() {
   const setMiniScale = useSettingsStore((s) => s.setMiniScale);
 
   return (
-    <Card
-      title={t('config.miniWindow')}
-      titleClassName="text-title-section font-semibold"
-    >
+    <Card title={t('config.miniWindow')}>
       <div className="flex flex-col gap-4">
         <SwitchRow
           label={t('config.miniOpen')}
@@ -223,10 +217,7 @@ export const ChatSettingsForm: React.FC = () => {
     <div className="p-5 flex flex-col gap-4">
       <CompressionCard />
 
-      <Card
-        title={t('config.performance')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('config.performance')}>
         <div className="flex flex-col gap-4">
           {/* 呼吸动画开关：关掉后陪伴立绘完全静止，不按角色分 */}
           <SwitchRow
@@ -248,10 +239,7 @@ export const ChatSettingsForm: React.FC = () => {
       <MiniWindowCard />
 
       {/* 消息卡：思考过程入口开关，关掉只是不渲染入口，消息数据不动 */}
-      <Card
-        title={t('config.messages')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('config.messages')}>
         <div className="flex flex-col gap-4">
           <SwitchRow
             label={t('config.thoughtProcess')}

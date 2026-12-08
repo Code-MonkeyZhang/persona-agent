@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ActionButton } from '../ui/ActionButton';
 
 interface UninstallButtonProps {
   onUninstall: () => void;
@@ -19,13 +20,14 @@ export function UninstallButton({ onUninstall, hint }: UninstallButtonProps) {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="relative flex justify-center pt-1">
-      <button
+      <ActionButton
         onClick={() => setConfirming(true)}
-        className="inline-flex h-7 items-center gap-1 rounded-lg border border-red-200 px-3 text-caption text-red-500 transition-colors hover:border-red-300 hover:bg-red-50"
+        variant="outline"
+        className="gap-1 rounded-lg px-3 text-caption text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/45 hover:bg-destructive/10"
       >
         <Trash2 className="h-3.5 w-3.5" />
         {t('marketplace.uninstall')}
-      </button>
+      </ActionButton>
       {confirming && (
         <>
           <div
@@ -35,18 +37,20 @@ export function UninstallButton({ onUninstall, hint }: UninstallButtonProps) {
           <div className="absolute bottom-full left-1/2 z-20 mb-2 w-60 -translate-x-1/2 rounded-lg border border-border bg-white p-3 shadow-lg">
             <p className="text-caption text-muted-foreground">{hint}</p>
             <div className="mt-2.5 flex justify-end gap-1">
-              <button
+              <ActionButton
                 onClick={() => setConfirming(false)}
-                className="h-7 rounded-lg px-2.5 text-caption text-muted-foreground transition-colors hover:bg-muted"
+                variant="ghost"
+                className="rounded-lg text-caption text-muted-foreground hover:text-muted-foreground hover:bg-muted"
               >
                 {t('common.cancel')}
-              </button>
-              <button
+              </ActionButton>
+              <ActionButton
                 onClick={onUninstall}
-                className="h-7 rounded-lg bg-red-500 px-2.5 text-caption text-white transition-colors hover:bg-red-600"
+                variant="destructive"
+                className="rounded-lg text-caption"
               >
                 {t('marketplace.uninstall')}
-              </button>
+              </ActionButton>
             </div>
           </div>
         </>

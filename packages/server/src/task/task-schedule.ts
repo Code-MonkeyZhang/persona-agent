@@ -149,7 +149,7 @@ export function formatRunAt(ts: number | null): string {
 }
 
 /** 迟到多久才值得告诉 Agent。正常巡检最多晚 15 秒触发，不到一分钟不算迟到 */
-export const LATE_NOTICE_THRESHOLD_MS = 60_000;
+const LATE_NOTICE_THRESHOLD_MS = 60_000;
 
 /**
  * 迟到的说明句，例如 原定 09:00，迟到了 14 小时。

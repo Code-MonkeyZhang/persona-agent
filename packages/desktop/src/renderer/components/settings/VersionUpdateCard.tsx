@@ -49,7 +49,6 @@ export const VersionUpdateCard: React.FC = () => {
   return (
     <Card
       title={t('config.versionAndUpdate')}
-      titleClassName="text-title-section font-semibold"
       action={
         remote ? (
           <HostChip label={t('config.hostLocal')} remote={false} />
@@ -129,14 +128,10 @@ export const VersionUpdateCard: React.FC = () => {
           >
             <ActionButton
               variant="default"
-              disabled={restarting}
+              loading={restarting}
+              icon={<Download className="w-3.5 h-3.5" />}
               onClick={install}
             >
-              {restarting ? (
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-              ) : (
-                <Download className="w-3.5 h-3.5 mr-1.5" />
-              )}
               {restarting
                 ? t('config.updateRestarting')
                 : t('config.restartAndInstall')}

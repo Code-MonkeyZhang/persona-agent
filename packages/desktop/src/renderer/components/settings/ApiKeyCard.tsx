@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { PasswordInput } from '../ui/PasswordInput';
+import { CARD_SURFACE } from '../ui/Card';
 import { ProviderMark } from '../common/ProviderMark';
 
 interface ApiKeyCardProps {
@@ -29,8 +30,8 @@ interface ApiKeyCardProps {
   onVerify: () => void;
   /** 输入行下方的内联反馈节点，承接验证成功或失败的提示 */
   feedback?: React.ReactNode;
-  /** 外层卡片类，语音服务传白卡含内边距，供应商详情不传 */
-  className?: string;
+  /** 为 true 时根节点带 Card 的白卡样式。默认不带外观，供应商详情把它放在自己的卡片里 */
+  card?: boolean;
 }
 
 /**
@@ -50,7 +51,7 @@ interface ApiKeyCardProps {
  * @param verified - 已配置状态，驱动绿勾标记
  * @param onVerify - 验证触发回调
  * @param feedback - 可选的内联反馈节点
- * @param className - 追加到容器根节点的样式类
+ * @param card - 为 true 时根节点带 Card 的白卡样式
  */
 export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
   providerId,
@@ -66,11 +67,11 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
   verified,
   onVerify,
   feedback,
-  className,
+  card,
 }) => {
   const { t } = useTranslation();
   return (
-    <div className={className}>
+    <div className={card ? CARD_SURFACE : undefined}>
       <div className="mb-4 flex items-center gap-3">
         <ProviderMark providerId={providerId} name={providerName} size={48} />
         <div className="min-w-0">
@@ -83,7 +84,8 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
           <Button
             asChild
             variant="outline"
-            className="ml-auto shrink-0 h-8 w-8 rounded-lg p-0 text-muted-foreground hover:text-foreground"
+            size="icon"
+            className="ml-auto shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
           >
             <a
               href={docsUrl}
@@ -119,9 +121,10 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
           />
           <Button
             variant="outline"
+            size="sm"
             onClick={onVerify}
             disabled={!apiKey.trim() || verifying}
-            className="rounded-lg border-input h-8 text-body px-3 shrink-0"
+            className="shrink-0 rounded-lg"
           >
             {verifying
               ? (verifyingLabel ?? <Loader2 className="w-4 h-4 animate-spin" />)
