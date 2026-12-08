@@ -1219,6 +1219,12 @@ export const useChatStore = create<ChatStore>((set, get) => {
           break;
         }
 
+        case 'assets_changed': {
+          // 素材变更：挂载中的同一 Agent 重拉清单，其余 Agent 由 refresh 忽略
+          usePerformanceStore.getState().refresh(msg.agentId);
+          break;
+        }
+
         case 'workspace_fallback': {
           // 工作目录失效已被写回配置：提示用户并刷新 Agent 与会话的路径显示
           toast.warning(

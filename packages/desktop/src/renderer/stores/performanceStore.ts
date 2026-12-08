@@ -1,6 +1,6 @@
 /**
  * @file 陪伴演出状态库，PerformanceEngine 的 zustand 薄绑定与桌面端的依赖装配
- * 取图走 api 的哈希链路，立绘清单按素材来源缓存，组件的资源就绪态与引擎的取图共用这一份清单
+ * 取图走 api 的哈希链路，立绘清单由挂载槽位持有，挂载与刷新时重拉，组件的资源就绪态与引擎的取图共用这一份清单
  * 门控用离屏 Image 的 decode，气泡是渲染层包内资源按名直取，不碰网络
  * 陪伴舞台与引导角色栏各建一个引擎实例，依赖装配在 createPerformanceDeps 里，素材来源由各自的工厂函数现取
  */
@@ -33,8 +33,10 @@ interface CompanionAssets {
 
 interface PerformanceStore extends PerformanceState {
   assets: CompanionAssets | null;
-  /** 组件在 Agent 变化时调用，拉清单落资源就绪态 */
+  /** 组件在挂载与 Agent 变化时调用，拉清单落资源就绪态 */
   bindAgent: (agentId: string | null) => void;
+  /** 服务端通知素材变更时调用，仅当它是当前挂载的 Agent 才重拉 */
+  refresh: (agentId: string) => void;
   /** pose_changed 事件的入口，带门控淡化 */
   perform: (params: ShowPoseParams) => void;
   /** 会话恢复的瞬切，跳过淡化 */
@@ -48,45 +50,29 @@ interface PerformanceStore extends PerformanceState {
   faceLost: (layer: PoseLayer) => void;
 }
 
-/** 立绘清单按素材来源缓存，值是在途或已完成的请求，同一来源只走一次网络 */
-const catalogs = new Map<string, Promise<PoseAssets>>();
+/**
+ * 挂载槽位：当前挂载中的 Agent 与它的清单请求。
+ * 清单不设永久缓存，挂载与素材变更时重拉，换脸沿用槽位里的请求，挂载期间不再请求清单。
+ */
+let mounted: { agentId: string; catalog: Promise<PoseAssets> } | null = null;
 
-/** 清单缓存键，模板来源加前缀，与角色编号不会撞键 */
-const catalogKey = (source: AssetSource): string =>
-  typeof source === 'string' ? source : `template:${source.template}`;
-
-/** 取指定来源的清单，fresh 为真时丢掉缓存重拉，用于清单之后新增的立绘 */
-export function loadCatalog(
-  source: AssetSource,
-  fresh = false
-): Promise<PoseAssets> {
-  const key = catalogKey(source);
-  if (fresh) catalogs.delete(key);
-  let request = catalogs.get(key);
-  if (!request) {
-    request = listPoses(source).catch((error: unknown) => {
-      catalogs.delete(key);
-      throw error;
-    });
-    catalogs.set(key, request);
-  }
-  return request;
+/** 取指定来源的清单，每次向服务端现拉，只有模板来源在落地页用它，不经槽位 */
+export function loadCatalog(source: AssetSource): Promise<PoseAssets> {
+  return listPoses(source);
 }
 
-/** 按立绘名解析带哈希的图片地址，清单里没有这个名字时重拉一次清单再试 */
+/** 按立绘名解析带哈希的图片地址，挂载中的 Agent 走槽位里的清单 */
 async function resolvePose(
   source: AssetSource,
   pose: string
 ): Promise<string | null> {
-  const poseUrl = ({ poses }: PoseAssets): string | null => {
-    const hash = poses.find((item) => item.name === pose)?.hash;
-    return hash ? getPoseImageUrl(source, pose, hash) : null;
-  };
   try {
-    const url = poseUrl(await loadCatalog(source));
-    if (url) return url;
-    logger.info('performance', 'pose hash missing, refetch catalog', { pose });
-    return poseUrl(await loadCatalog(source, true));
+    const catalog =
+      typeof source === 'string' && mounted?.agentId === source
+        ? mounted.catalog
+        : loadCatalog(source);
+    const hash = (await catalog).poses.find((item) => item.name === pose)?.hash;
+    return hash ? getPoseImageUrl(source, pose, hash) : null;
   } catch (error) {
     logger.warn('performance', 'catalog load failed', {
       pose,
@@ -141,7 +127,7 @@ export function createPerformanceDeps(
 /** bindAgent 的次序护栏，Agent 快速连切时过期响应不落状态 */
 let bindSeq = 0;
 
-export const usePerformanceStore = create<PerformanceStore>((set) => {
+export const usePerformanceStore = create<PerformanceStore>((set, get) => {
   const engine = new PerformanceEngine(
     createPerformanceDeps(
       () => useAgentStore.getState().currentAgent?.id ?? null
@@ -155,9 +141,17 @@ export const usePerformanceStore = create<PerformanceStore>((set) => {
 
     bindAgent: (agentId) => {
       const seq = ++bindSeq;
-      set({ assets: null });
-      if (!agentId) return;
-      void loadCatalog(agentId)
+      const previous = mounted?.agentId;
+      if (!agentId) {
+        mounted = null;
+        set({ assets: null });
+        return;
+      }
+      const catalog = listPoses(agentId);
+      mounted = { agentId, catalog };
+      // 同一 Agent 的重新挂载或刷新保留旧资源态到新清单落地，换 Agent 立即清空
+      if (previous !== agentId) set({ assets: null });
+      void catalog
         .then(({ poses, backgroundHash }) => {
           if (seq !== bindSeq) return;
           set({
@@ -168,6 +162,9 @@ export const usePerformanceStore = create<PerformanceStore>((set) => {
                 : '',
             },
           });
+          // 同一 Agent 重新落清单时引擎持有的立绘地址可能已过期，按当前立绘瞬切重显
+          const { shownPose } = get();
+          if (previous === agentId && shownPose) get().restore(shownPose);
         })
         .catch((error: unknown) => {
           if (seq !== bindSeq) return;
@@ -177,6 +174,11 @@ export const usePerformanceStore = create<PerformanceStore>((set) => {
           });
           set({ assets: { hasPoses: false, bgUrl: '' } });
         });
+    },
+
+    refresh: (agentId) => {
+      if (mounted?.agentId !== agentId) return;
+      get().bindAgent(agentId);
     },
 
     perform: (params) => engine.perform(params),

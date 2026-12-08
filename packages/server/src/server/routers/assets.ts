@@ -34,6 +34,7 @@ import {
 } from './utils.js';
 import { AppError } from '../../util/errors.js';
 import { getFileHash } from '../../util/asset-hash.js';
+import { broadcastToAll } from '../websocket-server.js';
 import {
   SUPPORTED_IMAGE_EXTENSIONS,
   isInitialAgentTemplate,
@@ -245,6 +246,7 @@ export function createAssetsRouter(
         'ASSETS',
         `Uploaded pose "${poseName}" for agent: ${agentId}, hash: ${getFileHash(filePath)}`
       );
+      broadcastToAll({ type: 'assets_changed', agentId });
       res.json({ success: true });
     })
   );
@@ -272,6 +274,7 @@ export function createAssetsRouter(
         `Deleted pose "${poseName}" for agent: ${agentId}, hash: ${getFileHash(filePath)}`
       );
       fs.unlinkSync(filePath);
+      broadcastToAll({ type: 'assets_changed', agentId });
       res.json({ success: true });
     })
   );
@@ -305,6 +308,7 @@ export function createAssetsRouter(
         'ASSETS',
         `Renamed pose "${oldName}" to "${newNameChecked}" for agent: ${agentId}, hash: ${getFileHash(newPath)}`
       );
+      broadcastToAll({ type: 'assets_changed', agentId });
       res.json({ success: true });
     })
   );
@@ -345,6 +349,7 @@ export function createAssetsRouter(
         'ASSETS',
         `Uploaded background for agent: ${agentId}, hash: ${getFileHash(filePath)}`
       );
+      broadcastToAll({ type: 'assets_changed', agentId });
       res.json({ success: true });
     })
   );
@@ -367,6 +372,7 @@ export function createAssetsRouter(
         `Deleted background for agent: ${agentId}, hash: ${getFileHash(filePath)}`
       );
       fs.unlinkSync(filePath);
+      broadcastToAll({ type: 'assets_changed', agentId });
       res.json({ success: true });
     })
   );
