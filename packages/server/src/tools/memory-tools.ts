@@ -16,7 +16,7 @@ import {
 } from '@persona/shared';
 import { Logger } from '../util/logger.js';
 
-export const MEMORY_WRITE_DESCRIPTION = `Save one new memory entry about the user. Entries persist across all sessions and matching memories are injected into the conversation automatically.
+const MEMORY_WRITE_DESCRIPTION = `Save one new memory entry about the user. Entries persist across all sessions and matching memories are injected into the conversation automatically.
 
 What to save:
   - Durable facts about the user: studies, work, family, preferences, plans, important dates
@@ -35,13 +35,13 @@ Conduct:
   - Record only what was actually said or happened. Do not infer, embellish, or invent
   - Before writing, ask whether this will still hold later`;
 
-export const MEMORY_UPDATE_DESCRIPTION = `Change one existing memory entry by uid, passing only the fields to change. When the user changes their story, update the old entry here instead of keeping both versions.`;
+const MEMORY_UPDATE_DESCRIPTION = `Change one existing memory entry by uid, passing only the fields to change. When the user changes their story, update the old entry here instead of keeping both versions.`;
 
-export const MEMORY_FORGET_DESCRIPTION = `Remove one memory entry by uid. Effective immediately.`;
+const MEMORY_FORGET_DESCRIPTION = `Remove one memory entry by uid. Effective immediately.`;
 
-export const MEMORY_SEARCH_DESCRIPTION = `Find memory entries by keywords over title, content and keys. Matching memories reach you automatically each turn. When the user refers to the past and you are unsure, search before you answer. Empty query lists all enabled entries. When keyword searches keep coming back empty, run one with an empty query and scan all entries before you say you do not remember.`;
+const MEMORY_SEARCH_DESCRIPTION = `Find memory entries by keywords over title, content and keys. Matching memories reach you automatically each turn. When the user refers to the past and you are unsure, search before you answer. Empty query lists all enabled entries. When keyword searches keep coming back empty, run one with an empty query and scan all entries before you say you do not remember.`;
 
-export const MEMORY_WRITE_PARAMETERS: JsonSchema = {
+const MEMORY_WRITE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     content: {
@@ -70,7 +70,7 @@ export const MEMORY_WRITE_PARAMETERS: JsonSchema = {
   required: ['content', 'title'],
 };
 
-export const MEMORY_UPDATE_PARAMETERS: JsonSchema = {
+const MEMORY_UPDATE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     uid: {
@@ -103,7 +103,7 @@ export const MEMORY_UPDATE_PARAMETERS: JsonSchema = {
   required: ['uid'],
 };
 
-export const MEMORY_FORGET_PARAMETERS: JsonSchema = {
+const MEMORY_FORGET_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     uid: {
@@ -114,7 +114,7 @@ export const MEMORY_FORGET_PARAMETERS: JsonSchema = {
   required: ['uid'],
 };
 
-export const MEMORY_SEARCH_PARAMETERS: JsonSchema = {
+const MEMORY_SEARCH_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     query: {

@@ -23,7 +23,7 @@ const VERIFY_VOICE = 'male-qn-qingse';
  * 网络原因的失败：主进程代理没发出去，或 MiniMax 回 429 与 5xx。
  * 这类失败用户看不出原因，调用方据此只走表单红字，不换表情不说台词。
  */
-export class TtsNetworkError extends Error {
+class TtsNetworkError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'TtsNetworkError';
