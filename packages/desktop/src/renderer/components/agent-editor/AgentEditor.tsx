@@ -37,6 +37,7 @@ import { ModelConfigCard } from './ModelConfigCard';
 import { VoiceCard } from './VoiceCard';
 import { WorkspaceCard } from './WorkspaceCard';
 import type { AvatarAgent } from '../common/AgentAvatar';
+import { Button } from '../ui/Button';
 
 interface AgentEditorProps {
   onDelete?: (id: string) => void;
@@ -354,23 +355,26 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         </h1>
         <div className="flex-1" />
         <div className="flex gap-2">
-          <button
+          <Button
             onClick={() => requestLeaveAgentEditor()}
-            className="rounded-lg border border-border h-8 px-5 text-body hover:bg-muted"
+            variant="outline"
+            size="sm"
+            className="rounded-lg px-5 hover:bg-muted"
           >
             {t('common.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSave}
             disabled={!draft.name.trim() || draft.saving}
-            className="bg-foreground text-background hover:bg-foreground/90 rounded-lg h-8 px-5 text-body disabled:opacity-50 disabled:cursor-not-allowed"
+            size="sm"
+            className="rounded-lg px-5 bg-foreground text-background hover:bg-foreground/90 disabled:pointer-events-auto disabled:cursor-not-allowed"
           >
             {draft.saving
               ? t('common.saving')
               : draft.agentId
                 ? t('agentEditor.save')
                 : t('agentEditor.add')}
-          </button>
+          </Button>
         </div>
       </div>
       <div className="flex-1 overflow-hidden">
@@ -434,7 +438,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
                 <div className="flex justify-center pb-6">
                   <button
                     onClick={handleDelete}
-                    className="text-body text-red-400 hover:text-red-500 transition-colors"
+                    className="text-body text-destructive/80 hover:text-destructive transition-colors"
                   >
                     {t('agentEditor.deleteAgent')}
                   </button>

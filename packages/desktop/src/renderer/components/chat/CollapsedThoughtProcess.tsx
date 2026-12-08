@@ -14,7 +14,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { phraseForThought, toolIcon } from './LiveStrip';
+import { phraseForThought, toolIcon } from './LiveStripModel';
 import { RowDetailDialog, type RowDetail } from './RowDetailDialog';
 import type { Thought } from '../../types/chat';
 

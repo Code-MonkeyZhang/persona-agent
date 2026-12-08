@@ -20,6 +20,8 @@ import type {
   MemoryUpdateInput,
   MemoryWriteInput,
 } from '@persona/shared';
+import { Input } from '../ui/Input';
+import { Textarea } from '../ui/Textarea';
 
 /** 展开态草稿：标题、内容、类型与触发词四个可编辑字段 */
 interface CardDraft {
@@ -192,13 +194,13 @@ export function MemoryCard({
             <span className="text-caption font-medium text-foreground">
               {t('memory.titleLabel')}
             </span>
-            <input
+            <Input
               value={draft.title}
               onChange={(e) =>
                 setDraft((d) => ({ ...d, title: e.target.value }))
               }
               placeholder={t('memory.titlePlaceholder')}
-              className="h-9 rounded-lg border border-border bg-background px-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="text-body text-foreground"
             />
           </div>
 
@@ -206,13 +208,13 @@ export function MemoryCard({
             <span className="text-caption font-medium text-foreground">
               {t('memory.contentLabel')}
             </span>
-            <textarea
+            <Textarea
               value={draft.content}
               onChange={(e) =>
                 setDraft((d) => ({ ...d, content: e.target.value }))
               }
               placeholder={t('memory.contentPlaceholder')}
-              className="w-full min-h-[72px] rounded-lg border border-border px-3 py-2 text-body text-foreground bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring"
+              className="min-h-[72px] rounded-lg text-body text-foreground resize-y"
             />
           </div>
 
@@ -298,8 +300,8 @@ export function MemoryCard({
                 onClick={handleDelete}
                 onMouseLeave={() => setConfirmDelete(false)}
                 className={cn(
-                  'text-muted-foreground hover:text-red-600',
-                  confirmDelete && 'text-red-600 hover:text-red-600'
+                  'text-muted-foreground hover:text-destructive',
+                  confirmDelete && 'text-destructive hover:text-destructive'
                 )}
               >
                 {confirmDelete ? t('memory.deleteConfirm') : t('memory.delete')}

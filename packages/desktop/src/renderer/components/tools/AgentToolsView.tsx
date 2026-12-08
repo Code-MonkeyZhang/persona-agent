@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useMcpStore } from '../../stores/mcpStore';
 import { useAgentStore } from '../../stores/agentStore';
 import { logger } from '../../lib/logger';
-import { ListState } from '../common/ListState';
+import { ListDetailShell } from '../common/ListDetailShell';
 import { EmptyPane } from '../common/SidePanel';
 import { useValidatedSelection } from '../../hooks/useValidatedSelection';
 import { ToolListPanel } from './ToolListPanel';
@@ -61,26 +61,20 @@ export const AgentToolsView: React.FC = () => {
   const selected = items.find((e) => e.id === selection?.id);
 
   return (
-    <ListState
+    <ListDetailShell
       isLoading={entries === null && !entriesError}
       error={entriesError}
       onRetry={() => void loadTools(currentAgent.id)}
-    >
-      <div className="flex h-full w-full overflow-hidden">
+      left={
         <ToolListPanel
           agentId={currentAgent.id}
           entries={items}
           selection={selection}
           onSelect={handleSelect}
         />
-        {selected ? (
-          <div className="min-h-0 min-w-0 flex-1">
-            <ToolDetailPanel entry={selected} />
-          </div>
-        ) : (
-          <EmptyPane text={t('tools.noneSelected')} />
-        )}
-      </div>
-    </ListState>
+      }
+      detail={selected ? <ToolDetailPanel entry={selected} /> : null}
+      placeholder={<EmptyPane text={t('tools.noneSelected')} />}
+    />
   );
 };

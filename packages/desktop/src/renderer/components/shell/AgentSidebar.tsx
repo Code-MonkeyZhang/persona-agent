@@ -71,7 +71,7 @@ const connToneClass: Record<ConnTone, string> = {
   idle: 'text-muted-foreground',
   ok: 'text-green-500',
   busy: 'text-yellow-500',
-  error: 'text-red-500',
+  error: 'text-destructive',
 };
 
 /** 路由图标的隧道状态档位，灰为未启动，橙为地址不可达，黄为等手机，绿为全就绪 */
@@ -276,7 +276,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
           {!firstRun && (
             <button
               onClick={handleAddClick}
-              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
+              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-muted"
             >
               {isCreating && <SelectedHighlight />}
               <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">
