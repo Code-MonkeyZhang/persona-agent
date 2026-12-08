@@ -12,7 +12,7 @@ import { listSkills, type SkillInfo } from '../../lib/api';
 import { useAgentStore } from '../../stores/agentStore';
 import { logger } from '../../lib/logger';
 import { getErrorMessage } from '../../lib/utils';
-import { ListState } from '../common/ListState';
+import { ListDetailShell } from '../common/ListDetailShell';
 import { EmptyPane } from '../common/SidePanel';
 import { useValidatedSelection } from '../../hooks/useValidatedSelection';
 import { SkillListPanel } from './SkillListPanel';
@@ -55,8 +55,11 @@ export const SkillsView: React.FC = () => {
   const selected = entries.find((e) => e.name === selection);
 
   return (
-    <ListState isLoading={skills === null} error={error} onRetry={load}>
-      <div className="flex h-full w-full overflow-hidden">
+    <ListDetailShell
+      isLoading={skills === null}
+      error={error}
+      onRetry={load}
+      left={
         <SkillListPanel
           agentId={currentAgent.id}
           entries={entries}
@@ -66,14 +69,9 @@ export const SkillsView: React.FC = () => {
             setSelection(name);
           }}
         />
-        {selected ? (
-          <div className="min-h-0 min-w-0 flex-1">
-            <SkillDetailPanel skill={selected} />
-          </div>
-        ) : (
-          <EmptyPane text={t('skills.noneSelected')} />
-        )}
-      </div>
-    </ListState>
+      }
+      detail={selected ? <SkillDetailPanel skill={selected} /> : null}
+      placeholder={<EmptyPane text={t('skills.noneSelected')} />}
+    />
   );
 };

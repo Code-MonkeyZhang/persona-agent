@@ -6,7 +6,6 @@ import {
   Group,
   Panel,
   Separator,
-  useGroupRef,
   usePanelRef,
   type GroupProps,
   type PanelProps,
@@ -15,7 +14,7 @@ import {
 } from 'react-resizable-panels';
 import { cn } from '../../lib/utils';
 
-export { Group, Panel, useGroupRef, usePanelRef };
+export { Group, Panel, usePanelRef };
 export type { GroupProps, PanelProps, PanelSize };
 
 /**

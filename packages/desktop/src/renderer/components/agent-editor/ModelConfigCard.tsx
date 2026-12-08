@@ -13,6 +13,7 @@ import { Card } from '../ui/Card';
 import { NumberInput } from './NumberInput';
 import type { ModelConfig } from '@persona/shared';
 import type { ProviderStatus } from '../../lib/api';
+import { Textarea } from '../ui/Textarea';
 
 interface ModelConfigCardProps {
   providers: ProviderStatus[];
@@ -70,11 +71,11 @@ export const ModelConfigCard: React.FC<ModelConfigCardProps> = ({
             tooltip={t('agentEditor.systemPromptTooltip')}
             className="text-content font-bold min-h-[32px] mb-2"
           />
-          <textarea
+          <Textarea
             value={systemPrompt}
             onChange={(e) => onSystemPromptChange(e.target.value)}
             placeholder={t('agentEditor.systemPromptPlaceholder')}
-            className="w-full min-h-[360px] rounded-lg border border-border px-3 py-2 text-body focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+            className="min-h-[360px] rounded-lg text-body resize-y"
           />
         </div>
       </div>

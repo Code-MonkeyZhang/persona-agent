@@ -14,7 +14,7 @@ import { EFFECT_URLS } from '../../assets/effects';
 import { usePerformanceStore } from '../../stores/performanceStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useChatStore } from '../../stores/chatStore';
-import { deriveLivePhase } from '../chat/LiveStrip';
+import { deriveLivePhase } from '../chat/LiveStripModel';
 import { PoseLayers } from './PoseLayers';
 
 /** 动作层的类名清单，重播前整体摘掉 */

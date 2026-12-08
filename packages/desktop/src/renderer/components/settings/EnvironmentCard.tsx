@@ -13,7 +13,6 @@ import {
   CheckCircle,
   AlertCircle,
   ExternalLink,
-  Loader2,
   Download,
   RotateCw,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import type { RuntimeInstallState } from '@persona/shared';
 import { SettingRow, RemoteHostChip } from '../common/SettingRow';
 import { ActionButton } from '../ui/ActionButton';
 import { Card } from '../ui/Card';
+import { UpdateProgress } from '../shell/UpdateNotice';
 import { getBashStatus, type BashStatus } from '../../lib/api';
 import { isWin } from '../../lib/platform';
 import {
@@ -40,16 +40,34 @@ export const EnvironmentCard: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <Card
-      title={t('config.environment')}
-      titleClassName="text-title-section font-semibold"
-      action={<RemoteHostChip />}
-    >
+    <Card title={t('config.environment')} action={<RemoteHostChip />}>
       <div className="flex flex-col gap-4">
         {isWin && <GitBashRow />}
         <UvRow />
       </div>
     </Card>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// 行右侧的状态标记，Git Bash 行与工具环境行共用
+// ---------------------------------------------------------------------------
+
+/** 就绪标记，绿勾加一句文案 */
+const ReadyMark: React.FC<{ label: string }> = ({ label }) => (
+  <div className="flex items-center gap-1.5 text-green-500">
+    <CheckCircle className="w-4 h-4" />
+    <span className="text-body">{label}</span>
+  </div>
+);
+
+/** 检测中提示，两行用同一句文案 */
+const CheckingMark: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <span className="text-body text-muted-foreground">
+      {t('config.gitBashChecking')}
+    </span>
   );
 };
 
@@ -92,12 +110,7 @@ const GitBashRow: React.FC = () => {
       }
       descClassName="font-mono truncate"
     >
-      {status === 'ready' && (
-        <div className="flex items-center gap-1.5 text-green-500">
-          <CheckCircle className="w-4 h-4" />
-          <span className="text-body">{t('config.gitBashReady')}</span>
-        </div>
-      )}
+      {status === 'ready' && <ReadyMark label={t('config.gitBashReady')} />}
       {status === 'missing' && (
         <div className="flex items-center gap-1.5 text-orange-500">
           <AlertCircle className="w-4 h-4" />
@@ -111,11 +124,7 @@ const GitBashRow: React.FC = () => {
           </ActionButton>
         </div>
       )}
-      {status === 'loading' && (
-        <span className="text-body text-muted-foreground">
-          {t('config.gitBashChecking')}
-        </span>
-      )}
+      {status === 'loading' && <CheckingMark />}
     </SettingRow>
   );
 };
@@ -132,6 +141,7 @@ function formatMb(bytes: number): string {
 /**
  * 安装中跟在行下面的进度块，与行右侧按钮里的转圈互不重复。
  * 连接段没有总量，只显示正在连接；setup 步没有字节数，只有一行正在安装。
+ * 进度条与更新卡片共用 UpdateProgress。
  */
 function InstallProgress({ install }: { install: RuntimeInstallState }) {
   const { t } = useTranslation();
@@ -169,12 +179,7 @@ function InstallProgress({ install }: { install: RuntimeInstallState }) {
         <span className="text-muted-foreground">{stepLabel}</span>
         <span className="text-foreground tabular-nums">{percent}%</span>
       </div>
-      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-150 ease-out"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
+      <UpdateProgress progress={percent} />
       <div className="text-micro text-muted-foreground tabular-nums">
         {formatMb(install.received)} / {formatMb(install.total)}
       </div>
@@ -211,27 +216,18 @@ const UvRow: React.FC = () => {
       <SettingRow
         label={t('config.uv')}
         desc={desc}
-        descClassName="!text-red-500"
+        descClassName="!text-destructive"
         tooltip={t('config.uvHint')}
       >
-        {state === 'ready' && (
-          <div className="flex items-center gap-1.5 text-green-500">
-            <CheckCircle className="w-4 h-4" />
-            <span className="text-body">{t('config.uvReady')}</span>
-          </div>
-        )}
+        {state === 'ready' && <ReadyMark label={t('config.uvReady')} />}
         {(state === 'missing' || state === 'installing') && !failedKind && (
           <ActionButton
             variant="outline"
             onClick={() => void start()}
-            disabled={state === 'installing'}
+            loading={state === 'installing'}
+            icon={<Download className="w-3.5 h-3.5" />}
             className="disabled:opacity-100"
           >
-            {state === 'installing' ? (
-              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin text-primary" />
-            ) : (
-              <Download className="w-3.5 h-3.5 mr-1.5" />
-            )}
             {t('config.uvDownload')}
           </ActionButton>
         )}
@@ -241,11 +237,7 @@ const UvRow: React.FC = () => {
             {t('config.uvRetry')}
           </ActionButton>
         )}
-        {state === 'loading' && (
-          <span className="text-body text-muted-foreground">
-            {t('config.gitBashChecking')}
-          </span>
-        )}
+        {state === 'loading' && <CheckingMark />}
       </SettingRow>
 
       {install?.status === 'running' && <InstallProgress install={install} />}

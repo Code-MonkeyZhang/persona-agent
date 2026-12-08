@@ -110,7 +110,7 @@ export const SettingsPage: React.FC = () => {
   if (error) {
     return (
       <div className="h-full flex items-center justify-center bg-muted/30">
-        <div className="text-red-500">
+        <div className="text-destructive">
           {t('settings.loadError')}：{error}
         </div>
       </div>
@@ -141,9 +141,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
                   'w-full flex items-start gap-2.5 px-3 py-3 rounded-lg transition-[background-color] duration-75 text-left',
-                  activeTab === tab.key
-                    ? 'bg-secondary'
-                    : 'hover:bg-secondary/80'
+                  activeTab === tab.key ? 'bg-secondary' : 'hover:bg-muted'
                 )}
               >
                 <span
