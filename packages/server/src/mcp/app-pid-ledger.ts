@@ -23,7 +23,7 @@ interface AppPidEntry {
 }
 
 /** 记录文件路径，与配置分开住在 run 目录 */
-export function getAppPidLedgerPath(): string {
+function getAppPidLedgerPath(): string {
   return path.join(getMcpRunDir(), 'app-pids.json');
 }
 

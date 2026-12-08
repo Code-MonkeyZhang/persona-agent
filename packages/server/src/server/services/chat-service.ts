@@ -87,7 +87,7 @@ const CONTEXT_OVERFLOW_PATTERN =
   /context_length_exceeded|context length|context window|prompt is too long|too many (input )?tokens|request too large|input token.*(exceed|limit)|reduce.*context/i;
 
 /** 判定模型报错是否为上下文超限，超限证据路径的识别依据 */
-export function isContextOverflowError(error: string): boolean {
+function isContextOverflowError(error: string): boolean {
   return CONTEXT_OVERFLOW_PATTERN.test(error);
 }
 

@@ -39,7 +39,7 @@ export interface ModelIconRule {
   background?: string;
 }
 
-export const MODEL_ICON_RULES: ModelIconRule[] = [
+const MODEL_ICON_RULES: ModelIconRule[] = [
   {
     // 官方为 gpt3/4/5、o1 系列传 type props 切换 logo 变体，但 v5.16.0 的 OpenAI 组件只解构 size/style，
     // props 会被透传成 DOM 未知属性，故合并为一条不传 props，渲染结果与官方一致
