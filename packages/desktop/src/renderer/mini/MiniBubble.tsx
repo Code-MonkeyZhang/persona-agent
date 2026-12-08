@@ -31,7 +31,7 @@ import {
   liveRunLabel,
   phaseIcon,
   type LiveRunState,
-} from '../components/chat/LiveStrip';
+} from '../components/chat/LiveStripModel';
 import { BAND, FADE_SIZE } from './geometry';
 import { MiniReplyExpanded } from './MiniReplyExpanded';
 import { ReplyContextMenu } from './ReplyContextMenu';

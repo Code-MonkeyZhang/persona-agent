@@ -12,8 +12,8 @@ import { useAgentStore } from '../../stores/agentStore';
 import { logger } from '../../lib/logger';
 import { RowCard } from '../common/RowCard';
 import { AssignButton, UnassignButton } from '../common/AssignButtons';
-import { SidePanelShell, EmptyHint } from '../common/SidePanel';
-import { CollapsibleGroup } from '../common/CollapsibleGroup';
+import { SidePanelShell } from '../common/SidePanel';
+import { AssignGroup } from '../common/AssignGroup';
 import { MarketplaceLogo } from '../marketplace/MarketplaceLogo';
 
 interface SkillRowProps {
@@ -26,30 +26,25 @@ interface SkillRowProps {
 /** 技能行，图标盒加两行文字，技能页与设置页共用 */
 export function SkillRow({ skill, selected, onClick, action }: SkillRowProps) {
   return (
-    <RowCard selected={selected} onClick={onClick}>
-      <MarketplaceLogo
-        logoUrl={skill.logoUrl}
-        name={skill.displayName ?? skill.name}
-        fallbackIcon={Sparkles}
-        size="sm"
-      />
-      <div className="min-w-0 flex-1">
-        <span className="block truncate text-content text-foreground">
-          {skill.displayName ?? skill.name}
-        </span>
+    <RowCard
+      selected={selected}
+      onClick={onClick}
+      leading={
+        <MarketplaceLogo
+          logoUrl={skill.logoUrl}
+          name={skill.displayName ?? skill.name}
+          fallbackIcon={Sparkles}
+          size="sm"
+        />
+      }
+      title={skill.displayName ?? skill.name}
+      sub={
         <span className="mt-0.5 block truncate text-micro text-muted-foreground">
           {skill.description}
         </span>
-      </div>
-      {action && (
-        <div
-          className="shrink-0 self-center"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {action}
-        </div>
-      )}
-    </RowCard>
+      }
+      action={action}
+    />
   );
 }
 
@@ -91,47 +86,41 @@ export function SkillListPanel({
 
   return (
     <SidePanelShell width="w-[260px]" contentClassName="pt-2">
-      <CollapsibleGroup
+      <AssignGroup
         label={t('skills.assigned')}
         count={assignedSkills.length}
         open={groupsOpen.assigned}
         onOpenChange={(o) => setGroupsOpen((g) => ({ ...g, assigned: o }))}
+        emptyText={t('skills.emptyAssigned')}
       >
-        {assignedSkills.length === 0 ? (
-          <EmptyHint text={t('skills.emptyAssigned')} className="pl-8" />
-        ) : (
-          assignedSkills.map((skill) => (
-            <SkillRow
-              key={skill.name}
-              skill={skill}
-              selected={selection === skill.name}
-              onClick={() => onSelect(skill.name)}
-              action={<UnassignButton onClick={() => unassign(skill.name)} />}
-            />
-          ))
-        )}
-      </CollapsibleGroup>
+        {assignedSkills.map((skill) => (
+          <SkillRow
+            key={skill.name}
+            skill={skill}
+            selected={selection === skill.name}
+            onClick={() => onSelect(skill.name)}
+            action={<UnassignButton onClick={() => unassign(skill.name)} />}
+          />
+        ))}
+      </AssignGroup>
 
-      <CollapsibleGroup
+      <AssignGroup
         label={t('skills.library')}
         count={poolSkills.length}
         open={groupsOpen.pool}
         onOpenChange={(o) => setGroupsOpen((g) => ({ ...g, pool: o }))}
+        emptyText={t('skills.emptyLibrary')}
       >
-        {poolSkills.length === 0 ? (
-          <EmptyHint text={t('skills.emptyLibrary')} className="pl-8" />
-        ) : (
-          poolSkills.map((skill) => (
-            <SkillRow
-              key={skill.name}
-              skill={skill}
-              selected={selection === skill.name}
-              onClick={() => onSelect(skill.name)}
-              action={<AssignButton onClick={() => assign(skill.name)} />}
-            />
-          ))
-        )}
-      </CollapsibleGroup>
+        {poolSkills.map((skill) => (
+          <SkillRow
+            key={skill.name}
+            skill={skill}
+            selected={selection === skill.name}
+            onClick={() => onSelect(skill.name)}
+            action={<AssignButton onClick={() => assign(skill.name)} />}
+          />
+        ))}
+      </AssignGroup>
     </SidePanelShell>
   );
 }

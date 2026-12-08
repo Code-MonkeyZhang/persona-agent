@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useChatStore } from '../../stores/chatStore';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { logger } from '../../lib/logger';
-import { Dots, liveRunLabel, phaseIcon } from '../chat/LiveStrip';
+import { Dots, liveRunLabel, phaseIcon } from '../chat/LiveStripModel';
 import { Markdown } from '../common/Markdown';
 import type { UIMessage } from '../../types/chat';
 

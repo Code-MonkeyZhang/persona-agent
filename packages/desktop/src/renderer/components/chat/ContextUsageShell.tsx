@@ -23,6 +23,7 @@ import { logger } from '../../lib/logger';
 import { toast } from '../../stores/toastStore';
 import { useChatStore } from '../../stores/chatStore';
 import { useConfigStore } from '../../stores/configStore';
+import { Button } from '../ui/Button';
 
 /** 占用数字回落的补间时长毫秒，涨落双向同款 */
 const TWEEN_MS = 600;
@@ -50,7 +51,8 @@ export function sameRoundedPercent(
 
 /** 色阶三档，九成及以上红，七成到九成琥珀，其余主题主色 */
 function toneClass(percent: number, kind: 'text' | 'bg'): string {
-  if (percent >= 90) return kind === 'text' ? 'text-red-500' : 'bg-red-500';
+  if (percent >= 90)
+    return kind === 'text' ? 'text-destructive' : 'bg-destructive';
   if (percent >= 70) return kind === 'text' ? 'text-amber-500' : 'bg-amber-500';
   return kind === 'text' ? 'text-primary' : 'bg-primary';
 }
@@ -291,12 +293,14 @@ export function ContextUsageShell() {
 
   return (
     <div className="group/shell relative flex items-center">
-      <button
+      <Button
         type="button"
         onClick={compressNow}
         disabled={compressing}
         title={t('inputBox.compressAction')}
-        className="flex h-8 w-[64px] cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted disabled:cursor-default"
+        variant="ghost"
+        size="sm"
+        className="w-[64px] rounded-lg hover:bg-muted disabled:cursor-default"
       >
         <span className="relative flex h-5 w-[52px] items-center justify-center overflow-hidden rounded-full border border-border bg-background">
           {/* 内容层三态，压缩中数字与色底让位给居中转圈，失败亮红色感叹号三秒，描边在层外保持静止 */}
@@ -309,7 +313,7 @@ export function ContextUsageShell() {
                 )}
               />
             ) : failVisible ? (
-              <AlertCircle className="relative h-3 w-3 text-red-500" />
+              <AlertCircle className="relative h-3 w-3 text-destructive" />
             ) : (
               <>
                 {hasUsage && (
@@ -337,7 +341,7 @@ export function ContextUsageShell() {
             )}
           </span>
         </span>
-      </button>
+      </Button>
       {/* 悬停面板锚在壳上方，pb 垫高层桥接壳与面板防移入闪烁，压缩进行中跟随关闭 */}
       {hasUsage && !compressing && snapshot && shown != null && (
         <div className="pointer-events-none absolute bottom-full right-0 z-50 pb-1.5 opacity-0 transition-opacity group-hover/shell:pointer-events-auto group-hover/shell:opacity-100">

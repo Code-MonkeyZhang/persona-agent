@@ -7,17 +7,17 @@
 import React, { useEffect } from 'react';
 import { Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { McpServerInfo } from '../../lib/api';
 import { useMcpStore } from '../../stores/mcpStore';
 import { logger } from '../../lib/logger';
 import { dataPath } from '../../lib/platform';
-import { ListState } from '../common/ListState';
+import { ListDetailShell } from '../common/ListDetailShell';
 import {
-  SidePanelShell,
-  SidePanelHeader,
+  DetailPlaceholder,
   EmptyHint,
+  SidePanelHeader,
+  SidePanelShell,
 } from '../common/SidePanel';
-import { McpDetailPanel } from '../mcp/McpDetailPanel';
+import { McpDetailConnector } from '../mcp/McpDetailPanel';
 import { ExternalToolRow } from '../tools/toolRows';
 import { useValidatedSelection } from '../../hooks/useValidatedSelection';
 
@@ -52,76 +52,53 @@ export const McpListTab: React.FC = () => {
   const selected = entries.find((e) => e.name === selection);
 
   return (
-    <ListState
+    <ListDetailShell
+      framed
       isLoading={loading && servers === null}
       error={error}
       onRetry={load}
-    >
-      <div className="h-full overflow-hidden p-5">
-        <div className="flex h-full overflow-hidden rounded-xl border border-border bg-white">
-          {/* 左栏，服务卡片平铺，滚动条隐藏并带上下边缘渐隐 */}
-          <SidePanelShell
-            width="w-64"
-            padY="pt-3 pb-3"
-            header={
-              <SidePanelHeader
-                icon={Wrench}
-                titleKey="mcpPool.title"
-                openDirKey="common.openDirectory"
-                onOpenDir={() => window.api?.openPath(dataPath('mcp'))}
+      /* 左栏，服务卡片平铺，滚动条隐藏并带上下边缘渐隐 */
+      left={
+        <SidePanelShell
+          width="w-64"
+          padY="pt-3 pb-3"
+          header={
+            <SidePanelHeader
+              icon={Wrench}
+              titleKey="mcpPool.title"
+              openDirKey="common.openDirectory"
+              onOpenDir={() => window.api?.openPath(dataPath('mcp'))}
+            />
+          }
+        >
+          {entries.length === 0 ? (
+            <EmptyHint text={t('mcpPool.empty')} />
+          ) : (
+            entries.map((server) => (
+              <ExternalToolRow
+                key={server.name}
+                name={server.displayName}
+                status={server.status}
+                logoUrl={server.logoUrl}
+                app={server.agentApp === true}
+                selected={selection === server.name}
+                onClick={() => handleSelect(server.name)}
               />
-            }
-          >
-            {entries.length === 0 ? (
-              <EmptyHint text={t('mcpPool.empty')} />
-            ) : (
-              entries.map((server) => (
-                <ExternalToolRow
-                  key={server.name}
-                  name={server.displayName}
-                  status={server.status}
-                  logoUrl={server.logoUrl}
-                  app={server.agentApp === true}
-                  selected={selection === server.name}
-                  onClick={() => handleSelect(server.name)}
-                />
-              ))
-            )}
-          </SidePanelShell>
-
-          {/* 右栏，共享详情，key 切换时重挂载以复位确认态 */}
-          <div className="min-h-0 min-w-0 flex-1">
-            {selected ? (
-              <McpListDetail server={selected} />
-            ) : (
-              <div className="flex h-full items-center justify-center text-body text-muted-foreground">
-                {t('mcpPool.empty')}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </ListState>
-  );
-};
-
-/** 右栏详情的授权重连与卸载接线，与工具页共用同一个 store */
-function McpListDetail({ server }: { server: McpServerInfo }) {
-  const authorizing = useMcpStore((s) => s.authorizing);
-  const retrying = useMcpStore((s) => s.retrying);
-  const authorize = useMcpStore((s) => s.authorize);
-  const retry = useMcpStore((s) => s.retry);
-  const uninstall = useMcpStore((s) => s.uninstall);
-
-  return (
-    <McpDetailPanel
-      key={server.name}
-      server={server}
-      authorizing={authorizing === server.name}
-      onAuthorize={() => void authorize(server.name)}
-      retrying={retrying === server.name}
-      onRetry={() => void retry(server.name)}
-      onUninstall={() => void uninstall(server.name)}
+            ))
+          )}
+        </SidePanelShell>
+      }
+      /* 右栏，共享详情，key 切换时重挂载以复位确认态 */
+      detail={
+        selected ? (
+          <McpDetailConnector
+            key={selected.name}
+            id={selected.name}
+            server={selected}
+          />
+        ) : null
+      }
+      placeholder={<DetailPlaceholder text={t('mcpPool.empty')} />}
     />
   );
-}
+};

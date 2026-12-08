@@ -145,7 +145,7 @@ function LeadIcon({ state }: { state: NoticeState }) {
     case 'error':
       return (
         <AlertCircle
-          className="h-7 w-7 shrink-0 text-red-500"
+          className="h-7 w-7 shrink-0 text-destructive"
           strokeWidth={1.8}
         />
       );
@@ -240,14 +240,10 @@ export function UpdateNotice() {
           {(state === 'downloaded' || restarting) && (
             <ActionButton
               variant="outline"
-              disabled={restarting}
+              loading={restarting}
+              icon={<Download className="h-3.5 w-3.5" />}
               onClick={install}
             >
-              {restarting ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="mr-1.5 h-3.5 w-3.5" />
-              )}
               {restarting
                 ? t('config.updateRestarting')
                 : t('config.restartAndInstall')}

@@ -24,7 +24,7 @@ import {
 } from './uv-runtime.js';
 
 /** 固定安装的 uv 版本，只跟着应用一起更新 */
-export const UV_VERSION = '0.13.10';
+const UV_VERSION = '0.13.10';
 
 /** 一个平台的 uv 发布物，file 是压缩包的文件名，sha256 是它的校验值 */
 export interface UvRelease {

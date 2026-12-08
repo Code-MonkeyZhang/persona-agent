@@ -17,7 +17,6 @@ import {
   Plus,
   Pencil,
   X,
-  Loader2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
@@ -37,6 +36,7 @@ import { SettingRow } from '../common/SettingRow';
 import { Card } from '../ui/Card';
 import { ApiKeyCard } from './ApiKeyCard';
 import { Button } from '../ui/Button';
+import { InlineEdit } from '../ui/InlineEdit';
 import {
   Select,
   SelectTrigger,
@@ -48,6 +48,7 @@ import { useVoicePreview } from '../../hooks/useVoicePreview';
 import { getErrorMessage } from '../../lib/utils';
 import { toast } from '../../stores/toastStore';
 import { logger } from '../../lib/logger';
+import { Input } from '../ui/Input';
 
 const ALLOWED_AUDIO_TYPES = new Set([
   'audio/mpeg',
@@ -329,7 +330,7 @@ export const VoiceConfigPanel: React.FC = () => {
         feedback={
           feedback && (
             <p
-              className={`text-caption mt-2 flex items-center gap-1 ${feedback.type === 'success' ? 'text-green-600' : 'text-red-500'}`}
+              className={`text-caption mt-2 flex items-center gap-1 ${feedback.type === 'success' ? 'text-green-600' : 'text-destructive'}`}
             >
               {feedback.type === 'success' ? (
                 <CheckCircle className="w-3.5 h-3.5" />
@@ -340,14 +341,11 @@ export const VoiceConfigPanel: React.FC = () => {
             </p>
           )
         }
-        className="rounded-xl border border-border bg-background px-4 py-4"
+        card
       />
 
       {/* 语音参数 */}
-      <Card
-        title={t('voice.params')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('voice.params')}>
         <div className="flex flex-col gap-4">
           <SettingRow label={t('voice.ttsModel')}>
             <Select
@@ -355,7 +353,7 @@ export const VoiceConfigPanel: React.FC = () => {
               onValueChange={handleModelChange}
               disabled={savingModel}
             >
-              <SelectTrigger className="rounded-lg border-input h-8 w-48 text-body">
+              <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -372,14 +370,14 @@ export const VoiceConfigPanel: React.FC = () => {
             tooltip={t('voice.summaryThresholdTooltip')}
           >
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type="text"
                 inputMode="numeric"
                 value={thresholdInput}
                 onChange={(e) => handleThresholdChange(e.target.value)}
                 onBlur={handleThresholdBlur}
                 disabled={savingThreshold}
-                className="w-20 h-8 px-3 text-body text-right border border-input rounded-lg focus:outline-none focus:ring-1 focus:ring-muted-foreground"
+                className="w-20 text-body text-right"
               />
               <span className="text-caption text-muted-foreground">
                 {t('voice.characters')}
@@ -392,14 +390,14 @@ export const VoiceConfigPanel: React.FC = () => {
       {/* 克隆音色管理 */}
       <Card
         title={t('voice.cloneManagement')}
-        titleClassName="text-title-section font-semibold"
         desc={t('voice.cloneDesc')}
         action={
           !showCloneForm && (
             <Button
               variant="outline"
+              size="sm"
               onClick={() => setShowCloneForm(true)}
-              className="rounded-lg border-border h-8 text-body px-3"
+              className="rounded-lg"
             >
               <Plus className="w-3.5 h-3.5 mr-1" />
               {t('voice.cloneNew')}
@@ -426,12 +424,12 @@ export const VoiceConfigPanel: React.FC = () => {
                 <div className="text-caption text-muted-foreground mb-1">
                   {t('voice.voiceName')}
                 </div>
-                <input
+                <Input
                   type="text"
                   value={cloneName}
                   onChange={(e) => setCloneName(e.target.value)}
                   placeholder={t('voice.voiceNamePlaceholder')}
-                  className="w-full h-8 px-3 text-body border border-input rounded-lg focus:outline-none focus:ring-1 focus:ring-muted-foreground"
+                  className="text-body"
                 />
               </div>
 
@@ -462,24 +460,20 @@ export const VoiceConfigPanel: React.FC = () => {
               <div className="flex justify-end gap-2 mt-1">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={resetCloneForm}
-                  className="rounded-lg border-border h-8 text-body px-3"
+                  className="rounded-lg"
                 >
                   {t('common.cancel')}
                 </Button>
                 <Button
+                  size="sm"
                   onClick={handleClone}
-                  disabled={!cloneName.trim() || !cloneFile || cloning}
-                  className="bg-foreground text-white hover:bg-foreground/90 rounded-lg h-8 text-body px-4"
+                  disabled={!cloneName.trim() || !cloneFile}
+                  loading={cloning}
+                  className="bg-foreground text-white hover:bg-foreground/90 rounded-lg px-4"
                 >
-                  {cloning ? (
-                    <span className="flex items-center gap-1.5">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      {t('voice.cloning')}
-                    </span>
-                  ) : (
-                    t('voice.startClone')
-                  )}
+                  {cloning ? t('voice.cloning') : t('voice.startClone')}
                 </Button>
               </div>
             </div>
@@ -499,14 +493,11 @@ export const VoiceConfigPanel: React.FC = () => {
               >
                 {renamingId === v.id ? (
                   <div className="flex-1 flex items-center gap-2 min-w-0">
-                    <input
-                      autoFocus
+                    <InlineEdit
                       value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') void handleRename(v.id);
-                        if (e.key === 'Escape') setRenamingId(null);
-                      }}
+                      onChange={setRenameValue}
+                      onConfirm={() => void handleRename(v.id)}
+                      onCancel={() => setRenamingId(null)}
                       className="rounded-lg border border-input h-7 px-2 text-body flex-1 focus:outline-none focus:ring-1 focus:ring-muted-foreground"
                     />
                     <Button
@@ -536,40 +527,41 @@ export const VoiceConfigPanel: React.FC = () => {
 
                 {renamingId !== v.id && (
                   <div className="shrink-0 flex items-center gap-1">
-                    <button
+                    <Button
                       onClick={() =>
                         previewVoice(v.id, {
                           noKey: t('voice.configureApiKeyFirst'),
                           failed: t('voice.previewFailed'),
                         })
                       }
-                      disabled={previewingId === v.id}
-                      className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      loading={previewingId === v.id}
+                      icon={<Volume2 className="w-3.5 h-3.5" />}
                       title={t('voice.preview')}
-                    >
-                      {previewingId === v.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Volume2 className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted disabled:pointer-events-auto disabled:cursor-not-allowed"
+                    ></Button>
+                    <Button
                       onClick={() => {
                         setRenamingId(v.id);
                         setRenameValue(v.name);
                       }}
-                      className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
                       title={t('common.rename')}
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
                     >
                       <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       onClick={() => handleDeleteVoice(v.id)}
-                      className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-red-500 hover:bg-red-50 transition-colors"
                       title={t('common.delete')}
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>

@@ -133,7 +133,7 @@ export function stampOf(date: Date): string {
 }
 
 /** 新建任务的默认过期天数 */
-export const DEFAULT_EXPIRE_DAYS = 7;
+const DEFAULT_EXPIRE_DAYS = 7;
 
 /** 从某个时刻起偏移若干天的日期戳，走日历运算而不是加毫秒，跨月跨年与夏令时切换日都落在正确的日子 */
 export function dateStamp(offsetDays: number, base: Date = new Date()): string {

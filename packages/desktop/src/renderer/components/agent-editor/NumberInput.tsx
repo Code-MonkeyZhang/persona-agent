@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { Input } from '../ui/Input';
 
 interface NumberInputProps {
   value: string;
@@ -22,13 +23,13 @@ export const NumberInput: React.FC<NumberInputProps> = ({
   max,
   onBlur,
 }) => (
-  <input
+  <Input
     type="number"
     value={value}
     onChange={(e) => onChange(e.target.value)}
     min={min}
     max={max}
     onBlur={onBlur}
-    className="rounded-lg border border-border h-8 w-24 px-3 text-body tabular-nums focus:outline-none focus:ring-2 focus:ring-ring"
+    className="w-24 text-body tabular-nums"
   />
 );

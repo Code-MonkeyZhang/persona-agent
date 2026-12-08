@@ -10,11 +10,12 @@ import { useTranslation } from 'react-i18next';
 import { useMarketplaceStore } from '../../stores/marketplaceStore';
 import { logger } from '../../lib/logger';
 import { dataPath } from '../../lib/platform';
-import { ListState } from '../common/ListState';
+import { ListDetailShell } from '../common/ListDetailShell';
 import {
-  SidePanelShell,
-  SidePanelHeader,
+  DetailPlaceholder,
   EmptyHint,
+  SidePanelHeader,
+  SidePanelShell,
 } from '../common/SidePanel';
 import { SkillRow } from '../skills/SkillListPanel';
 import { SkillDetailPanel } from '../skills/SkillDetailPanel';
@@ -49,56 +50,54 @@ export const SkillListTab: React.FC = () => {
   const selected = skills.find((e) => e.name === selection);
 
   return (
-    <ListState isLoading={isLoading} error={error} onRetry={loadSkillManage}>
-      <div className="h-full overflow-hidden p-5">
-        <div className="flex h-full overflow-hidden rounded-xl border border-border bg-white">
-          {/* 左栏，技能卡片平铺，滚动条隐藏并带上下边缘渐隐 */}
-          <SidePanelShell
-            width="w-64"
-            padY="pt-3 pb-3"
-            header={
-              <SidePanelHeader
-                icon={Sparkles}
-                titleKey="skills.title"
-                openDirKey="common.openDirectory"
-                onOpenDir={() => window.api?.openPath(dataPath('skills'))}
+    <ListDetailShell
+      framed
+      isLoading={isLoading}
+      error={error}
+      onRetry={loadSkillManage}
+      /* 左栏，技能卡片平铺，滚动条隐藏并带上下边缘渐隐 */
+      left={
+        <SidePanelShell
+          width="w-64"
+          padY="pt-3 pb-3"
+          header={
+            <SidePanelHeader
+              icon={Sparkles}
+              titleKey="skills.title"
+              openDirKey="common.openDirectory"
+              onOpenDir={() => window.api?.openPath(dataPath('skills'))}
+            />
+          }
+        >
+          {skills.length === 0 ? (
+            <EmptyHint text={t('skills.empty')} />
+          ) : (
+            skills.map((skill) => (
+              <SkillRow
+                key={skill.name}
+                skill={skill}
+                selected={selection === skill.name}
+                onClick={() => handleSelect(skill.name)}
               />
+            ))
+          )}
+        </SidePanelShell>
+      }
+      /* 右栏，共享详情，key 切换时重挂载以复位全屏阅读与确认态 */
+      detail={
+        selected ? (
+          <SkillDetailPanel
+            key={selected.name}
+            skill={selected}
+            onUninstall={(name) =>
+              uninstallSkillItem(name).catch(() => {
+                // store 已弹 toast，这里吞掉异常保持确认态供重试
+              })
             }
-          >
-            {skills.length === 0 ? (
-              <EmptyHint text={t('skills.empty')} />
-            ) : (
-              skills.map((skill) => (
-                <SkillRow
-                  key={skill.name}
-                  skill={skill}
-                  selected={selection === skill.name}
-                  onClick={() => handleSelect(skill.name)}
-                />
-              ))
-            )}
-          </SidePanelShell>
-
-          {/* 右栏，共享详情，key 切换时重挂载以复位全屏阅读与确认态 */}
-          <div className="min-h-0 min-w-0 flex-1">
-            {selected ? (
-              <SkillDetailPanel
-                key={selected.name}
-                skill={selected}
-                onUninstall={(name) =>
-                  uninstallSkillItem(name).catch(() => {
-                    // store 已弹 toast，这里吞掉异常保持确认态供重试
-                  })
-                }
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-body text-muted-foreground">
-                {t('skills.noneSelected')}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </ListState>
+          />
+        ) : null
+      }
+      placeholder={<DetailPlaceholder text={t('skills.noneSelected')} />}
+    />
   );
 };
