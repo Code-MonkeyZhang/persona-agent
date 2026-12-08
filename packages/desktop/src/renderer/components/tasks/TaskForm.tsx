@@ -94,16 +94,15 @@ function FieldTrigger({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
-          className={cn(
-            'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-content ring-offset-background transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-            className
-          )}
+          variant="outline"
+          size="sm"
+          className={cn('w-full justify-between gap-2 font-normal', className)}
         >
           <span className="min-w-0 truncate tabular-nums">{value}</span>
           <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-        </button>
+        </Button>
       </PopoverTrigger>
       {children}
     </Popover>
@@ -129,7 +128,7 @@ function MonthDayGrid({
             'mx-auto flex h-9 w-9 items-center justify-center rounded-full text-content transition-colors',
             day === value
               ? 'bg-primary text-primary-foreground'
-              : 'hover:bg-accent hover:text-accent-foreground'
+              : 'hover:bg-muted hover:text-accent-foreground'
           )}
         >
           {day}
@@ -467,7 +466,9 @@ export function TaskForm({
         )}
 
         {/* 服务端的拒绝写在这里，不放 toast，用户的视线从保存键往上一点就能看到 */}
-        {saveError && <p className="text-caption text-red-600">{saveError}</p>}
+        {saveError && (
+          <p className="text-caption text-destructive">{saveError}</p>
+        )}
 
         <DialogFooter className="sm:justify-between">
           {task ? (
@@ -487,8 +488,8 @@ export function TaskForm({
                 className={cn(
                   'text-muted-foreground',
                   confirmDelete
-                    ? 'text-red-600 hover:text-red-600'
-                    : 'hover:text-red-600'
+                    ? 'text-destructive hover:text-destructive'
+                    : 'hover:text-destructive'
                 )}
               >
                 {confirmDelete ? t('tasks.deleteConfirm') : t('tasks.delete')}

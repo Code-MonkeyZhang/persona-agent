@@ -26,6 +26,7 @@ import {
   updateAgentMemory,
 } from '../../lib/api';
 import { MemoryCard } from './MemoryCard';
+import { Input } from '../ui/Input';
 
 /** 类型筛选的四个档位，已停用独立于类型 */
 type MemoryFilter = 'all' | 'pinned' | 'triggered' | 'disabled';
@@ -132,11 +133,11 @@ export function MemoryPage() {
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
+            <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('memory.searchPlaceholder')}
-              className="w-full h-9 rounded-lg border border-border bg-background pl-9 pr-3 text-body text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="pl-9 pr-3 text-body text-foreground"
             />
           </div>
 

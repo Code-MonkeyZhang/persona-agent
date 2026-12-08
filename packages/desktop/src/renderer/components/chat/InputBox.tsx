@@ -44,6 +44,7 @@ import type { UIAttachment } from '../../types/chat';
 import { useChatStore } from '../../stores/chatStore';
 import { toast } from '../../stores/toastStore';
 import { logger } from '../../lib/logger';
+import { Button } from '../ui/Button';
 
 /**
  * InputBox 组件的属性接口
@@ -374,13 +375,15 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             {/* 左侧工具按钮组 */}
             <div className="flex items-center gap-1">
               {/* 添加附件按钮 */}
-              <button
+              <Button
                 onClick={() => fileInputRef.current?.click()}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-muted transition-colors duration-150"
                 title={t('inputBox.addAttachment')}
+                variant="ghost"
+                size="icon"
+                className="rounded-lg text-muted-foreground hover:bg-muted duration-150"
               >
                 <Plus size={18} />
-              </button>
+              </Button>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -414,28 +417,30 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             {/* 发送与停止并存：生成中发送变为插话排队，停止独立中止当前回合 */}
             <div className="flex items-center gap-1.5">
               {isLoading && onAbort && (
-                <button
+                <Button
                   onClick={() => onAbort?.()}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-all duration-200"
                   title={t('inputBox.stopGeneration')}
+                  size="icon"
+                  className="rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-all duration-200"
                 >
                   <Square className="w-3 h-3 fill-current" />
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 onClick={() => canSend && send()}
                 disabled={!canSend}
-                className={cn(
-                  'w-8 h-8 flex items-center justify-center rounded-lg transition-all duration-200',
-                  canSend
-                    ? 'bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95'
-                    : 'bg-muted/50 text-muted-foreground/40 cursor-not-allowed'
-                )}
                 title={
                   isLoading
                     ? t('inputBox.queueMessage')
                     : t('inputBox.sendMessage')
                 }
+                size="icon"
+                className={cn(
+                  'rounded-lg transition-all duration-200 disabled:pointer-events-auto',
+                  canSend
+                    ? 'active:scale-95'
+                    : 'bg-muted/50 text-muted-foreground/40 cursor-not-allowed'
+                )}
               >
                 <svg
                   className="w-4 h-4"
@@ -450,7 +455,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                     d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18"
                   />
                 </svg>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
