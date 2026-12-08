@@ -3,12 +3,12 @@
  * @description 行内重命名的通用状态逻辑
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { logger } from '../lib/logger';
 
 /**
  * 行内重命名 hook：管理「哪个条目在编辑 + 输入草稿」。
- * - 进入编辑时自动聚焦输入框并全选原有文字
+ * - 输入框出现时的聚焦与全选由 InlineEdit 负责
  * - confirm 在输入去空格后非空、且与原标题不同时才回调，随后退出编辑
  * - cancel 直接退出编辑并清空草稿
  * 失焦是否视为确认由调用方决定，hook 不绑定。
@@ -19,15 +19,7 @@ export function useInlineRename<K extends string | number>(
 ) {
   const [editingKey, setEditingKey] = useState<K | null>(null);
   const [draft, setDraft] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
   const initialRef = useRef('');
-
-  useEffect(() => {
-    if (editingKey !== null && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
-  }, [editingKey]);
 
   /** 进入编辑：记录原标题并预填草稿 */
   const start = (key: K, initial: string) => {
@@ -54,5 +46,5 @@ export function useInlineRename<K extends string | number>(
     setDraft('');
   };
 
-  return { editingKey, draft, setDraft, inputRef, start, confirm, cancel };
+  return { editingKey, draft, setDraft, start, confirm, cancel };
 }

@@ -14,9 +14,7 @@ import { Logger } from '../../util/logger.js';
 import { errorMessage, AppError } from '../../util/errors.js';
 
 /** 图片上传共用的 MIME 白名单，头像、立绘与背景上传口共用，名单源自 shared 的产品口径常量 */
-export const ALLOWED_IMAGE_MIME_TYPES = new Set<string>(
-  SUPPORTED_IMAGE_MIME_TYPES
-);
+const ALLOWED_IMAGE_MIME_TYPES = new Set<string>(SUPPORTED_IMAGE_MIME_TYPES);
 
 /**
  * 错误响应的正文。有错误码就带上，客户端拿它查语言文件，没有就只有那句英文。

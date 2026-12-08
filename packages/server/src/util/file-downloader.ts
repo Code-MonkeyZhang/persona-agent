@@ -41,7 +41,7 @@ export interface DownloadRules {
   retryDelayMs: number;
 }
 
-export const DEFAULT_DOWNLOAD_RULES: Readonly<DownloadRules> = {
+const DEFAULT_DOWNLOAD_RULES: Readonly<DownloadRules> = {
   connectTimeoutMs: 10_000,
   stallTimeoutMs: 30_000,
   maxAttempts: 2,
