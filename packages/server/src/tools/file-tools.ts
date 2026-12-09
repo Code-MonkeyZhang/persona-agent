@@ -16,6 +16,12 @@ import { Logger } from '../util/logger.js';
 /** 二进制嗅探读取的文件头部字节数 */
 const BINARY_SNIFF_BYTES = 8000;
 
+/** 三个文件工具共用的 path 参数定义 */
+const PATH_PARAM = {
+  type: 'string',
+  description: 'Absolute or relative path to the file',
+};
+
 /**
  * 判断文件是否不可作为文本读取。
  *
@@ -151,10 +157,7 @@ export class ReadTool implements Tool<ReadFileInput> {
   public parameters = {
     type: 'object',
     properties: {
-      path: {
-        type: 'string',
-        description: 'Absolute or relative path to the file',
-      },
+      path: PATH_PARAM,
       offset: {
         type: 'integer',
         description:
@@ -253,10 +256,7 @@ export class WriteTool implements Tool<WriteFileInput> {
   public parameters = {
     type: 'object',
     properties: {
-      path: {
-        type: 'string',
-        description: 'Absolute or relative path to the file',
-      },
+      path: PATH_PARAM,
       content: {
         type: 'string',
         description:
@@ -312,10 +312,7 @@ export class EditTool implements Tool<EditFileInput> {
   public parameters = {
     type: 'object',
     properties: {
-      path: {
-        type: 'string',
-        description: 'Absolute or relative path to the file',
-      },
+      path: PATH_PARAM,
       old_str: {
         type: 'string',
         description:

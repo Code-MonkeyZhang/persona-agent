@@ -27,7 +27,6 @@ export {
   toFullName,
   splitFullName,
   type BuiltinToolDeps,
-  type ToolsetDefinition,
 } from './builtin-toolsets.js';
 
 export {
@@ -41,9 +40,6 @@ export {
   toolRegistry,
   pickDisplayText,
   type RegistryEntry,
-  type RegistryEntryMeta,
-  type RegistryFunction,
   type ToolEntryKind,
-  type ToolEntryStatus,
   type DisplayLang,
 } from './registry.js';

@@ -74,7 +74,7 @@ export function pickDisplayText(
 }
 
 /** 条目变更监听者，参数是变更条目的 id */
-export type ToolRegistryListener = (id: string) => void;
+type ToolRegistryListener = (id: string) => void;
 
 /** 深拷贝一个条目，快照与登记共用，消费方拿到手改不动正本 */
 function cloneEntry(entry: RegistryEntry): RegistryEntry {
