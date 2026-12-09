@@ -54,10 +54,7 @@ const RECONCILE_DEBOUNCE_MS = 800;
 const CONFIG_RELOAD_DEBOUNCE_MS = 1000;
 
 const serverEntries: Map<string, McpServerEntry> = new Map();
-const connections: Map<
-  string,
-  { name: string; tools: Tool[]; disconnect: () => Promise<void> }
-> = new Map();
+const connections: Map<string, McpConnection> = new Map();
 const serverConnections: Map<string, MCPServerConnection> = new Map();
 /** Agent App 名称 → HTTP 端口映射，供反向代理查询 */
 const appPorts: Map<string, number> = new Map();
@@ -67,7 +64,8 @@ let appNotificationHandler:
   | ((params: Record<string, unknown>, serverName: string) => void)
   | null = null;
 
-const pendingOAuth: Map<string, { status: string; error?: string }> = new Map();
+/** 正在走 OAuth 流程的服务名，只回答在不在里面，进度看 entry.status */
+const pendingOAuth = new Set<string>();
 
 let initialized = false;
 
@@ -130,7 +128,7 @@ function syncRegistryEntry(name: string): void {
     toolRegistry.register(projected);
   } catch (error) {
     entry.status = 'failed';
-    entry.error = `Duplicate tool entry id '${entry.name}': ${error instanceof Error ? error.message : String(error)}`;
+    entry.error = `Duplicate tool entry id '${entry.name}': ${errorMessage(error)}`;
     Logger.log('ERROR', `Tool entry '${entry.name}' skipped: ${entry.error}`);
   }
 }
@@ -205,6 +203,13 @@ function handlersFor(name: string): ConnectHandlers {
     onClosed: () => handleServerClosed(name),
     onToolListChanged: () => scheduleReconcile(name),
   };
+}
+
+/**
+ * 把一条连接的当前工具表包成池侧句柄，取工具与断开只认这份句柄。
+ */
+function toConnection(serverConn: MCPServerConnection): McpConnection {
+  return { tools: serverConn.tools, disconnect: () => serverConn.disconnect() };
 }
 
 /**
@@ -284,11 +289,7 @@ async function reconcileTools(name: string): Promise<void> {
     const removed = [...before].filter((fn) => !after.includes(fn));
 
     entry.tools = buildToolMetaList(name, serverConn);
-    connections.set(name, {
-      name,
-      tools,
-      disconnect: () => serverConn.disconnect(),
-    });
+    connections.set(name, toConnection(serverConn));
 
     syncRegistryEntry(name);
     Logger.log(
@@ -550,7 +551,7 @@ export async function startOAuthFlow(name: string): Promise<{
     throw new Error(`OAuth flow already in progress for '${name}'`);
   }
 
-  pendingOAuth.set(name, { status: 'starting' });
+  pendingOAuth.add(name);
   entry.status = 'connecting';
   entry.error = undefined;
   syncRegistryEntry(name);
@@ -586,12 +587,7 @@ export async function startOAuthFlow(name: string): Promise<{
       pendingOAuth.delete(name);
 
       const tools = buildToolMetaList(name, serverConn);
-      const connection: McpConnection = {
-        name,
-        tools: serverConn.tools,
-        disconnect: () => serverConn.disconnect(),
-      };
-      connections.set(name, connection);
+      connections.set(name, toConnection(serverConn));
       entry.status = 'connected';
       entry.tools = tools;
       entry.instructions = serverConn.instructions?.trim() || undefined;
@@ -604,7 +600,6 @@ export async function startOAuthFlow(name: string): Promise<{
       throw new Error('OAuth flow started but no authorization URL was saved');
     }
 
-    pendingOAuth.set(name, { status: 'authorizing' });
     entry.oauthUrl = authorizationUrl;
 
     handleOAuthCallback(name, serverConn, callback, entry);
@@ -642,11 +637,9 @@ async function handleOAuthCallback(
       ),
     ]);
 
-    pendingOAuth.set(name, { status: 'exchanging' });
     await serverConn.finishAuth(code);
     Logger.log('MCP', `OAuth token exchange completed for '${name}'`);
 
-    pendingOAuth.set(name, { status: 'connecting' });
     serverConn.tools = [];
     const connectResult = await serverConn.connect();
 
@@ -655,13 +648,8 @@ async function handleOAuthCallback(
     }
 
     const tools = buildToolMetaList(name, serverConn);
-    const connection: McpConnection = {
-      name,
-      tools: serverConn.tools,
-      disconnect: () => serverConn.disconnect(),
-    };
 
-    connections.set(name, connection);
+    connections.set(name, toConnection(serverConn));
     entry.status = 'connected';
     entry.tools = tools;
     entry.error = undefined;
@@ -669,7 +657,6 @@ async function handleOAuthCallback(
     entry.instructions = serverConn.instructions?.trim() || undefined;
     syncRegistryEntry(name);
 
-    pendingOAuth.set(name, { status: 'done' });
     Logger.log(
       'MCP',
       `OAuth flow completed for '${name}' - ${tools.length} tools loaded`
@@ -680,7 +667,6 @@ async function handleOAuthCallback(
     entry.status = 'needs_auth';
     entry.error = `OAuth failed: ${message}`;
     syncRegistryEntry(name);
-    pendingOAuth.set(name, { status: 'failed', error: message });
   } finally {
     callback.close();
     setTimeout(() => pendingOAuth.delete(name), 5000);

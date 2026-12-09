@@ -11,6 +11,7 @@ import { execFile } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '../util/logger.js';
+import { readJsonFile, writeJsonFile } from '../util/fs-helpers.js';
 import { getMcpRunDir } from '../util/paths.js';
 import type { McpServerConfig } from './types.js';
 
@@ -27,10 +28,10 @@ function getAppPidLedgerPath(): string {
   return path.join(getMcpRunDir(), 'app-pids.json');
 }
 
-/** 读出全部记录，文件缺失或内容损坏时返回空数组 */
+/** 读出全部记录，文件缺失、不可读或内容损坏时返回空数组 */
 export function readAppPidEntries(): AppPidEntry[] {
   try {
-    const raw = JSON.parse(fs.readFileSync(getAppPidLedgerPath(), 'utf-8'));
+    const raw: unknown = readJsonFile(getAppPidLedgerPath(), []);
     if (!Array.isArray(raw)) return [];
     return raw.filter(
       (e): e is AppPidEntry =>
@@ -46,7 +47,7 @@ export function readAppPidEntries(): AppPidEntry[] {
 
 function writeAppPidEntries(entries: AppPidEntry[]): void {
   fs.mkdirSync(getMcpRunDir(), { recursive: true });
-  fs.writeFileSync(getAppPidLedgerPath(), JSON.stringify(entries, null, 2));
+  writeJsonFile(getAppPidLedgerPath(), entries);
 }
 
 /** 从配置解析 App 的运行目录，cwd 优先，其次 --directory 参数 */
