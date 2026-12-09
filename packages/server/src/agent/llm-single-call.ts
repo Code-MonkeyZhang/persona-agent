@@ -30,7 +30,7 @@ export class StreamCallError extends Error {
 }
 
 /** 单步调用的详细结果，usage 是 done 事件报回的用量，未报数为 null */
-export interface StreamCallOutcome {
+interface StreamCallOutcome {
   text: string;
   usage: Usage | null;
 }
@@ -103,25 +103,19 @@ export async function streamSingleStepOutcome(
   const eventStream = models.stream(model, context, { apiKey: auth.apiKey });
   for await (const event of eventStream) {
     if (event.type === 'text_delta') {
-      raw += (event as { delta: string }).delta;
+      raw += event.delta;
     }
     if (event.type === 'error') {
       const errorEvent = event as {
         reason?: string;
         error?: { errorMessage?: string; stopReason?: string };
       };
-      throw new StreamCallError(
+      const message =
         errorEvent.error?.errorMessage ||
-          errorEvent.error?.stopReason ||
-          errorEvent.reason ||
-          'LLM stream error',
-        classifyError(
-          errorEvent.error?.errorMessage ||
-            errorEvent.error?.stopReason ||
-            errorEvent.reason ||
-            'LLM stream error'
-        )
-      );
+        errorEvent.error?.stopReason ||
+        errorEvent.reason ||
+        'LLM stream error';
+      throw new StreamCallError(message, classifyError(message));
     }
     if (event.type === 'done') {
       usage = (event as { message: { usage: Usage } }).message.usage;

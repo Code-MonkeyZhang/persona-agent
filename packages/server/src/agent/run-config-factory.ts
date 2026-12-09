@@ -49,7 +49,7 @@ export interface TurnOverrides {
  *   {basePrompt}
  *   ## Environment (platform, model, working directory)
  *   ## Tool Metadata (narration fields statement, present only when tool narration is enabled)
- *   {pinned memory segment, appended by createAgentRunConfig}
+ *   {pinned memory segment, appended by assembleAgentParts}
  *
  * {skills}
  *   ## Available Skills (manifest statement declaring the list below complete)
@@ -87,7 +87,6 @@ function buildSystemPrompt(
   } else {
     platformLine = platform;
   }
-  // TODO: 写的很杂, 这个迟早要改
   // 日期时间不在此注入——运行时上下文注入机制在消息流末尾提供，见 runtime-context.ts
 
   let core = `${basePrompt}
@@ -293,14 +292,12 @@ export function createAgentRunConfig(
   );
 
   return {
-    agentName: agentConfig.name,
     provider,
     modelId,
     model,
     apiKey: auth.apiKey,
     systemPrompt: [segments.core, segments.skills].join('\n\n'),
     systemSegments: segments,
-    workspaceDir,
     maxSteps: agentConfig.maxSteps,
     tools,
     agentId: agentConfig.id,
