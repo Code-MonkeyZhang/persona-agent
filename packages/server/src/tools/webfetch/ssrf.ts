@@ -78,10 +78,7 @@ export function isPrivateIpAddress(ip: string): boolean {
 }
 
 function isPrivateIpv4(ip: string): boolean {
-  const octets = ip.split('.').map(Number);
-  if (octets.length !== 4 || octets.some((o) => isNaN(o))) return false;
-
-  const [a, b] = [octets[0], octets[1]];
+  const [a, b] = ip.split('.').map(Number);
 
   // 0.0.0.0/8
   if (a === 0) return true;
@@ -122,9 +119,6 @@ export async function assertPublicUrl(url: string): Promise<string> {
   }
 
   const hostname = parsed.hostname.toLowerCase().trim();
-  if (!hostname) {
-    throw new SsrfBlockedError('Blocked: empty hostname');
-  }
 
   if (isBlockedHostname(hostname)) {
     throw new SsrfBlockedError(
