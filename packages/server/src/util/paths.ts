@@ -1,12 +1,13 @@
 /**
  * @fileoverview Application path utilities for persona-agent.
  *
- * Directory structure (macOS: ~/.local/share/persona-agent/, Windows: %APPDATA%/persona-agent/):
+ * Directory structure (~/.local/share/persona-agent/ on every platform):
  * ├── persona.db              # Single source-of-truth SQLite database
  * ├── config/
  * │   ├── config.yaml
  * │   ├── auth.json
- * │   └── minimax-tts.json
+ * │   ├── minimax-tts.json
+ * │   └── agent-seed.json
  * ├── agents/
  * │   └── {agentId}/
  * │       ├── config.json
@@ -22,6 +23,7 @@
  * │       └── SKILL.md
  * ├── mcp/
  * │   ├── mcp.json
+ * │   ├── oauth-tokens.json
  * │   ├── servers/
  * │   └── run/               # Runtime pid ledger, kept apart from config
  * ├── attachments/
