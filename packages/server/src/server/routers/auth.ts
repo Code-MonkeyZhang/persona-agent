@@ -2,11 +2,11 @@
  * @fileoverview HTTP routes for provider and auth management.
  *
  * Routes:
- * - GET  /api/providers         - List all providers with auth status
- * - GET  /api/auth/:id          - Get auth info
- * - PUT  /api/auth/:id          - Set auth info
- * - DELETE /api/auth/:id        - Delete auth info
- * - POST /api/auth/:id/verify   - Verify auth info
+ * - GET    /api/providers            - List all providers with auth status
+ * - GET    /api/auth/:provider       - Get auth info
+ * - PUT    /api/auth/:provider       - Set auth info
+ * - DELETE /api/auth/:provider       - Delete auth info
+ * - POST   /api/auth/:provider/verify - Verify auth info
  */
 
 import { Router } from 'express';
@@ -154,14 +154,8 @@ export function createAuthRouter(): Router {
         return;
       }
 
+      // 列表不为空时第一项一定存在
       const testModel = providerModels[0];
-      if (!testModel) {
-        res.json({
-          valid: false,
-          error: 'No test model available',
-        });
-        return;
-      }
 
       // Send test request to verify API key
       let result;

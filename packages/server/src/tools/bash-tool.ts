@@ -63,9 +63,7 @@ class BackgroundShell {
 
   constructor(
     public readonly bashId: string,
-    public readonly command: string,
-    public readonly process: ChildProcessWithoutNullStreams,
-    public readonly startTime: number
+    public readonly process: ChildProcessWithoutNullStreams
   ) {}
 
   /**
@@ -320,12 +318,7 @@ export class BashTool implements Tool<BashInput, BashOutputResult> {
     const child = spawn(this.shellPath!, ['-lc', params.command], {
       stdio: 'pipe',
     });
-    const bgShell = new BackgroundShell(
-      bashId,
-      params.command,
-      child,
-      Date.now()
-    );
+    const bgShell = new BackgroundShell(bashId, child);
     BackgroundShellManager.add(bgShell);
 
     child.stdout.on('data', (data: Buffer) =>

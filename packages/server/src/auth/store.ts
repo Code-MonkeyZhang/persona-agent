@@ -3,15 +3,11 @@
  * Credentials are stored in ~/.local/share/persona-agent/config/auth.json, shared globally.
  */
 
-import * as fs from 'node:fs';
 import { getAuthPath } from '../util/paths.js';
-import { readJsonFile } from '../util/fs-helpers.js';
+import { readJsonFile, writeJsonFile } from '../util/fs-helpers.js';
 import { models } from '../agent/pi-models.js';
 import type { Auth, AuthStore, Provider, KnownProvider } from './types.js';
 import type { ProviderStatus } from '@persona/shared';
-
-// 线上形状已迁移至 @persona/shared
-export type { ProviderStatus };
 
 /**
  * Supported providers whitelist.
@@ -90,11 +86,6 @@ function readAuthStore(): AuthStore {
   return readJsonFile<AuthStore>(getAuthPath(), {});
 }
 
-/** Write auth store to file */
-function writeAuthStore(store: AuthStore): void {
-  fs.writeFileSync(getAuthPath(), JSON.stringify(store, null, 2));
-}
-
 /**
  * Set or update auth info for a provider, immediately persists to disk.
  * @param provider - Provider identifier
@@ -103,7 +94,7 @@ function writeAuthStore(store: AuthStore): void {
 export function setAuth(provider: Provider, auth: Auth): Auth {
   const store = readAuthStore();
   store[provider] = auth;
-  writeAuthStore(store);
+  writeJsonFile(getAuthPath(), store);
   return auth;
 }
 
@@ -117,7 +108,7 @@ export function deleteAuth(provider: Provider): void {
     throw new Error(`Auth not found for provider: ${provider}`);
   }
   delete store[provider];
-  writeAuthStore(store);
+  writeJsonFile(getAuthPath(), store);
 }
 
 /** Get auth info for a provider, returns undefined if not found */
@@ -198,9 +189,4 @@ export function listProvidersWithAuth(): ProviderStatus[] {
       ),
     };
   });
-}
-
-/** Check if a provider has auth info configured */
-export function hasAuth(provider: Provider): boolean {
-  return !!readAuthStore()[provider];
 }

@@ -75,6 +75,20 @@ export function toOriginMessage(
   return { role: ORIGINS[origin.kind].role, source: origin.name, content };
 }
 
+/**
+ * App 通知进上下文与落盘共用的来源与正文。
+ * 调用方已确认 source 是 app，通知恒为纯文本，类型收窄守卫，来源名缺省回落 source。
+ */
+export function appNotificationOf(input: PendingInput): {
+  origin: MessageOrigin;
+  content: string;
+} {
+  return {
+    origin: { kind: 'app', name: input.sourceName ?? input.source },
+    content: typeof input.content === 'string' ? input.content : '',
+  };
+}
+
 /** 按落盘角色反查来源种类，非来源角色返回 undefined */
 export function originKindOfRole(role: string): OriginKind | undefined {
   return ORIGIN_BY_ROLE[role];
@@ -90,12 +104,8 @@ export function formatPendingInputForAgent(
   input: PendingInput
 ): string | ContentBlock[] {
   if (input.source === 'app') {
-    // App 通知恒为纯文本，类型收窄守卫
-    const content = typeof input.content === 'string' ? input.content : '';
-    return formatOriginForAgent(
-      { kind: 'app', name: input.sourceName ?? input.source },
-      content
-    );
+    const { origin, content } = appNotificationOf(input);
+    return formatOriginForAgent(origin, content);
   }
   return input.content;
 }

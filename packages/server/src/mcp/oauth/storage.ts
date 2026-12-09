@@ -1,11 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '../../util/logger.js';
-import { readJsonFile } from '../../util/fs-helpers.js';
-import type {
-  OAuthClientInformationMixed,
-  OAuthTokens,
-} from '@modelcontextprotocol/sdk/shared/auth.js';
+import { readJsonFile, writeJsonFile } from '../../util/fs-helpers.js';
 import type { OAuthStorageEntry } from './types.js';
 
 /**
@@ -25,11 +21,8 @@ function saveAll(
   filePath: string,
   data: Record<string, OAuthStorageEntry>
 ): void {
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  writeJsonFile(filePath, data);
 }
 
 /**
@@ -37,7 +30,7 @@ function saveAll(
  * Returns from cache if available, otherwise reads from file.
  * Returns an empty object (all fields undefined) for non-existent entries.
  */
-function getEntry(filePath: string, name: string): OAuthStorageEntry {
+export function loadEntry(filePath: string, name: string): OAuthStorageEntry {
   const cached = cache.get(name);
   if (cached !== undefined) {
     return cached ?? {};
@@ -60,54 +53,18 @@ function setEntry(
   saveAll(filePath, all);
 }
 
-export function loadTokens(
-  filePath: string,
-  name: string
-): OAuthTokens | undefined {
-  return getEntry(filePath, name).tokens;
-}
-
-export function saveTokens(
+/**
+ * 把部分字段并进一个服务的条目并写回，其余字段保持原值。
+ * @param label - 写进日志说明本次写的是什么
+ */
+export function saveEntry(
   filePath: string,
   name: string,
-  tokens: OAuthTokens
+  patch: Partial<OAuthStorageEntry>,
+  label: string
 ): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, tokens });
-  Logger.log('MCP-OAuth', `Saved OAuth tokens for '${name}'`);
-}
-
-export function loadClientInfo(
-  filePath: string,
-  name: string
-): OAuthClientInformationMixed | undefined {
-  return getEntry(filePath, name).clientInfo;
-}
-
-export function saveClientInfo(
-  filePath: string,
-  name: string,
-  clientInfo: OAuthClientInformationMixed
-): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, clientInfo });
-  Logger.log('MCP-OAuth', `Saved OAuth client info for '${name}'`);
-}
-
-export function loadCodeVerifier(
-  filePath: string,
-  name: string
-): string | undefined {
-  return getEntry(filePath, name).codeVerifier;
-}
-
-export function saveCodeVerifier(
-  filePath: string,
-  name: string,
-  codeVerifier: string
-): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, codeVerifier });
+  setEntry(filePath, name, { ...loadEntry(filePath, name), ...patch });
+  Logger.log('MCP-OAuth', `Saved OAuth ${label} for '${name}'`);
 }
 
 /** Remove all OAuth data for a server from both cache and file. */

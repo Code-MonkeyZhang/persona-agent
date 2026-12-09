@@ -21,29 +21,21 @@ import {
   asyncHandler,
   getParam,
   requireParam,
+  requireTemplateParam,
   imageUpload,
   setHashCacheControl,
 } from './utils.js';
 import { AppError } from '../../util/errors.js';
 import { processAvatar } from '../services/avatar-processor.js';
 import { getFileHash } from '../../util/asset-hash.js';
-import { isInitialAgentTemplate } from '@persona/shared';
 
 /** Agent 头像路径，编号来自挂载路径的 :agentId */
 export const agentAvatarPath = (req: Request): string =>
   getAgentAvatarPath(requireParam(getParam(req.params['agentId']), 'Agent ID'));
 
 /** 模板头像路径，模板名不在随包清单里按不存在处理 */
-export const templateAvatarPath = (req: Request): string => {
-  const template = requireParam(
-    getParam(req.params['template']),
-    'Template name'
-  );
-  if (!isInitialAgentTemplate(template)) {
-    throw new AppError(404, `Template not found: ${template}`);
-  }
-  return getTemplateAvatarPath(template);
-};
+export const templateAvatarPath = (req: Request): string =>
+  getTemplateAvatarPath(requireTemplateParam(req));
 
 /**
  * 创建头像路由。
@@ -100,9 +92,7 @@ export function createAvatarRouter(
       if (!req.file) throw new AppError(400, 'No file uploaded');
 
       const assetsDir = getAgentAssetsDir(agentId);
-      if (!fs.existsSync(assetsDir)) {
-        fs.mkdirSync(assetsDir, { recursive: true });
-      }
+      fs.mkdirSync(assetsDir, { recursive: true });
 
       const processed = await processAvatar(req.file.buffer);
       const avatarPath = resolveAvatarPath(req);

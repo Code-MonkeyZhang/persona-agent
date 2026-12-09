@@ -11,11 +11,12 @@ import { Logger } from '../util/logger.js';
 import { errorMessage } from '../util/errors.js';
 import { APP_NAME, APP_VERSION } from '../util/app.js';
 import type { Tool, ToolInput, ToolResult, JsonSchema } from '../tools/base.js';
-import type {
-  ConnectionType,
-  McpClient,
-  McpServerConfig,
-  McpToolDefinition,
+import {
+  isRecord,
+  type ConnectionType,
+  type McpClient,
+  type McpServerConfig,
+  type McpToolDefinition,
 } from './types.js';
 import type { McpOAuthProvider } from './oauth/provider.js';
 
@@ -439,10 +440,6 @@ async function withTimeout<T>(
         reject(error);
       });
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

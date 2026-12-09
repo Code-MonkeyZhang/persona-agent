@@ -20,6 +20,7 @@ import type {
   MemoryWriteInput,
 } from '@persona/shared';
 import { getAgentMemoryDir } from '../../util/paths.js';
+import { writeFileAtomic } from '../../util/fs-helpers.js';
 import { Logger } from '../../util/logger.js';
 
 /** 条目存储的主文件，一行一个八字段条目对象 */
@@ -35,13 +36,13 @@ const PINNED_HEADER =
   '[Memory] Durable facts you have learned about the user. They persist across sessions. Rely on them to stay consistent and do not re-ask what you already know.';
 
 /** writeEntry 的三种出口 */
-export type MemoryWriteResult =
+type MemoryWriteResult =
   | { ok: true; entry: MemoryEntry }
   | { ok: false; kind: 'duplicate'; entry: MemoryEntry }
   | { ok: false; kind: 'invalid'; message: string };
 
 /** updateEntry 的四种出口 */
-export type MemoryUpdateResult =
+type MemoryUpdateResult =
   | { ok: true; entry: MemoryEntry }
   | { ok: false; kind: 'notFound' }
   | { ok: false; kind: 'duplicate'; entry: MemoryEntry }
@@ -81,18 +82,21 @@ export class MemoryStore {
     return this.readEntriesFile();
   }
 
+  /** 指定类型的启用条目，编号升序，注入用 */
+  private listEnabledByType(type: MemoryEntry['type']): MemoryEntry[] {
+    return this.readEntriesFile().filter(
+      (entry) => entry.type === type && entry.enabled
+    );
+  }
+
   /** 常驻启用条目，编号升序，注入用 */
   listPinnedEnabled(): MemoryEntry[] {
-    return this.readEntriesFile().filter(
-      (entry) => entry.type === 'pinned' && entry.enabled
-    );
+    return this.listEnabledByType('pinned');
   }
 
   /** 触发启用条目，编号升序，注入用 */
   listTriggeredEnabled(): MemoryEntry[] {
-    return this.readEntriesFile().filter(
-      (entry) => entry.type === 'triggered' && entry.enabled
-    );
+    return this.listEnabledByType('triggered');
   }
 
   /**
@@ -293,13 +297,11 @@ export class MemoryStore {
     return entries;
   }
 
-  /** 全量重写条目文件，tmp 加 rename 原子替换，与 agent-config-store 同款模式 */
+  /** 全量重写条目文件，原子替换 */
   private writeEntriesFile(entries: MemoryEntry[]): void {
     const filePath = path.join(this.memoryDir, ENTRIES_FILE);
-    const tmpPath = `${filePath}.tmp`;
     const body = entries.map((entry) => JSON.stringify(entry)).join('\n');
-    fs.writeFileSync(tmpPath, body.length > 0 ? body + '\n' : '');
-    fs.renameSync(tmpPath, filePath);
+    writeFileAtomic(filePath, body.length > 0 ? body + '\n' : '');
   }
 
   /**
