@@ -3,7 +3,7 @@
  *
  * 定义是静态的，server 启动时投影成注册表条目登记，条目顺序即定义顺序。
  * 执行体按会话构造，create 收会话依赖返回实例，功能全名在这里统一加条目前缀，
- * 前缀知识不散进各工具类，九个既有类的接口边界零改动。
+ * 前缀知识不散进各工具类，十七个既有类的接口边界零改动。
  */
 
 import * as fs from 'node:fs';
@@ -27,6 +27,7 @@ import {
 import type { SessionManager } from '../session/session-manager.js';
 import { getAgentAssetsPoseDir } from '../util/paths.js';
 import { Logger } from '../util/logger.js';
+import { errorMessage } from '../util/errors.js';
 import { toolRegistry } from './registry.js';
 import type { RegistryEntry, RegistryFunction } from './registry.js';
 import { POSE_TOOLSET_ID, TASK_TOOLSET_ID } from './tool-ids.js';
@@ -535,7 +536,7 @@ export function registerBuiltinToolsets(): void {
     } catch (error) {
       Logger.log(
         'ERROR',
-        `Failed to register builtin toolset '${def.id}': ${error instanceof Error ? error.message : String(error)}`
+        `Failed to register builtin toolset '${def.id}': ${errorMessage(error)}`
       );
     }
   }
