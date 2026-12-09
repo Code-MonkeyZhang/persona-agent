@@ -8,6 +8,7 @@ import {
   AgentCore,
   createAgentRunConfig,
   ORIGINS,
+  appNotificationOf,
   formatOriginForAgent,
   formatPendingInputForAgent,
   originKindOfRole,
@@ -136,11 +137,6 @@ interface ChatRequest {
   origin?: MessageOrigin;
   /** 本回合强制使用的模型，定时任务带着任务自己的模型进来 */
   modelOverride?: ModelConfig;
-  /**
-   * 内部重投标记：超限证据路径压缩成功后原样重跑本回合。
-   * 置位的调用不再重复持久化用户消息，最多重投一次防循环。
-   */
-  redispatched?: boolean;
 }
 
 /**
@@ -215,12 +211,8 @@ function loadSanitizedHistory(
  */
 function toPersistedMessage(input: PendingInput): Message {
   if (input.source === 'app') {
-    // App 通知恒为纯文本，类型收窄守卫
-    const content = typeof input.content === 'string' ? input.content : '';
-    return toOriginMessage(
-      { kind: 'app', name: input.sourceName ?? input.source },
-      content
-    );
+    const { origin, content } = appNotificationOf(input);
+    return toOriginMessage(origin, content);
   }
   return { role: 'user', content: input.content };
 }
@@ -332,7 +324,6 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
 
   // 等空闲之后才读会话，getSession 每次从库里重读，先读再等会拿到一份缺少上一轮消息的旧快照
   const session = sessionManager.getSession(sessionId);
-  // TODO: 这个已经在外面查过了, 是不是不用再查一遍了? 或者这个本来就应该放在这里check?
   if (!session) {
     return emitError(`Session not found: ${sessionId}`);
   }
@@ -410,7 +401,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
     /**
      * 超限证据路径的重投轮：模型报上下文超限时把报错当作阈值已到的
      * 确凿证据，压缩成功后重建上下文原样重跑本回合，用户消息已在库，
-     * 重载即含不重复持久化。redispatched 标记保证最多重投一次，
+     * 重载即含不重复持久化。attempt 计数保证最多重投一次，
      * 压缩失败或自动压缩关闭时错误原样显示。
      */
     redispatch: for (let attempt = 0; ; attempt++) {
@@ -463,7 +454,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         sessionId
       );
 
-      let historyLength = agent.messages.length;
+      let historyLength: number;
 
       if (attempt === 0) {
         // 遗留缓冲消费：上一回合停止后驻留的插话先于本回合新消息进入历史
@@ -522,9 +513,8 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
             content: runtimeContext.persisted,
           });
         }
-      } else {
-        // 重投轮：用户消息与上下文消息已在库随窗口加载，无需再入位
       }
+      // 重投轮：用户消息与上下文消息已在库随窗口加载，无需再入位
       historyLength = agent.messages.length;
       if (runtimeContext.ephemeral) {
         agent.ephemeralTail = runtimeContext.ephemeral;
@@ -858,7 +848,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
               // 压缩成功后重建上下文重跑本回合，同一条消息最多重投一次，
               // 压缩失败或自动关闭时错误原样显示
               if (
-                !request.redispatched &&
+                attempt === 0 &&
                 isContextOverflowError(event.error) &&
                 loadConfig(getConfigPath()).compression.autoCompress
               ) {
@@ -874,7 +864,6 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
                   modelId: runConfig.modelId,
                 });
                 if (outcome === 'complete') {
-                  request.redispatched = true;
                   currentStep = null;
                   continue redispatch;
                 }

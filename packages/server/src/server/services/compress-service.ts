@@ -7,6 +7,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from '../../util/logger.js';
 import { errorMessage } from '../../util/errors.js';
 import { getDb } from '../../db/index.js';
@@ -55,7 +56,7 @@ interface CompressionOptions {
 }
 
 /** runCompression 的终态结果 */
-export type CompressionOutcome = 'complete' | 'failed' | 'skipped';
+type CompressionOutcome = 'complete' | 'failed' | 'skipped';
 
 /** 防并发重入：正在压缩的 sessionId 集合，同一会话同时最多一个 */
 const inflight = new Set<string>();
@@ -89,9 +90,6 @@ export function currentSummary(session: Session): string | null {
   }
   return session.compressionSummaries?.at(-1) ?? null;
 }
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 可重试的分类，鉴权与内容政策失败重试无意义 */
 function isRetryable(errorClass: StreamCallErrorClass): boolean {
@@ -144,7 +142,7 @@ export async function runCompression(
           state: 'failed',
           trigger,
           attempt: 1,
-          before: before ?? null,
+          before,
           after: null,
           reason: 'no_material',
           at: Date.now(),
@@ -168,7 +166,7 @@ export async function runCompression(
       state: 'running',
       trigger,
       attempt: 1,
-      before: before ?? null,
+      before,
       after: null,
       at: Date.now(),
     };
