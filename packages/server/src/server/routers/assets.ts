@@ -15,7 +15,7 @@
  * 模板素材按模板名读安装目录里的原件，只读，挂载时不注册写路由。
  */
 
-import { Router, type Request } from 'express';
+import { Router, type Request, type Response } from 'express';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
@@ -29,15 +29,13 @@ import {
   asyncHandler,
   getParam,
   requireParam,
+  requireTemplateParam,
   imageUpload,
   setHashCacheControl,
 } from './utils.js';
 import { AppError } from '../../util/errors.js';
 import { getFileHash } from '../../util/asset-hash.js';
-import {
-  SUPPORTED_IMAGE_EXTENSIONS,
-  isInitialAgentTemplate,
-} from '@persona/shared';
+import { SUPPORTED_IMAGE_EXTENSIONS } from '@persona/shared';
 
 /** 产品口径内的图片扩展名正则，立绘与背景的查找、列表与清理共用 */
 const IMAGE_EXTENSIONS = new RegExp(
@@ -52,7 +50,7 @@ const MIME_MAP: Record<string, string> = {
 };
 
 /** 素材目录来源，Agent 素材按角色编号取，模板素材按模板名取安装目录里的原件 */
-export interface AssetDirs {
+interface AssetDirs {
   poseDir: string;
   backgroundsDir: string;
 }
@@ -68,18 +66,25 @@ export const agentAssetDirs = (req: Request): AssetDirs => {
 
 /** 模板素材目录，模板名不在随包清单里按不存在处理 */
 export const templateAssetDirs = (req: Request): AssetDirs => {
-  const template = requireParam(
-    getParam(req.params['template']),
-    'Template name'
-  );
-  if (!isInitialAgentTemplate(template)) {
-    throw new AppError(404, `Template not found: ${template}`);
-  }
+  const template = requireTemplateParam(req);
   return {
     poseDir: getTemplateAssetsPoseDir(template),
     backgroundsDir: getTemplateAssetsBackgroundsDir(template),
   };
 };
+
+/**
+ * 按扩展名设 Content-Type 后把图片文件流给客户端。
+ * 带 h 参数回永久缓存头，不带退 no-cache。
+ */
+function sendImage(req: Request, res: Response, filePath: string): void {
+  const contentType =
+    MIME_MAP[path.extname(filePath).toLowerCase()] ||
+    'application/octet-stream';
+  res.setHeader('Content-Type', contentType);
+  setHashCacheControl(res, typeof req.query['h'] === 'string');
+  fs.createReadStream(filePath).pipe(res);
+}
 
 /**
  * 校验上传文件的扩展名在产品口径内。
@@ -178,13 +183,7 @@ export function createAssetsRouter(
 
       if (!matched) throw new AppError(404, `Pose not found: ${poseName}`);
 
-      const filePath = path.join(poseDir, matched);
-      const ext = path.extname(matched).toLowerCase();
-      const contentType = MIME_MAP[ext] || 'application/octet-stream';
-
-      res.setHeader('Content-Type', contentType);
-      setHashCacheControl(res, typeof req.query['h'] === 'string');
-      fs.createReadStream(filePath).pipe(res);
+      sendImage(req, res, path.join(poseDir, matched));
     })
   );
 
@@ -203,12 +202,7 @@ export function createAssetsRouter(
       const filePath = findBackgroundPath(backgroundsDir);
       if (!filePath) throw new AppError(404, 'No background found');
 
-      const ext = path.extname(filePath).toLowerCase();
-      const contentType = MIME_MAP[ext] || 'application/octet-stream';
-
-      res.setHeader('Content-Type', contentType);
-      setHashCacheControl(res, typeof req.query['h'] === 'string');
-      fs.createReadStream(filePath).pipe(res);
+      sendImage(req, res, filePath);
     })
   );
 
@@ -233,9 +227,7 @@ export function createAssetsRouter(
       if (!req.file) throw new AppError(400, 'No file uploaded');
 
       const { poseDir } = resolveDirs(req);
-      if (!fs.existsSync(poseDir)) {
-        fs.mkdirSync(poseDir, { recursive: true });
-      }
+      fs.mkdirSync(poseDir, { recursive: true });
 
       const ext = requireSupportedExt(req.file.originalname);
       const filePath = path.join(poseDir, `${poseName}${ext}`);
@@ -326,9 +318,7 @@ export function createAssetsRouter(
       if (!req.file) throw new AppError(400, 'No file uploaded');
 
       const { backgroundsDir: bgDir } = resolveDirs(req);
-      if (!fs.existsSync(bgDir)) {
-        fs.mkdirSync(bgDir, { recursive: true });
-      }
+      fs.mkdirSync(bgDir, { recursive: true });
 
       // 清理已有的背景图文件
       for (const f of fs.readdirSync(bgDir)) {
