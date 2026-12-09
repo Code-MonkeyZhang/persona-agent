@@ -14,7 +14,7 @@ import { getAttachmentsDir } from '../../util/paths.js';
 import { Logger } from '../../util/logger.js';
 
 /** 附件的存储元信息，哈希即下载地址。 */
-export interface AttachmentMeta {
+interface AttachmentMeta {
   hash: string;
   format: string;
   size: number;
@@ -27,6 +27,9 @@ const MAX_NAME_LENGTH = 120;
 
 /** 清洗后为空时使用的兜底名 */
 const FALLBACK_NAME = 'attachment';
+
+/** 哈希地址的合法形状，64 位小写十六进制，附件与壁纸的地址校验共用，防路径穿越 */
+export const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
  * 清洗用户上传的原始文件名。
