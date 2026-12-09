@@ -15,6 +15,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '../util/logger.js';
+import { writeJsonFile } from '../util/fs-helpers.js';
 import { getSkillsDir } from '../util/paths.js';
 import { produceLocalLogoUrl } from '../util/local-logo.js';
 import {
@@ -26,7 +27,7 @@ import {
 
 const SKILL_FILE_NAME = 'SKILL.md';
 const FRONTMATTER_DELIMITER = '---';
-export const SKILL_META_FILE_NAME = 'skill-meta.json';
+const SKILL_META_FILE_NAME = 'skill-meta.json';
 
 /**
  * Parse YAML frontmatter from markdown content.
@@ -178,7 +179,7 @@ export function toSkillDetail(skill: Skill): SkillDetail {
 }
 
 /** Install-time metadata kept in skill-meta.json, written by the marketplace installer. */
-export interface SkillInstallMeta {
+interface SkillInstallMeta {
   displayName?: string;
   author?: string;
   logoUrl?: string;
@@ -200,10 +201,7 @@ const META_STRING_KEYS = [
  * of marketplace concerns.
  */
 export function writeSkillMeta(destDir: string, meta: SkillInstallMeta): void {
-  fs.writeFileSync(
-    path.join(destDir, SKILL_META_FILE_NAME),
-    JSON.stringify(meta, null, 2)
-  );
+  writeJsonFile(path.join(destDir, SKILL_META_FILE_NAME), meta);
 }
 
 /**

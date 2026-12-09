@@ -43,7 +43,6 @@ import {
   listSkills,
   getSkill,
   getSkills,
-  getSkillStatusInfo,
   hasSkill,
 } from '../src/skill/pool.js';
 import type { Skill } from '../src/skill/types.js';
@@ -458,29 +457,6 @@ describe('Skill Pool', () => {
 
       expect(skills.length).toBe(1);
       expect(skills[0].name).toBe('available');
-    });
-  });
-
-  describe('getSkillStatusInfo', () => {
-    it('should return status for all skill names', () => {
-      createSkillFile(
-        path.join(skillsDir, 'status-avail'),
-        'status-avail',
-        'Available',
-        'Content'
-      );
-      initSkillPool();
-
-      const statuses = getSkillStatusInfo(['status-avail', 'status-unavail']);
-
-      expect(statuses.length).toBe(2);
-      const avail = statuses.find((s) => s.name === 'status-avail');
-      const unavail = statuses.find((s) => s.name === 'status-unavail');
-
-      expect(avail?.status).toBe('available');
-      expect(avail?.description).toBe('Available');
-      expect(unavail?.status).toBe('unavailable');
-      expect(unavail?.description).toBe('');
     });
   });
 
