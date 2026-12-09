@@ -2,7 +2,7 @@
  * 消息的核心类型定义。
  *
  * Message 联合描述 server↔desktop 之间传递的消息格式。
- * ToolResultMessage 不在此联合中——它是 agent 内部运行状态，不上线，保留在 server。
+ * 工具结果消息不在此联合中，它只在 agent 运行时内部流转，不上线。
  */
 
 /** 纯文本内容块。 */

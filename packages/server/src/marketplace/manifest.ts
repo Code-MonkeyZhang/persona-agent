@@ -79,7 +79,7 @@ async function fetchWithCache<T extends unknown[]>(
   }
 
   try {
-    const resp = await fetch(url(), { verbose: true });
+    const resp = await fetch(url());
     if (resp.status === 429) {
       backoffUntil = Date.now() + backoffMsFrom(resp);
       Logger.log(

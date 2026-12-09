@@ -31,14 +31,14 @@ const REFRESH_MS = 10 * 60 * 1000;
 const MEMORY_HEADER =
   '[system] 长期记忆，均为你此前亲手记录的既成事实，回答相关问题时优先以此为据:';
 
-/** 环境变化节节头，现状无节头，接入记忆节时顺手补齐 */
+/** 环境变化节节头 */
 const ENV_HEADER = '[system] Environment changes:';
 
 /** 首份服务清单节头，快照缺失的轮次替代变化行给出服务全景 */
 const BASELINE_HEADER = '[system] 当前接入的外部服务:';
 
 /** buildRuntimeContext 的返回形态：persisted 落盘，ephemeral 随请求走用完即弃 */
-export interface RuntimeContextParts {
+interface RuntimeContextParts {
   persisted: string;
   ephemeral: string;
 }

@@ -8,15 +8,12 @@
  */
 
 import { Logger } from '../util/logger.js';
-import { readJsonFile } from '../util/fs-helpers.js';
+import { readJsonFile, writeJsonFile } from '../util/fs-helpers.js';
+import { errorMessage } from '../util/errors.js';
 import { getMcpConfigPath, getMcpServersDir } from '../util/paths.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import type { McpConfigFile, McpServerConfig } from './types.js';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isRecord, type McpConfigFile, type McpServerConfig } from './types.js';
 
 /** 旧版旁挂 meta 里携带的显示字段，迁移时逐字段吸收进配置条目 */
 const LEGACY_META_KEYS = [
@@ -58,7 +55,7 @@ function migrateLegacyMeta(configPath: string, config: McpConfigFile): void {
   if (absorbed.length === 0) return;
 
   try {
-    fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+    writeJsonFile(configPath, config, { trailingNewline: true });
     for (const metaPath of absorbed) {
       fs.rmSync(metaPath);
     }
@@ -69,7 +66,7 @@ function migrateLegacyMeta(configPath: string, config: McpConfigFile): void {
   } catch (error) {
     // 回写失败保留 meta 文件，本次会话仍用内存里的合并值，下次启动重试
     Logger.log('MCP', 'Legacy meta migration failed, will retry next boot', {
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage(error),
     });
   }
 }
@@ -117,8 +114,16 @@ export function loadMcpConfig(
   return result;
 }
 
+/** 读出 mcp.json 交给 mutate 改写后写回，保存与删除共用这一套读改写 */
+function updateMcpConfig(mutate: (config: McpConfigFile) => void): void {
+  const configPath = getMcpConfigPath();
+  const existing = readJsonFile<McpConfigFile>(configPath, { mcpServers: {} });
+  mutate(existing);
+  writeJsonFile(configPath, existing, { trailingNewline: true });
+}
+
 /**
- * 把一个 MCP server 配置写进用户的 mcp.json（读-改-写）。
+ * 把一个 MCP server 配置写进用户的 mcp.json。
  *
  * 如果同名 server 已存在，覆盖它的配置。
  * 用于商城安装流程（替换完占位符后的最终配置写在这里持久化）。
@@ -127,18 +132,17 @@ export function loadMcpConfig(
  * @param config server 配置（占位符已替换完毕）
  */
 export function saveMcpServer(name: string, config: McpServerConfig): void {
-  const configPath = getMcpConfigPath();
-  const existing = readJsonFile<McpConfigFile>(configPath, { mcpServers: {} });
-  if (!existing.mcpServers) {
-    existing.mcpServers = {};
-  }
-  existing.mcpServers[name] = config;
-  fs.writeFileSync(configPath, JSON.stringify(existing, null, 2) + '\n');
+  updateMcpConfig((existing) => {
+    if (!existing.mcpServers) {
+      existing.mcpServers = {};
+    }
+    existing.mcpServers[name] = config;
+  });
   Logger.log('MCP', `Saved MCP server config: ${name}`);
 }
 
 /**
- * 从用户的 mcp.json 里删除一个 MCP server 配置（读-改-写）。
+ * 从用户的 mcp.json 里删除一个 MCP server 配置。
  *
  * 如果不存在则静默跳过（幂等）。
  * 用于商城卸载流程。
@@ -146,11 +150,10 @@ export function saveMcpServer(name: string, config: McpServerConfig): void {
  * @param name server 名字
  */
 export function deleteMcpServer(name: string): void {
-  const configPath = getMcpConfigPath();
-  const existing = readJsonFile<McpConfigFile>(configPath, { mcpServers: {} });
-  if (existing.mcpServers) {
-    delete existing.mcpServers[name];
-  }
-  fs.writeFileSync(configPath, JSON.stringify(existing, null, 2) + '\n');
+  updateMcpConfig((existing) => {
+    if (existing.mcpServers) {
+      delete existing.mcpServers[name];
+    }
+  });
   Logger.log('MCP', `Deleted MCP server config: ${name}`);
 }

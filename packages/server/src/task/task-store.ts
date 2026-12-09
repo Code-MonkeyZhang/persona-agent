@@ -165,7 +165,7 @@ export function listDueTasks(now: number): TaskItem[] {
     .map(toTask);
 }
 
-export type TaskCreateResult =
+type TaskCreateResult =
   | { ok: true; task: TaskItem }
   | { ok: false; kind: 'limit' };
 
@@ -335,7 +335,7 @@ export function deleteAgentTasks(agentId: string): void {
  * - 已到点的重复任务跳到下一次，算不出来就结束
  * - 已到点的一次性任务置为暂停，用户可以在桌面端补做
  * - active 但没有下一次的行是投递中途崩了留下的，一并置为暂停
- * 返回各类处理的条数供日志留痕。
+ * 返回各类处理的条数。
  */
 export function sweepMissedTasks(now: Date): {
   skipped: number;

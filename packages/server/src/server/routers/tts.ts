@@ -4,7 +4,7 @@
  * Routes:
  * - GET  /api/tts/config  - Get current TTS config (apiKey, model, clonedVoices, summaryThreshold)
  * - PUT  /api/tts/config  - Update apiKey, model and/or summaryThreshold
- * - GET  /api/tts/models  - Get hardcoded list of 8 TTS models
+ * - GET  /api/tts/models  - Get hardcoded list of 2 TTS models
  */
 
 import { Router } from 'express';

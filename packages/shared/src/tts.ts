@@ -21,8 +21,8 @@ export interface VoiceOption {
 /**
  * TTS config wire shape (GET/PUT /api/tts/config).
  *
- * `summaryThreshold` 来自 server 的 AppConfig.tts，路由响应时拼入。
- * Server 内部存储不含此字段——见 server tts/types.ts 的存储类型。
+ * 存储与线上传输共用这一形状，落在 minimax-tts.json。
+ * summaryThreshold 原存于 config.yaml 的 tts 段，现已搬迁至此。
  */
 export interface TtsConfig {
   apiKey: string;

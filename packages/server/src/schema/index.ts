@@ -11,7 +11,6 @@ export type {
   ErrorMessage,
   AssistantMessage,
   ToolCall,
-  ToolResultMessage,
   Message,
 } from './schema.js';
 

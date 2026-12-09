@@ -28,15 +28,13 @@ export type { AgentConfig, AgentConfigInput } from './types.js';
 export { AgentCore } from './agent.js';
 export {
   ORIGINS,
+  appNotificationOf,
   formatOriginForAgent,
   formatPendingInputForAgent,
   originKindOfRole,
   toOriginMessage,
 } from './inject.js';
-export type { MessageOrigin, OriginKind } from './inject.js';
-export {
-  createAgentRunConfig,
-  assembleAgentParts,
-} from './run-config-factory.js';
+export type { MessageOrigin } from './inject.js';
+export { createAgentRunConfig } from './run-config-factory.js';
 export type { TurnOverrides } from './run-config-factory.js';
 export { resolveWorkspaceDir, persistResolvedWorkspace } from './workspace.js';

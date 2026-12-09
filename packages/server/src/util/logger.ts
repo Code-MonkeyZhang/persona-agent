@@ -43,16 +43,13 @@ export class Logger {
    * 已有的日志文件接着往下写，不再每次启动清空。
    * @param logDir - Log directory path (caller ensures it exists)
    * @param enabled - Whether logging is enabled
-   * @returns The path to the log file
    */
-  static initialize(logDir: string, enabled: boolean): string {
+  static initialize(logDir: string, enabled: boolean): void {
     this.enabled = enabled;
     this.logFile = path.join(logDir, LOG_FILENAME);
     this.writtenBytes = fs.existsSync(this.logFile)
       ? fs.statSync(this.logFile).size
       : 0;
-
-    return this.logFile;
   }
 
   /**
@@ -189,14 +186,12 @@ export class Logger {
 
     if (logData.agentId) {
       const agentConfig = getAgentConfig(logData.agentId);
-      result['agentId'] = logData.agentId;
       if (agentConfig?.name) {
         result['agentName'] = agentConfig.name;
       }
     }
 
     if (logData.sessionId && this.sessionManagers) {
-      result['sessionId'] = logData.sessionId;
       for (const sessionManager of this.sessionManagers.values()) {
         const session = sessionManager.getSession(logData.sessionId);
         if (session?.title) {
