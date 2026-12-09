@@ -27,7 +27,6 @@ import {
   deleteAuth,
   getAuth,
   listProvidersWithAuth,
-  hasAuth,
 } from '../src/auth/index.js';
 import type { Provider, Auth } from '../src/auth/index.js';
 import {
@@ -150,30 +149,15 @@ describe('Auth Module Integration Tests', () => {
       });
     });
 
-    /** hasAuth 函数测试 */
-    describe('hasAuth', () => {
-      /** 测试已存在认证返回 true */
-      it('should return true for existing auth', () => {
-        setAuth('openai' as Provider, { apiKey: 'key' });
-        expect(hasAuth('openai' as Provider)).toBe(true);
-      });
-
-      /** 测试不存在认证返回 false */
-      it('should return false for non-existent auth', () => {
-        expect(hasAuth('openai' as Provider)).toBe(false);
-      });
-    });
-
     /** deleteAuth 函数测试 */
     describe('deleteAuth', () => {
       /** 测试删除已存在提供商的认证 */
       it('should delete auth for existing provider', () => {
         setAuth('anthropic' as Provider, { apiKey: 'key' });
-        expect(hasAuth('anthropic' as Provider)).toBe(true);
+        expect(getAuth('anthropic' as Provider)).toBeDefined();
 
         deleteAuth('anthropic' as Provider);
 
-        expect(hasAuth('anthropic' as Provider)).toBe(false);
         expect(getAuth('anthropic' as Provider)).toBeUndefined();
       });
 
