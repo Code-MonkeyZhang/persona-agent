@@ -27,6 +27,7 @@ import { Logger } from '../../util/logger.js';
 import { AppError } from '../../util/errors.js';
 import { insertChangeRow, emitSessionChange } from '../../session/changes.js';
 import { decodeImage } from './image-decode.js';
+import { HASH_PATTERN } from './attachment-store.js';
 
 /** 自定义壁纸数量上限 */
 const MAX_CUSTOM_WALLPAPERS = 20;
@@ -252,9 +253,6 @@ export function deleteWallpaperImage(
   Logger.log('LAUNCHER', `Deleted wallpaper ${id}`);
   return { payload, updatedAt };
 }
-
-/** 哈希地址的合法形状，64 位小写十六进制，防路径穿越 */
-const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /** 按哈希取壁纸文件路径，非法或缺失返回 null */
 export function getWallpaperFilePath(hash: string): string | null {

@@ -1,5 +1,5 @@
 /**
- * @fileoverview File system read helpers.
+ * @fileoverview File system helpers.
  */
 
 import * as fs from 'node:fs';
@@ -22,4 +22,45 @@ export function readJsonFile<T>(filePath: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+/**
+ * 先写同目录的临时文件再改名覆盖，写到一半失败时目标文件仍是旧的完整内容。
+ *
+ * @param filePath - 目标文件路径
+ * @param content - 要写入的完整内容
+ */
+export function writeFileAtomic(filePath: string, content: string): void {
+  const tmpPath = `${filePath}.tmp`;
+  fs.writeFileSync(tmpPath, content);
+  fs.renameSync(tmpPath, filePath);
+}
+
+/** writeJsonFile 的可选项 */
+export interface WriteJsonOptions {
+  /** 先写临时文件再改名覆盖，默认直接覆盖目标文件 */
+  atomic?: boolean;
+  /** 末尾追加一个换行，给人直接阅读的配置文件用 */
+  trailingNewline?: boolean;
+}
+
+/**
+ * 把数据以两空格缩进的 JSON 写到文件。
+ *
+ * @param filePath - 目标文件路径
+ * @param data - 任何可序列化的数据
+ * @param options - 是否原子写、是否追加末尾换行
+ */
+export function writeJsonFile(
+  filePath: string,
+  data: unknown,
+  options: WriteJsonOptions = {}
+): void {
+  const json =
+    JSON.stringify(data, null, 2) + (options.trailingNewline ? '\n' : '');
+  if (options.atomic) {
+    writeFileAtomic(filePath, json);
+    return;
+  }
+  fs.writeFileSync(filePath, json);
 }

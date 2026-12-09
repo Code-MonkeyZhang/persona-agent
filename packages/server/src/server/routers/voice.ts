@@ -16,7 +16,7 @@ import {
   removeClonedVoice,
   renameClonedVoice,
 } from '../../tts/voices.js';
-import { asyncHandler, getParam } from './utils.js';
+import { asyncHandler, getParam, requireParam } from './utils.js';
 import { Logger } from '../../util/logger.js';
 import { AppError } from '../../util/errors.js';
 
@@ -96,8 +96,7 @@ export function createVoiceRouter(): Router {
   router.put(
     '/clone/:voiceId',
     asyncHandler('VOICE', 'Voice rename failed', (req, res) => {
-      const voiceId = getParam(req.params['voiceId']);
-      if (!voiceId) throw new AppError(400, 'voiceId is required');
+      const voiceId = requireParam(getParam(req.params['voiceId']), 'voiceId');
 
       const name =
         typeof req.body['name'] === 'string' ? req.body['name'].trim() : '';
@@ -116,8 +115,7 @@ export function createVoiceRouter(): Router {
   router.delete(
     '/clone/:voiceId',
     asyncHandler('VOICE', 'Voice delete failed', async (req, res) => {
-      const voiceId = getParam(req.params['voiceId']);
-      if (!voiceId) throw new AppError(400, 'voiceId is required');
+      const voiceId = requireParam(getParam(req.params['voiceId']), 'voiceId');
 
       await removeClonedVoice(voiceId);
       Logger.log('VOICE', `Deleted voice: ${voiceId}`);

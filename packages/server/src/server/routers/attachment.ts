@@ -9,12 +9,13 @@
 import { Router } from 'express';
 import multer from 'multer';
 import * as fs from 'node:fs';
-import { saveAttachment, getAttachment } from '../services/attachment-store.js';
+import {
+  saveAttachment,
+  getAttachment,
+  HASH_PATTERN,
+} from '../services/attachment-store.js';
 import { AppError } from '../../util/errors.js';
 import { asyncHandler, getParam } from './utils.js';
-
-/** 哈希地址的合法形状，64 位小写十六进制，防路径穿越 */
-const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
  * 附件上传只守二十兆上限，类型不设白名单，图片与文件同构收留。

@@ -52,27 +52,37 @@ export class McpOAuthProvider implements OAuthClientProvider {
   }
 
   clientInformation(): OAuthClientInformationMixed | undefined {
-    return storage.loadClientInfo(this.filePath, this.serverName);
+    return storage.loadEntry(this.filePath, this.serverName).clientInfo;
   }
 
   saveClientInformation(clientInformation: OAuthClientInformationMixed): void {
-    storage.saveClientInfo(this.filePath, this.serverName, clientInformation);
+    storage.saveEntry(
+      this.filePath,
+      this.serverName,
+      { clientInfo: clientInformation },
+      'client info'
+    );
   }
 
   tokens(): OAuthTokens | undefined {
-    return storage.loadTokens(this.filePath, this.serverName);
+    return storage.loadEntry(this.filePath, this.serverName).tokens;
   }
 
   saveTokens(tokens: OAuthTokens): void {
-    storage.saveTokens(this.filePath, this.serverName, tokens);
+    storage.saveEntry(this.filePath, this.serverName, { tokens }, 'tokens');
   }
 
   codeVerifier(): string {
-    return storage.loadCodeVerifier(this.filePath, this.serverName) ?? '';
+    return storage.loadEntry(this.filePath, this.serverName).codeVerifier ?? '';
   }
 
   saveCodeVerifier(codeVerifier: string): void {
-    storage.saveCodeVerifier(this.filePath, this.serverName, codeVerifier);
+    storage.saveEntry(
+      this.filePath,
+      this.serverName,
+      { codeVerifier },
+      'code verifier'
+    );
   }
 
   /**
@@ -88,15 +98,12 @@ export class McpOAuthProvider implements OAuthClientProvider {
     );
   }
 
+  /**
+   * SDK 要求的接口。按范围清理尚未实现，任何 scope 都清掉该服务的全部凭证。
+   */
   invalidateCredentials(
-    scope: 'all' | 'client' | 'tokens' | 'verifier' | 'discovery'
+    _scope: 'all' | 'client' | 'tokens' | 'verifier' | 'discovery'
   ): void {
-    if (scope === 'all') {
-      storage.clearOAuthData(this.filePath, this.serverName);
-      return;
-    }
-    // Partial scope clearing will be implemented in Stage 6.
-    // For now, fall through to full clear.
     storage.clearOAuthData(this.filePath, this.serverName);
   }
 

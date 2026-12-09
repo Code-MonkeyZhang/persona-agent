@@ -171,9 +171,7 @@ describe("Cache", () => {
     const cache = new Map<string, CacheEntry<string>>();
     writeCache(cache, "key1", "value1", 60_000);
     const result = readCache(cache, "key1");
-    expect(result).not.toBeNull();
-    expect(result?.value).toBe("value1");
-    expect(result?.cached).toBe(true);
+    expect(result).toBe("value1");
   });
 
   it("returns null for expired entries", async () => {
@@ -200,7 +198,7 @@ describe("Cache", () => {
     expect(cache.size).toBe(100);
     expect(cache.has("key-0")).toBe(false);
     expect(readCache(cache, "key-0")).toBeNull();
-    expect(readCache(cache, "key-100")?.value).toBe("value-100");
+    expect(readCache(cache, "key-100")).toBe("value-100");
   });
 
   it("does not evict when under capacity", () => {
@@ -211,7 +209,7 @@ describe("Cache", () => {
     expect(cache.size).toBe(99);
     writeCache(cache, "key-99", "value-99", 60_000);
     expect(cache.size).toBe(100);
-    expect(readCache(cache, "key-0")?.value).toBe("value-0");
+    expect(readCache(cache, "key-0")).toBe("value-0");
   });
 
   it("FIFO eviction removes entries in insertion order", () => {
@@ -224,8 +222,8 @@ describe("Cache", () => {
     expect(cache.size).toBe(100);
     writeCache(cache, "overflow", "v-overflow", 60_000);
     expect(readCache(cache, "first")).toBeNull();
-    expect(readCache(cache, "second")?.value).toBe("v2");
-    expect(readCache(cache, "overflow")?.value).toBe("v-overflow");
+    expect(readCache(cache, "second")).toBe("v2");
+    expect(readCache(cache, "overflow")).toBe("v-overflow");
   });
 
   it("writeCache with ttlMs=0 does not write", () => {
@@ -255,7 +253,7 @@ describe("Cache", () => {
     writeCache(cache, "key1", "old", 60_000);
     writeCache(cache, "key1", "new", 60_000);
     expect(cache.size).toBe(1);
-    expect(readCache(cache, "key1")?.value).toBe("new");
+    expect(readCache(cache, "key1")).toBe("new");
   });
 });
 

@@ -13,7 +13,7 @@ import { getFileHash } from './asset-hash.js';
 import { Logger } from './logger.js';
 
 /** 安装 meta 里与图标定位相关的字段 */
-export interface LocalLogoMeta {
+interface LocalLogoMeta {
   logoFile?: string;
   logoUrl?: string;
 }

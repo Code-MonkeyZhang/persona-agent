@@ -19,7 +19,7 @@ interface DeviceRow {
 }
 
 /** 对外暴露的设备信息，online 由调用方按在线连接合并。 */
-export interface DeviceInfo {
+interface DeviceInfo {
   deviceId: string;
   name: string;
   type: string;

@@ -167,7 +167,7 @@ export class WebFetchTool implements Tool<WebFetchInput, ToolResult> {
     if (cached) {
       return {
         success: true,
-        content: JSON.stringify({ ...cached.value, cached: true }),
+        content: JSON.stringify({ ...cached, cached: true }),
       };
     }
 

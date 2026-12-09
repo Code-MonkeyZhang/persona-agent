@@ -40,7 +40,7 @@ export function startTaskScheduler(
 ): void {
   if (timer) return;
   managers = sessionManagers;
-  Logger.log('TASK', 'Startup sweep done', sweepMissedTasks(now));
+  sweepMissedTasks(now);
   let lastTickAt = Date.now();
   timer = setInterval(() => {
     const tickAt = Date.now();
