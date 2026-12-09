@@ -12,7 +12,6 @@
 import { Router } from 'express';
 import multer from 'multer';
 import * as fs from 'node:fs';
-import { SUPPORTED_IMAGE_MIME_TYPES } from '@persona/shared';
 import {
   putOrder,
   putWallpaperCurrent,
@@ -21,21 +20,12 @@ import {
   getWallpaperFilePath,
 } from '../services/launcher-store.js';
 import { AppError } from '../../util/errors.js';
-import { asyncHandler, getParam } from './utils.js';
+import { asyncHandler, getParam, imageFileFilter } from './utils.js';
 
-/** 壁纸上传白名单，与产品口径常量同源，桌面与手机端上传前已统一转 JPEG */
-const ALLOWED_WALLPAPER_MIME = new Set<string>(SUPPORTED_IMAGE_MIME_TYPES);
-
-/** 上传 multer 实例，传输层粗限 4MB，精确的 2MB 与尺寸校验在 store 层做 */
+/** 上传 multer 实例，传输层粗限 4MB，精确的 2MB 与尺寸校验在 store 层做。桌面与手机端上传前已统一转 JPEG，类型白名单与图片上传口共用 */
 const upload = multer({
   limits: { fileSize: 4 * 1024 * 1024, files: 2 },
-  fileFilter: (_req, file, cb) => {
-    if (ALLOWED_WALLPAPER_MIME.has(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new AppError(400, `Unsupported image format: ${file.mimetype}`));
-    }
-  },
+  fileFilter: imageFileFilter,
 });
 
 export function createLauncherRouter(): Router {
