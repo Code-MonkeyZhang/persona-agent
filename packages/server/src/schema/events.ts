@@ -22,7 +22,7 @@ import type { PendingInput } from '@persona/shared';
  * - inputs_injected: 步骤间隙注入待插话消息后触发
  */
 export type AgentEvent =
-  | { type: 'step_start'; step: number; maxSteps: number }
+  | { type: 'step_start'; step: number }
   | { type: 'thinking'; content: string }
   | { type: 'content'; content: string }
   | { type: 'tool_call'; tool_calls: ToolCall[] }
