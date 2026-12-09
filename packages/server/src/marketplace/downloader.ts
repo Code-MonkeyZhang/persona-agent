@@ -13,7 +13,7 @@ const CONCURRENCY = 8;
 /**
  * 下载一个商城包的全部文件到本地目标目录。
  *
- * - 文件清单由 jsDelivr 文件树 API 运行时扫描得到。
+ * - 文件清单由 GitHub Trees API 运行时扫描得到。
  * - 并发下载，统一按二进制字节写盘。
  * - 路径安全：每个文件解析后必须落在 destDir 内，禁止 `..` 越界或绝对路径。
  * - 失败回滚：任一文件下载或写入失败，删掉本次已写入的内容，当作没装过。
@@ -69,7 +69,7 @@ export async function downloadPackage(
   });
 
   if (errors.length > 0) {
-    // 回滚：删掉本次已写入的文件及目录，当作没装过
+    // 回滚：先逐个删掉本次写入的文件，再删整个目录，两步都可能因文件被占用失败，所以都兜住
     for (const f of written) {
       try {
         fs.unlinkSync(f);
