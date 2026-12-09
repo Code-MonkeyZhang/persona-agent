@@ -45,13 +45,11 @@ import type { Message } from '../src/schema/index.js';
  */
 function makeConfig(maxSteps: number): AgentRunConfig {
   return {
-    agentName: 't',
     provider: 'zai',
     modelId: 'glm-5.3-flash',
     model: { id: 'glm-5.3-flash' } as unknown as Model<Api>,
     apiKey: 'k',
     systemPrompt: 'sys',
-    workspaceDir: '/tmp',
     maxSteps,
     tools: [],
   };

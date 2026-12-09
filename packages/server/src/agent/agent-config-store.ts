@@ -14,13 +14,16 @@
  * ├── assets/
  * │   ├── pose/
  * │   └── backgrounds/
- * ├── sessions/
  * └── memory/
  */
 
 import * as fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { readJsonFile } from '../util/fs-helpers.js';
+import {
+  readJsonFile,
+  writeFileAtomic,
+  writeJsonFile,
+} from '../util/fs-helpers.js';
 import { Logger } from '../util/logger.js';
 import { getDb } from '../db/index.js';
 import {
@@ -48,16 +51,9 @@ import {
 // 分配解析走零依赖叶子模块，不经工具桶，避免与 logger 形成装载环
 import { BUILTIN_TOOLSET_IDS } from '../tools/tool-ids.js';
 
-/** Atomic write to prevent data corruption */
-function writeFileAtomic(filePath: string, content: string): void {
-  const tmpPath = `${filePath}.tmp`;
-  fs.writeFileSync(tmpPath, content);
-  fs.renameSync(tmpPath, filePath);
-}
-
 /** Serialize a value as JSON and write it atomically */
 function writeJsonAtomic(filePath: string, data: unknown): void {
-  writeFileAtomic(filePath, JSON.stringify(data, null, 2));
+  writeJsonFile(filePath, data, { atomic: true });
 }
 
 /**
@@ -154,11 +150,9 @@ export function listAgentConfigs(): AgentConfig[] {
  * Format: `xxxxxxxx-YYYYMMDD-HHmmss` (e.g. `a1b2c3d4-20260616-143000`).
  * The 8-char UUID prefix guarantees uniqueness; the timestamp suffix
  * makes the folder name identifiable at a glance.
- *
- * @param timestamp - Override the timestamp (used by migration). Defaults to now.
  */
-function generateAgentId(timestamp: number = Date.now()): string {
-  const now = new Date(timestamp);
+function generateAgentId(): string {
+  const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
   const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
@@ -170,7 +164,7 @@ function generateAgentId(timestamp: number = Date.now()): string {
  * Create a new agent config.
  * Creates the directory structure:
  * agents/{agentId}/ with config.json, systemPrompt.md, assets/, assets/pose/,
- * assets/backgrounds/, sessions/, memory/
+ * assets/backgrounds/, memory/
  *
  * defaultWorkspacePath 未提供时预填充为默认工作空间，商城安装剥离作者路径后同样生效。
  *
@@ -188,11 +182,6 @@ export function createAgentConfig(input: AgentConfigInput): AgentConfig {
     createdAt: now,
     updatedAt: now,
   };
-
-  const agentDir = getAgentDir(id);
-  if (!fs.existsSync(agentDir)) {
-    fs.mkdirSync(agentDir, { recursive: true });
-  }
 
   fs.mkdirSync(getAgentAssetsDir(id), { recursive: true });
   fs.mkdirSync(getAgentAssetsPoseDir(id), { recursive: true });
@@ -241,10 +230,9 @@ export function updateAgentConfig(
     updated.defaultWorkspacePath
   );
 
-  // 工具分配直取 toolNames。分配变化广播 tools_invalidated，
+  // 工具分配变化时广播 tools_invalidated，
   // 条目投影里的 assigned 标记靠它刷新，带归属供刷新圈定范围。
   if (input.toolNames !== undefined) {
-    updated.toolNames = input.toolNames;
     emitToolsInvalidated({ agentId: id });
   }
 
@@ -279,6 +267,27 @@ const LEGACY_BUILTIN_IDS: Record<string, string> = {
 };
 
 /**
+ * 逐个 Agent 读出 config.json 的原始对象交给 fixup 就地处理，两段存量迁移共用。
+ * 没有配置文件的目录跳过，写回与日志由 fixup 自己决定。
+ */
+function fixupAgentConfigs(
+  fixup: (
+    name: string,
+    configPath: string,
+    raw: Record<string, unknown>
+  ) => void
+): void {
+  const agentsDir = getAgentsDir();
+  if (!fs.existsSync(agentsDir)) return;
+  for (const entry of fs.readdirSync(agentsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const configPath = getAgentConfigPath(entry.name);
+    const raw = readJsonFile<Record<string, unknown> | null>(configPath, null);
+    if (raw !== null) fixup(entry.name, configPath, raw);
+  }
+}
+
+/**
  * 存量迁移：把 mcpNames 旧分配折算进 toolNames 并剥掉旧字段。
  *
  * - toolNames 缺失且 mcpNames 有值时，按内置全开加旧外部清单算出 toolNames 写回，
@@ -289,15 +298,7 @@ const LEGACY_BUILTIN_IDS: Record<string, string> = {
  * - 调用点须在 Logger.initialize 之后，保证迁移日志能落盘
  */
 export function migrateLegacyToolNames(): void {
-  const agentsDir = getAgentsDir();
-  if (!fs.existsSync(agentsDir)) return;
-
-  for (const entry of fs.readdirSync(agentsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const configPath = getAgentConfigPath(entry.name);
-    const raw = readJsonFile<Record<string, unknown> | null>(configPath, null);
-    if (raw === null) continue;
-
+  fixupAgentConfigs((name, configPath, raw) => {
     const legacyNames = Array.isArray(raw['mcpNames'])
       ? (raw['mcpNames'] as string[])
       : undefined;
@@ -315,15 +316,15 @@ export function migrateLegacyToolNames(): void {
       }
     }
 
-    if (migrated === undefined && legacyNames === undefined) continue;
+    if (migrated === undefined && legacyNames === undefined) return;
 
     if (migrated !== undefined) {
       raw['toolNames'] = migrated;
     }
     delete raw['mcpNames'];
     writeJsonAtomic(configPath, raw);
-    Logger.log('AGENT', `Migrated legacy tool names: ${entry.name}`);
-  }
+    Logger.log('AGENT', `Migrated legacy tool names: ${name}`);
+  });
 }
 
 /**
@@ -334,23 +335,15 @@ export function migrateLegacyToolNames(): void {
  * - 调用点须在 Logger.initialize 之后，保证回填日志能落盘
  */
 export function backfillDefaultWorkspacePaths(): void {
-  const agentsDir = getAgentsDir();
-  if (!fs.existsSync(agentsDir)) return;
-
-  for (const entry of fs.readdirSync(agentsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const configPath = getAgentConfigPath(entry.name);
-    const raw = readJsonFile<Record<string, unknown> | null>(configPath, null);
-    if (raw === null) continue;
-
+  fixupAgentConfigs((name, configPath, raw) => {
     const existing =
       typeof raw['defaultWorkspacePath'] === 'string'
         ? (raw['defaultWorkspacePath'] as string).trim()
         : '';
-    if (existing) continue;
+    if (existing) return;
 
     raw['defaultWorkspacePath'] = getWorkspaceDir();
     writeJsonAtomic(configPath, raw);
-    Logger.log('AGENT', `Backfilled default workspace path: ${entry.name}`);
-  }
+    Logger.log('AGENT', `Backfilled default workspace path: ${name}`);
+  });
 }
