@@ -19,7 +19,7 @@ const MAX_COMPRESSION_RECORDS = 50;
  * Generate a human-readable session ID using local time + short UUID.
  *
  * Format: `YYYYMMDD-HHmmss-xxxxxxxx` (e.g. `20260616-143000-a1b2c3d4`).
- * The timestamp makes filenames sortable and identifiable at a glance;
+ * The timestamp makes the id sortable and identifiable at a glance;
  * the 8-char UUID suffix guarantees uniqueness within the same second.
  */
 function generateSessionId(): string {
@@ -71,7 +71,7 @@ export class SessionManager {
       throw new Error(`Agent config not found: ${this.agentId}`);
     }
 
-    const id = generateSessionId();
+    const id = options.id ?? generateSessionId();
     const now = Date.now();
 
     const session: Session = {
@@ -100,24 +100,7 @@ export class SessionManager {
    * chosen later in onboarding is never shadowed by a stale copy.
    */
   createChatSession(): Session {
-    const agentConfig = getAgentConfig(this.agentId);
-    if (!agentConfig) {
-      throw new Error(`Agent config not found: ${this.agentId}`);
-    }
-
-    const now = Date.now();
-    const session: Session = {
-      id: this.chatSessionId(),
-      agentId: this.agentId,
-      title: '聊天',
-      createdAt: now,
-      updatedAt: now,
-      messages: [],
-      workspacePath: agentConfig.defaultWorkspacePath,
-    };
-
-    this.store.createSessionFile(session);
-    return session;
+    return this.createSession({ id: this.chatSessionId(), title: '聊天' });
   }
 
   /** Get a session by ID */
@@ -224,19 +207,6 @@ export class SessionManager {
   }
 
   /**
-   * 更新聊天 Session 的压缩摘要清单。
-   *
-   * 压缩完成后由 compress-service 调用，每批摘要 append 一条；
-   * 加载历史时逐条以带信封前缀的 user 消息插在未摘要区之前。
-   */
-  updateCompressionSummaries(
-    id: string,
-    compressionSummaries: string[]
-  ): Session | null {
-    return this.updateSessionField(id, { compressionSummaries });
-  }
-
-  /**
    * 更新聊天 Session 的压缩进度指针。
    *
    * 压缩完成后由 compress-service 调用，推进 `summarizedUpTo`。
@@ -303,7 +273,7 @@ export class SessionManager {
    * Generic session field update.
    *
    * Loads the session, applies the updates, then rewrites only the
-   * metadata (first line) of the JSONL file — message lines are preserved.
+   * metadata columns of the session row, messages are left untouched.
    */
   private updateSessionField(
     id: string,

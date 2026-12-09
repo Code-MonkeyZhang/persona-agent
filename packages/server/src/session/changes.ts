@@ -12,6 +12,7 @@ import type { Database } from 'bun:sqlite';
 import type { ChangeKind, SessionChange } from '@persona/shared';
 import { getDb } from '../db/index.js';
 import { Logger } from '../util/logger.js';
+import { errorMessage } from '../util/errors.js';
 
 /** 变更事件分发器，进程内单例。 */
 export const sessionChangeEmitter = new EventEmitter();
@@ -91,7 +92,7 @@ export function emitToolsInvalidated(scope?: { agentId: string }): void {
     } catch (error) {
       Logger.log(
         'ERROR',
-        `Failed to emit tools_invalidated: ${error instanceof Error ? error.message : String(error)}`
+        `Failed to emit tools_invalidated: ${errorMessage(error)}`
       );
     }
   }, INVALIDATE_DEBOUNCE_MS);
