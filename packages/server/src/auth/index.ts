@@ -7,6 +7,5 @@ export {
   deleteAuth,
   getAuth,
   listProvidersWithAuth,
-  hasAuth,
 } from './store.js';
 export type { Provider, Auth } from './types.js';

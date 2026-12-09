@@ -70,45 +70,49 @@ function hasHiddenClass(className: string): boolean {
  */
 function isStyleHidden(style: string): boolean {
   for (const [prop, pattern] of HIDDEN_STYLE_PATTERNS) {
-    const escapedProp = prop.replace(/-/g, '\\-');
-    const match = style.match(
-      new RegExp(`(?:^|;)\\s*${escapedProp}\\s*:\\s*([^;]+)`, 'i')
-    );
-    if (match && pattern.test(match[1])) return true;
+    const value = styleValue(style, prop);
+    if (value && pattern.test(value)) return true;
   }
 
-  const clipPath = style.match(/(?:^|;)\s*clip-path\s*:\s*([^;]+)/i);
-  if (clipPath && !/^\s*none\s*$/i.test(clipPath[1])) {
-    if (/inset\s*\(\s*(?:0*\.\d+|[1-9]\d*(?:\.\d+)?)%/i.test(clipPath[1]))
+  const clipPath = styleValue(style, 'clip-path');
+  if (clipPath && !/^\s*none\s*$/i.test(clipPath)) {
+    if (/inset\s*\(\s*(?:0*\.\d+|[1-9]\d*(?:\.\d+)?)%/i.test(clipPath))
       return true;
   }
 
-  const transform = style.match(/(?:^|;)\s*transform\s*:\s*([^;]+)/i);
+  const transform = styleValue(style, 'transform');
   if (transform) {
-    if (/scale\s*\(\s*0\s*\)/i.test(transform[1])) return true;
-    if (/translateX\s*\(\s*-\d{4,}px\s*\)/i.test(transform[1])) return true;
-    if (/translateY\s*\(\s*-\d{4,}px\s*\)/i.test(transform[1])) return true;
+    if (/scale\s*\(\s*0\s*\)/i.test(transform)) return true;
+    if (/translateX\s*\(\s*-\d{4,}px\s*\)/i.test(transform)) return true;
+    if (/translateY\s*\(\s*-\d{4,}px\s*\)/i.test(transform)) return true;
   }
 
-  const width = style.match(/(?:^|;)\s*width\s*:\s*([^;]+)/i);
-  const height = style.match(/(?:^|;)\s*height\s*:\s*([^;]+)/i);
-  const overflow = style.match(/(?:^|;)\s*overflow\s*:\s*([^;]+)/i);
+  const width = styleValue(style, 'width');
+  const height = styleValue(style, 'height');
+  const overflow = styleValue(style, 'overflow');
   if (
     width &&
-    /^\s*0(px)?\s*$/i.test(width[1]) &&
+    /^\s*0(px)?\s*$/i.test(width) &&
     height &&
-    /^\s*0(px)?\s*$/i.test(height[1]) &&
+    /^\s*0(px)?\s*$/i.test(height) &&
     overflow &&
-    /^\s*hidden\s*$/i.test(overflow[1])
+    /^\s*hidden\s*$/i.test(overflow)
   )
     return true;
 
-  const left = style.match(/(?:^|;)\s*left\s*:\s*([^;]+)/i);
-  if (left && /^\s*-\d{4,}px\s*$/i.test(left[1])) return true;
-  const top = style.match(/(?:^|;)\s*top\s*:\s*([^;]+)/i);
-  if (top && /^\s*-\d{4,}px\s*$/i.test(top[1])) return true;
+  const left = styleValue(style, 'left');
+  if (left && /^\s*-\d{4,}px\s*$/i.test(left)) return true;
+  const top = styleValue(style, 'top');
+  if (top && /^\s*-\d{4,}px\s*$/i.test(top)) return true;
 
   return false;
+}
+
+/** 取 style 串里某个属性的值，属性名大小写不敏感，没有该属性返回 undefined */
+function styleValue(style: string, prop: string): string | undefined {
+  return style.match(
+    new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i')
+  )?.[1];
 }
 
 function readAttribute(attrs: string, name: string): string | undefined {
@@ -388,10 +392,9 @@ export function truncateText(
 // Stream-based response body reader
 // ---------------------------------------------------------------------------
 
-export type ReadResponseTextResult = {
+type ReadResponseTextResult = {
   text: string;
   truncated: boolean;
-  bytesRead: number;
 };
 
 /**
@@ -432,12 +435,7 @@ export async function readResponseText(
 
         let chunk = value;
         if (bytesRead + chunk.byteLength > maxBytes) {
-          const remaining = Math.max(0, maxBytes - bytesRead);
-          if (remaining <= 0) {
-            truncated = true;
-            break;
-          }
-          chunk = chunk.subarray(0, remaining);
+          chunk = chunk.subarray(0, maxBytes - bytesRead);
           truncated = true;
         }
 
@@ -458,13 +456,13 @@ export async function readResponseText(
     }
 
     parts.push(decoder.decode());
-    return { text: parts.join(''), truncated, bytesRead };
+    return { text: parts.join(''), truncated };
   }
 
   try {
     const text = await res.text();
-    return { text, truncated: false, bytesRead: text.length };
+    return { text, truncated: false };
   } catch {
-    return { text: '', truncated: false, bytesRead: 0 };
+    return { text: '', truncated: false };
   }
 }

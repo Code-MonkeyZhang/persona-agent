@@ -11,8 +11,9 @@ import type { ToolEntryInfo } from '../../lib/api';
 import { useMcpStore } from '../../stores/mcpStore';
 import { logger } from '../../lib/logger';
 import { AssignButton, UnassignButton } from '../common/AssignButtons';
-import { SidePanelShell, EmptyHint } from '../common/SidePanel';
+import { SidePanelShell } from '../common/SidePanel';
 import { CollapsibleGroup } from '../common/CollapsibleGroup';
+import { AssignGroup } from '../common/AssignGroup';
 import { Switch } from '../ui/Switch';
 import { BuiltinToolRow, ExternalToolRow, nodeProps } from './toolRows';
 import type { ToolSelection } from './toolRows';
@@ -81,52 +82,46 @@ export function ToolListPanel({
       </CollapsibleGroup>
 
       {/* 已分配工具分组，挂载的外部工具减号解绑 */}
-      <CollapsibleGroup
+      <AssignGroup
         label={t('tools.assigned')}
         count={assignedItems.length}
         open={groupsOpen.assigned}
         onOpenChange={(o) => setGroupsOpen((g) => ({ ...g, assigned: o }))}
+        emptyText={t('tools.emptyAssigned')}
       >
-        {assignedItems.length === 0 ? (
-          <EmptyHint text={t('tools.emptyAssigned')} className="pl-8" />
-        ) : (
-          assignedItems.map((entry) => (
-            <ExternalToolRow
-              key={entry.id}
-              name={entry.name}
-              status={entry.status}
-              logoUrl={entry.logoUrl}
-              app={entry.kind === 'app'}
-              {...nodeProps(selection, onSelect, { id: entry.id })}
-              action={<UnassignButton onClick={() => write(entry, false)} />}
-            />
-          ))
-        )}
-      </CollapsibleGroup>
+        {assignedItems.map((entry) => (
+          <ExternalToolRow
+            key={entry.id}
+            name={entry.name}
+            status={entry.status}
+            logoUrl={entry.logoUrl}
+            app={entry.kind === 'app'}
+            {...nodeProps(selection, onSelect, { id: entry.id })}
+            action={<UnassignButton onClick={() => write(entry, false)} />}
+          />
+        ))}
+      </AssignGroup>
 
       {/* 未分配工具分组，未挂载的服务加号挂给当前 Agent */}
-      <CollapsibleGroup
+      <AssignGroup
         label={t('tools.pool')}
         count={poolItems.length}
         open={groupsOpen.pool}
         onOpenChange={(o) => setGroupsOpen((g) => ({ ...g, pool: o }))}
+        emptyText={t('tools.emptyPool')}
       >
-        {poolItems.length === 0 ? (
-          <EmptyHint text={t('tools.emptyPool')} className="pl-8" />
-        ) : (
-          poolItems.map((entry) => (
-            <ExternalToolRow
-              key={entry.id}
-              name={entry.name}
-              status={entry.status}
-              logoUrl={entry.logoUrl}
-              app={entry.kind === 'app'}
-              {...nodeProps(selection, onSelect, { id: entry.id })}
-              action={<AssignButton onClick={() => write(entry, true)} />}
-            />
-          ))
-        )}
-      </CollapsibleGroup>
+        {poolItems.map((entry) => (
+          <ExternalToolRow
+            key={entry.id}
+            name={entry.name}
+            status={entry.status}
+            logoUrl={entry.logoUrl}
+            app={entry.kind === 'app'}
+            {...nodeProps(selection, onSelect, { id: entry.id })}
+            action={<AssignButton onClick={() => write(entry, true)} />}
+          />
+        ))}
+      </AssignGroup>
     </SidePanelShell>
   );
 }

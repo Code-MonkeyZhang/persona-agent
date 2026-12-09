@@ -12,8 +12,6 @@ export const SkillMetaSchema = z.object({
   description: z.string().optional(),
 });
 
-export type SkillMeta = z.infer<typeof SkillMetaSchema>;
-
 /**
  * Represents a fully parsed skill from a SKILL.md file.
  */
@@ -36,21 +34,7 @@ export interface Skill {
 }
 
 /**
- * Status of a skill reference in an agent config.
- */
-export type SkillStatus = 'available' | 'unavailable';
-
-/**
  * Skill info returned by list API (without full content).
  * 类型已迁移至 @persona/shared，此处再导出。
  */
 export type { SkillInfo, SkillDetail } from '@persona/shared';
-
-/**
- * Skill status info for agent detail response.
- */
-export interface SkillStatusInfo {
-  name: string;
-  description: string;
-  status: SkillStatus;
-}

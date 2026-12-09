@@ -8,10 +8,12 @@
  */
 
 import * as fs from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Logger } from './logger.js';
+import { errorMessage } from './errors.js';
 
 /** 下载器自己会给出的失败类别，文件校验不通过和系统不支持这两类由调用方判断 */
-export type DownloadErrorKind = 'network' | 'slow' | 'server' | 'local';
+type DownloadErrorKind = 'network' | 'slow' | 'server' | 'local';
 
 /**
  * 下载失败。
@@ -30,7 +32,7 @@ export class DownloadError extends Error {
 }
 
 /** 下载规则，时间一律是毫秒 */
-export interface DownloadRules {
+interface DownloadRules {
   /** 连接一个地址最多等多久，响应头一直不到就按网络不通处理 */
   connectTimeoutMs: number;
   /** 连上以后多久没有收到新数据算卡死，超过就按下载太慢处理 */
@@ -41,7 +43,7 @@ export interface DownloadRules {
   retryDelayMs: number;
 }
 
-export const DEFAULT_DOWNLOAD_RULES: Readonly<DownloadRules> = {
+const DEFAULT_DOWNLOAD_RULES: Readonly<DownloadRules> = {
   connectTimeoutMs: 10_000,
   stallTimeoutMs: 30_000,
   maxAttempts: 2,
@@ -56,9 +58,6 @@ export interface DownloadProgress {
 
 /** 服务器临时出错的状态码，过一会儿再请求有希望成功，5xx 另算 */
 const TRANSIENT_STATUS = new Set([408, 425, 429]);
-
-const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 读响应头里声明的字节数，没有声明或者不是数字时返回 null */
 const contentLength = (response: Response): number | null => {
@@ -128,14 +127,14 @@ export class FileDownloader {
   }
 
   /**
-   * 完整地试一次，返回收到的字节数。
+   * 完整地试一次。
    * 连接阶段的超时按网络不通处理，接收阶段的卡死按下载太慢处理，两种失败再试一次都有希望成功。
    */
   private async tryOnce(
     url: string,
     dest: string,
     onProgress: (progress: DownloadProgress) => void
-  ): Promise<number> {
+  ): Promise<void> {
     const { connectTimeoutMs, stallTimeoutMs } = this.rules;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -206,7 +205,6 @@ export class FileDownloader {
         }
         onProgress({ received, total });
       }
-      return received;
     } catch (err) {
       // 中止连接，没读完的正文不再占着连接
       controller.abort();
@@ -229,6 +227,5 @@ function isTransient(status: number): boolean {
  */
 function toNetworkError(err: unknown): DownloadError {
   if (err instanceof DownloadError) return err;
-  const message = err instanceof Error ? err.message : String(err);
-  return new DownloadError(message, 'network', true, { cause: err });
+  return new DownloadError(errorMessage(err), 'network', true, { cause: err });
 }

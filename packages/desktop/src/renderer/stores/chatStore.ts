@@ -22,7 +22,7 @@ import {
   summarizeToolInput,
   messagePreviewText,
 } from '@persona/shared';
-import type { LiveRunState, LiveStep } from '../components/chat/LiveStrip';
+import type { LiveRunState, LiveStep } from '../components/chat/LiveStripModel';
 import {
   createMessage,
   sendChatMessage,

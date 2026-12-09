@@ -61,19 +61,19 @@ type ScheduleResult = { schedule: TaskSchedule } | { problem: string };
 type DraftResult = { draft: TaskDraft } | { problem: string };
 type TaskResult = { task: TaskItem } | { problem: string };
 
-export const TASK_CREATE_DESCRIPTION = `Save a task that runs on a schedule, then report back when it will run next.
+const TASK_CREATE_DESCRIPTION = `Save a task that runs on a schedule, then report back when it will run next.
 Use it only when the user asks for something to happen at a time or repeatedly.
 Never call it from inside a scheduled run.
 When a similar task may already exist, run list first.`;
 
-export const TASK_LIST_DESCRIPTION = `List this agent's tasks in full, with every field you need to update one.
+const TASK_LIST_DESCRIPTION = `List this agent's tasks in full, with every field you need to update one.
 Run it before creating a task that may already exist, and whenever the user asks what is scheduled.`;
 
-export const TASK_UPDATE_DESCRIPTION = `Change one task by its number, or turn it on or off. Only pass the fields that change.
+const TASK_UPDATE_DESCRIPTION = `Change one task by its number, or turn it on or off. Only pass the fields that change.
 Never call it from inside a scheduled run. Run list first when the number is unknown.
 Use it when the user asks to change, pause or resume a task.`;
 
-export const TASK_DELETE_DESCRIPTION = `Delete one task by its number. Run list first when the number is unknown.
+const TASK_DELETE_DESCRIPTION = `Delete one task by its number. Run list first when the number is unknown.
 Only when the user clearly wants it gone. To pause, use update with enabled false.`;
 
 const ID_PARAM = {
@@ -144,7 +144,7 @@ const TARGET_PARAM = {
   description: 'current or resident. Defaults to current.',
 };
 
-export const TASK_CREATE_PARAMETERS: JsonSchema = {
+const TASK_CREATE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     name: NAME_PARAM,
@@ -161,13 +161,13 @@ export const TASK_CREATE_PARAMETERS: JsonSchema = {
   required: ['name', 'prompt', 'repeat', 'time'],
 };
 
-export const TASK_LIST_PARAMETERS: JsonSchema = {
+const TASK_LIST_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {},
   required: [],
 };
 
-export const TASK_UPDATE_PARAMETERS: JsonSchema = {
+const TASK_UPDATE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     id: ID_PARAM,
@@ -190,7 +190,7 @@ export const TASK_UPDATE_PARAMETERS: JsonSchema = {
   required: ['id'],
 };
 
-export const TASK_DELETE_PARAMETERS: JsonSchema = {
+const TASK_DELETE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: { id: ID_PARAM },
   required: ['id'],

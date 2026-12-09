@@ -222,10 +222,9 @@ export function createAgentRouter(
       if (!Number.isInteger(uid) || uid <= 0)
         throw new AppError(400, 'uid must be a positive integer');
       const store = new MemoryStore(id);
-      if (!store.listEntries().some((entry) => entry.uid === uid)) {
+      if (!store.forgetEntry(uid)) {
         throw new AppError(404, 'Memory entry not found');
       }
-      store.forgetEntry(uid);
       Logger.log('AGENT', 'Memory deleted', { agentId: id, uid });
       res.json({ success: true });
     })

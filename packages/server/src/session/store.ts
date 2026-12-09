@@ -11,7 +11,7 @@ import { getDb } from '../db/index.js';
 import { buildPreviewText, messagePreviewText } from '@persona/shared';
 import type { SessionChange } from '@persona/shared';
 import { Logger } from '../util/logger.js';
-import type { SQLQueryBindings, Statement } from 'bun:sqlite';
+import type { Database, SQLQueryBindings, Statement } from 'bun:sqlite';
 import { emitSessionChange, insertChangeRow } from './changes.js';
 import type { Session, SessionMeta } from './types.js';
 import type { ModelConfig } from '../agent/types.js';
@@ -109,13 +109,26 @@ export class SessionStore {
   constructor(private readonly agentId: string) {}
 
   /**
+   * 在一个事务里执行写入并登记变更行，提交成功后分发给订阅方。
+   * work 返回 null 表示目标会话不存在，这时不登记也不分发。
+   * @returns 登记的变更事件，会话不存在时为 null
+   */
+  private commitChange(
+    work: (db: Database) => SessionChange | null
+  ): SessionChange | null {
+    const db = getDb();
+    const event = db.transaction((): SessionChange | null => work(db))();
+    if (event) emitSessionChange(event);
+    return event;
+  }
+
+  /**
    * Create a new session row with the given metadata.
    * turn_ends 与 last_message_preview 初始为 NULL，
    * 同事务登记 session_created 事件。
    */
   createSessionFile(meta: SessionMeta): void {
-    const db = getDb();
-    const event = db.transaction(() => {
+    this.commitChange((db) => {
       db.query(
         `INSERT INTO sessions
           (id, agent_id, title, workspace_path, model, summarized_up_to,
@@ -135,8 +148,7 @@ export class SessionStore {
         meta.updatedAt
       );
       return insertChangeRow(db, 'session_created', meta.id, meta);
-    })();
-    emitSessionChange(event);
+    });
   }
 
   /**
@@ -146,40 +158,39 @@ export class SessionStore {
    * @returns `true` on success, `false` if the session does not exist
    */
   appendMessageLine(id: string, message: Message): boolean {
-    const db = getDb();
     try {
-      const event = db.transaction((): SessionChange | null => {
-        const exists = db
-          .query('SELECT 1 FROM sessions WHERE id = ? AND agent_id = ?')
-          .get(id, this.agentId);
-        if (!exists) return null;
+      return (
+        this.commitChange((db) => {
+          const exists = db
+            .query('SELECT 1 FROM sessions WHERE id = ? AND agent_id = ?')
+            .get(id, this.agentId);
+          if (!exists) return null;
 
-        const now = Date.now();
-        const insert = db
-          .query(
-            'INSERT INTO messages (session_id, role, created_at, data) VALUES (?, ?, ?, ?)'
-          )
-          .run(id, message.role, now, JSON.stringify(message));
+          const now = Date.now();
+          const insert = db
+            .query(
+              'INSERT INTO messages (session_id, role, created_at, data) VALUES (?, ?, ?, ?)'
+            )
+            .run(id, message.role, now, JSON.stringify(message));
 
-        const text = messagePreviewText(message);
-        if (text && text.trim()) {
-          db.query(
-            'UPDATE sessions SET updated_at = ?, last_message_preview = ? WHERE id = ?'
-          ).run(now, buildPreviewText(text), id);
-        } else {
-          db.query('UPDATE sessions SET updated_at = ? WHERE id = ?').run(
-            now,
-            id
-          );
-        }
-        return insertChangeRow(db, 'message_appended', id, {
-          seq: Number(insert.lastInsertRowid),
-          message,
-          createdAt: now,
-        });
-      })();
-      if (event) emitSessionChange(event);
-      return event !== null;
+          const text = messagePreviewText(message);
+          if (text && text.trim()) {
+            db.query(
+              'UPDATE sessions SET updated_at = ?, last_message_preview = ? WHERE id = ?'
+            ).run(now, buildPreviewText(text), id);
+          } else {
+            db.query('UPDATE sessions SET updated_at = ? WHERE id = ?').run(
+              now,
+              id
+            );
+          }
+          return insertChangeRow(db, 'message_appended', id, {
+            seq: Number(insert.lastInsertRowid),
+            message,
+            createdAt: now,
+          });
+        }) !== null
+      );
     } catch (error) {
       // 落库失败打日志留痕，返回 false 保持布尔契约
       Logger.log('SESSION', `Failed to append message to session ${id}`, error);
@@ -194,28 +205,27 @@ export class SessionStore {
    * @returns `true` on success, `false` if the session does not exist
    */
   appendTurnEndLine(id: string): boolean {
-    const db = getDb();
     try {
-      const event = db.transaction((): SessionChange | null => {
-        const row = statement<Pick<SessionRow, 'turn_ends'>>(
-          'SELECT turn_ends FROM sessions WHERE id = ? AND agent_id = ?'
-        ).get(id, this.agentId);
-        if (!row) return null;
+      return (
+        this.commitChange((db) => {
+          const row = statement<Pick<SessionRow, 'turn_ends'>>(
+            'SELECT turn_ends FROM sessions WHERE id = ? AND agent_id = ?'
+          ).get(id, this.agentId);
+          if (!row) return null;
 
-        const count = statement<{ n: number }>(
-          'SELECT COUNT(*) AS n FROM messages WHERE session_id = ?'
-        ).get(id);
-        const turnEnds: number[] = row.turn_ends
-          ? (JSON.parse(row.turn_ends) as number[])
-          : [];
-        turnEnds.push(count?.n ?? 0);
-        db.query(
-          'UPDATE sessions SET turn_ends = ?, updated_at = ? WHERE id = ?'
-        ).run(JSON.stringify(turnEnds), Date.now(), id);
-        return insertChangeRow(db, 'turn_end', id, { turnEnds });
-      })();
-      if (event) emitSessionChange(event);
-      return event !== null;
+          const count = statement<{ n: number }>(
+            'SELECT COUNT(*) AS n FROM messages WHERE session_id = ?'
+          ).get(id);
+          const turnEnds: number[] = row.turn_ends
+            ? (JSON.parse(row.turn_ends) as number[])
+            : [];
+          turnEnds.push(count?.n ?? 0);
+          db.query(
+            'UPDATE sessions SET turn_ends = ?, updated_at = ? WHERE id = ?'
+          ).run(JSON.stringify(turnEnds), Date.now(), id);
+          return insertChangeRow(db, 'turn_end', id, { turnEnds });
+        }) !== null
+      );
     } catch (error) {
       Logger.log(
         'SESSION',
@@ -235,8 +245,7 @@ export class SessionStore {
     id: string,
     meta: SessionMeta & Pick<Session, 'compressionSummaries'>
   ): void {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
+    this.commitChange((db) => {
       db.query(
         `UPDATE sessions SET title = ?, workspace_path = ?, model = ?,
           summarized_up_to = ?, compression_summaries = ?, usage_state = ?, compression_log = ?, current_pose = ?, has_unread = ?, updated_at = ?
@@ -267,8 +276,7 @@ export class SessionStore {
         id,
         buildSessionPayload(row, id)
       );
-    })();
-    if (event) emitSessionChange(event);
+    });
   }
 
   /**
@@ -279,27 +287,26 @@ export class SessionStore {
    * @returns `true` if the session row exists, `false` otherwise
    */
   setHasUnread(id: string, hasUnread: boolean): boolean {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
-      const result = db
-        .query(
-          'UPDATE sessions SET has_unread = ? WHERE id = ? AND agent_id = ?'
-        )
-        .run(hasUnread ? 1 : 0, id, this.agentId);
-      if (result.changes === 0) return null;
-      const row = statement<SessionRow>(
-        'SELECT * FROM sessions WHERE id = ? AND agent_id = ?'
-      ).get(id, this.agentId);
-      if (!row) return null;
-      return insertChangeRow(
-        db,
-        'session_updated',
-        id,
-        buildSessionPayload(row, id)
-      );
-    })();
-    if (event) emitSessionChange(event);
-    return event !== null;
+    return (
+      this.commitChange((db) => {
+        const result = db
+          .query(
+            'UPDATE sessions SET has_unread = ? WHERE id = ? AND agent_id = ?'
+          )
+          .run(hasUnread ? 1 : 0, id, this.agentId);
+        if (result.changes === 0) return null;
+        const row = statement<SessionRow>(
+          'SELECT * FROM sessions WHERE id = ? AND agent_id = ?'
+        ).get(id, this.agentId);
+        if (!row) return null;
+        return insertChangeRow(
+          db,
+          'session_updated',
+          id,
+          buildSessionPayload(row, id)
+        );
+      }) !== null
+    );
   }
 
   /**
@@ -388,16 +395,15 @@ export class SessionStore {
    * @returns `true` if the session existed, `false` otherwise
    */
   deleteSessionFile(id: string): boolean {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
-      db.query('DELETE FROM messages WHERE session_id = ?').run(id);
-      const result = db
-        .query('DELETE FROM sessions WHERE id = ? AND agent_id = ?')
-        .run(id, this.agentId);
-      if (result.changes === 0) return null;
-      return insertChangeRow(db, 'session_deleted', id, {});
-    })();
-    if (event) emitSessionChange(event);
-    return event !== null;
+    return (
+      this.commitChange((db) => {
+        db.query('DELETE FROM messages WHERE session_id = ?').run(id);
+        const result = db
+          .query('DELETE FROM sessions WHERE id = ? AND agent_id = ?')
+          .run(id, this.agentId);
+        if (result.changes === 0) return null;
+        return insertChangeRow(db, 'session_deleted', id, {});
+      }) !== null
+    );
   }
 }

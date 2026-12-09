@@ -10,7 +10,7 @@ import * as path from 'node:path';
 import { Logger } from '../util/logger.js';
 import { getSkillsDir } from '../util/paths.js';
 import { loadSkillFile, loadAllSkills, toSkillInfo } from './loader.js';
-import type { Skill, SkillInfo, SkillStatusInfo } from './types.js';
+import type { Skill, SkillInfo } from './types.js';
 
 let skillPool: Map<string, Skill> = new Map();
 let initialized = false;
@@ -69,42 +69,10 @@ export function getSkills(names: string[]): Skill[] {
 }
 
 /**
- * Get skill status info for agent detail response.
- * Returns both available and unavailable skills.
- */
-export function getSkillStatusInfo(names: string[]): SkillStatusInfo[] {
-  ensureInitialized();
-  const result: SkillStatusInfo[] = [];
-
-  for (const name of names) {
-    reloadSkillIfNeeded(name);
-    const skill = skillPool.get(name);
-
-    if (skill) {
-      result.push({
-        name: skill.name,
-        description: skill.description,
-        status: 'available',
-      });
-    } else {
-      result.push({
-        name,
-        description: '',
-        status: 'unavailable',
-      });
-    }
-  }
-
-  return result;
-}
-
-/**
  * Check if a skill exists in the pool.
  */
 export function hasSkill(name: string): boolean {
-  ensureInitialized();
-  reloadSkillIfNeeded(name);
-  return skillPool.has(name);
+  return getSkill(name) !== undefined;
 }
 
 /**
@@ -117,22 +85,37 @@ function ensureInitialized(): void {
 }
 
 /**
+ * 对照文件修改时间重载一个已加载的技能。
+ * 文件比加载时新就重读，文件被删时从池里移除。
+ * @returns 'reloaded' 重读成功，'removed' 文件已删，'unchanged' 文件没有变或重读失败
+ */
+function reloadIfStale(
+  name: string,
+  skill: Skill
+): 'reloaded' | 'removed' | 'unchanged' {
+  try {
+    const stat = fs.statSync(skill.filePath);
+    if (stat.mtimeMs <= skill.mtime) return 'unchanged';
+    const reloaded = loadSkillFile(skill.filePath);
+    if (!reloaded) return 'unchanged';
+    skillPool.set(name, reloaded);
+    return 'reloaded';
+  } catch {
+    // File may have been deleted
+    skillPool.delete(name);
+    return 'removed';
+  }
+}
+
+/**
  * Check all skills for modifications and reload if changed.
  */
 function reloadModifiedSkills(): void {
   for (const [name, skill] of skillPool) {
-    try {
-      const stat = fs.statSync(skill.filePath);
-      if (stat.mtimeMs > skill.mtime) {
-        const reloaded = loadSkillFile(skill.filePath);
-        if (reloaded) {
-          skillPool.set(name, reloaded);
-          Logger.log('SKILL', `Reloaded modified skill: ${name}`);
-        }
-      }
-    } catch {
-      // File may have been deleted
-      skillPool.delete(name);
+    const outcome = reloadIfStale(name, skill);
+    if (outcome === 'reloaded') {
+      Logger.log('SKILL', `Reloaded modified skill: ${name}`);
+    } else if (outcome === 'removed') {
       Logger.log('SKILL', `Removed deleted skill: ${name}`);
     }
   }
@@ -156,15 +139,5 @@ function reloadSkillIfNeeded(name: string): void {
     return;
   }
 
-  try {
-    const stat = fs.statSync(skill.filePath);
-    if (stat.mtimeMs > skill.mtime) {
-      const reloaded = loadSkillFile(skill.filePath);
-      if (reloaded) {
-        skillPool.set(name, reloaded);
-      }
-    }
-  } catch {
-    skillPool.delete(name);
-  }
+  reloadIfStale(name, skill);
 }

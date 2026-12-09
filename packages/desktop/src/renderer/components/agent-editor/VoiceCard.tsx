@@ -53,7 +53,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
             onChange={onVoiceChange}
             voiceLanguage={voiceLanguage}
             allowNone
-            triggerClassName="rounded-lg border-border"
           />
         </SettingRow>
         {voiceId && (
@@ -62,7 +61,7 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
             tooltip={t('agentEditor.ttsLanguageTooltip')}
           >
             <Select value={voiceLanguage} onValueChange={onVoiceLanguageChange}>
-              <SelectTrigger className="rounded-lg border-border h-8 w-48 text-body">
+              <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

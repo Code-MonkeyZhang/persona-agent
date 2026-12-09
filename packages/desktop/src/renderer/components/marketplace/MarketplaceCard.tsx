@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MarketplaceLogo } from './MarketplaceLogo';
+import { Button } from '../ui/Button';
+import { ActionButton } from '../ui/ActionButton';
 
 /**
  * 卡片渲染所需的商品基础字段，各类商城条目都满足。
@@ -90,13 +92,15 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
 
       {/* 底部操作行：左打开链接，右安装三态 */}
       <div className="flex items-center gap-1.5">
-        <button
+        <Button
           onClick={() => window.api?.openExternal(item.homepage)}
-          className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
           title={t('marketplace.openLink')}
+          variant="outline"
+          size="icon"
+          className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-        </button>
+        </Button>
         <div className="flex-1" />
         {installed ? (
           <span className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-muted text-muted-foreground text-caption">
@@ -109,13 +113,13 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
             {t('marketplace.installing')}
           </span>
         ) : (
-          <button
+          <ActionButton
             onClick={onInstall}
-            className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-primary text-white hover:bg-primary/90 text-caption transition-colors"
+            className="gap-1 rounded-lg text-caption"
           >
             <Download className="w-3.5 h-3.5" />
             {t('marketplace.install')}
-          </button>
+          </ActionButton>
         )}
       </div>
     </div>

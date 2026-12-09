@@ -136,7 +136,6 @@ export async function connectOne(
     }));
 
     const connection: McpConnection = {
-      name,
       tools: serverConn.tools,
       disconnect: () => serverConn.disconnect(),
     };

@@ -16,6 +16,7 @@ import { pathToFileURL } from 'node:url';
 import type { RuntimeInstallError, RuntimeInstallStep } from '@persona/shared';
 import { FileDownloader, DownloadError } from './file-downloader.js';
 import { Logger } from './logger.js';
+import { errorMessage } from './errors.js';
 import { getRuntimesDir, getUvBinPath } from './paths.js';
 import {
   RUNTIME_PYTHON_VERSION,
@@ -24,10 +25,10 @@ import {
 } from './uv-runtime.js';
 
 /** 固定安装的 uv 版本，只跟着应用一起更新 */
-export const UV_VERSION = '0.13.10';
+const UV_VERSION = '0.13.10';
 
 /** 一个平台的 uv 发布物，file 是压缩包的文件名，sha256 是它的校验值 */
-export interface UvRelease {
+interface UvRelease {
   file: string;
   sha256: string;
 }
@@ -137,8 +138,7 @@ function toInstallError(err: unknown): InstallError {
   if (err instanceof DownloadError) {
     return new InstallError(err.message, err.kind, { cause: err });
   }
-  const message = err instanceof Error ? err.message : String(err);
-  return new InstallError(message, 'local', { cause: err });
+  return new InstallError(errorMessage(err), 'local', { cause: err });
 }
 
 /**

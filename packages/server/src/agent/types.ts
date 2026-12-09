@@ -39,7 +39,6 @@ export interface UsageReport {
 
 /** Runtime configuration for AgentCore */
 export interface AgentRunConfig {
-  agentName: string;
   provider: string;
   modelId: string;
   model: Model<Api>;
@@ -47,7 +46,6 @@ export interface AgentRunConfig {
   systemPrompt: string;
   /** system prompt 的分段快照，占用分段估算用，可选保证渐进兼容 */
   systemSegments?: SystemPromptSegments;
-  workspaceDir: string;
   maxSteps: number;
   tools: Tool[];
   agentId?: string;

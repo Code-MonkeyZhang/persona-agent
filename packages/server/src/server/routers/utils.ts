@@ -9,14 +9,31 @@ import type {
   ErrorRequestHandler,
 } from 'express';
 import multer from 'multer';
-import { SUPPORTED_IMAGE_MIME_TYPES } from '@persona/shared';
+import {
+  SUPPORTED_IMAGE_MIME_TYPES,
+  isInitialAgentTemplate,
+} from '@persona/shared';
 import { Logger } from '../../util/logger.js';
 import { errorMessage, AppError } from '../../util/errors.js';
 
-/** 图片上传共用的 MIME 白名单，头像、立绘与背景上传口共用，名单源自 shared 的产品口径常量 */
-export const ALLOWED_IMAGE_MIME_TYPES = new Set<string>(
-  SUPPORTED_IMAGE_MIME_TYPES
-);
+/** 图片上传共用的 MIME 白名单，头像、立绘、背景与壁纸上传口共用，名单源自 shared 的产品口径常量 */
+const ALLOWED_IMAGE_MIME_TYPES = new Set<string>(SUPPORTED_IMAGE_MIME_TYPES);
+
+/**
+ * 图片上传共用的类型过滤，白名单外的 MIME 以 400 拒绝。
+ * 各上传口的 multer 实例限制不同，过滤器只认这一份白名单。
+ */
+export function imageFileFilter(
+  _req: Request,
+  file: Express.Multer.File,
+  cb: multer.FileFilterCallback
+): void {
+  if (ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new AppError(400, `Unsupported image format: ${file.mimetype}`));
+  }
+}
 
 /**
  * 错误响应的正文。有错误码就带上，客户端拿它查语言文件，没有就只有那句英文。
@@ -36,13 +53,7 @@ function toErrorBody(error: AppError): { error: string; code?: string } {
  */
 export const imageUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new AppError(400, `Unsupported image format: ${file.mimetype}`));
-    }
-  },
+  fileFilter: imageFileFilter,
 });
 
 /** Helper to extract string param from Express req.params */
@@ -99,6 +110,21 @@ export function asyncHandler(
 export function requireParam(value: string | undefined, name: string): string {
   if (!value) throw new AppError(400, `${name} is required`);
   return value;
+}
+
+/**
+ * 取路由上的模板名，不在随包清单里按不存在处理。
+ * 模板素材与模板头像两组只读路由共用。
+ */
+export function requireTemplateParam(req: Request): string {
+  const template = requireParam(
+    getParam(req.params['template']),
+    'Template name'
+  );
+  if (!isInitialAgentTemplate(template)) {
+    throw new AppError(404, `Template not found: ${template}`);
+  }
+  return template;
 }
 
 /**

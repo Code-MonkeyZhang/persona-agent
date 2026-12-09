@@ -19,7 +19,7 @@ export const SESSION_SIDEBAR_MIN_PERCENT = 20;
 export const SESSION_SIDEBAR_MAX_PX = 340;
 
 /** 会话侧边栏默认宽度，单位像素 */
-export const SESSION_SIDEBAR_DEFAULT_PX = 280;
+const SESSION_SIDEBAR_DEFAULT_PX = 280;
 
 /**
  * 手机预览屏最小宽度，单位像素。
@@ -34,7 +34,7 @@ export const PHONE_PANEL_MIN_PX = 340;
 export const PHONE_PANEL_MAX_PERCENT = 50;
 
 /** 手机预览屏默认宽度，单位为 Group 宽度百分比 */
-export const PHONE_PANEL_DEFAULT_PERCENT = 38;
+const PHONE_PANEL_DEFAULT_PERCENT = 38;
 
 /** 全局视图：设置页、商城与聊天页互斥切换 */
 type ViewType = 'chat' | 'settings' | 'marketplace';
