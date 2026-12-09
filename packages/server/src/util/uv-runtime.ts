@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import type { UvStatus } from '@persona/shared';
 import { getUvBinPath } from './paths.js';
 import { Logger } from './logger.js';
+import { errorMessage } from './errors.js';
 
 /** uv sync 依赖预装的超时，单位毫秒 */
 const SYNC_TIMEOUT_MS = 300_000;
@@ -164,10 +165,7 @@ export async function syncDeps(mcpDir: string): Promise<void> {
   try {
     await runUvCommand(uvPath, args, SYNC_TIMEOUT_MS, mcpDir);
   } catch (err) {
-    Logger.log(
-      'UV',
-      `uv sync failed for ${mcpDir}: ${err instanceof Error ? err.message : err}`
-    );
+    Logger.log('UV', `uv sync failed for ${mcpDir}: ${errorMessage(err)}`);
     throw err;
   }
   Logger.log('UV', `uv sync completed for ${mcpDir}`);
