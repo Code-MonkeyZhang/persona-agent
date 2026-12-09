@@ -7,14 +7,11 @@ import type { SessionManagersMap } from './agent.js';
 import { processChat } from '../services/chat-service.js';
 import { asyncHandler, getParam, requireParam } from './utils.js';
 import { AppError } from '../../util/errors.js';
-import { getAttachment } from '../services/attachment-store.js';
+import { getAttachment, HASH_PATTERN } from '../services/attachment-store.js';
 import type { ContentBlock } from '@persona/shared';
 
 /** 单条消息的图片与文件合计上限 */
 const MAX_ATTACHMENTS_PER_MESSAGE = 20;
-
-/** 附件哈希的合法形状，64 位小写十六进制 */
-const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
  * 校验聊天消息内容并收窄类型。
