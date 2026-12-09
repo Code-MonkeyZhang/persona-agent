@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import * as yaml from 'yaml';
 import { getTtsConfigPath, getConfigPath } from '../util/paths.js';
-import { readJsonFile } from '../util/fs-helpers.js';
+import { readJsonFile, writeJsonFile } from '../util/fs-helpers.js';
 import type { TtsConfig } from './types.js';
 import { TTS_MODELS } from './types.js';
 
@@ -67,6 +67,5 @@ export function loadTtsConfig(): TtsConfig {
 
 /** Save TTS config to minimax-tts.json. */
 export function saveTtsConfig(config: TtsConfig): void {
-  const configPath = getTtsConfigPath();
-  fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', 'utf-8');
+  writeJsonFile(getTtsConfigPath(), config, { trailingNewline: true });
 }
