@@ -2,7 +2,7 @@
  * @fileoverview Application initialization utilities.
  * Creates required directories and config files on first run.
  *
- * Initialized directory structure (~/.local/share/persona-agent/ on macOS):
+ * Initialized directory structure (~/.local/share/persona-agent/):
  * ~/.local/share/persona-agent/
  * ├── config/
  * │   ├── config.yaml
@@ -11,6 +11,7 @@
  * ├── agents/
  * ├── skills/
  * ├── mcp/
+ * │   ├── mcp.json
  * │   ├── servers/
  * │   └── run/
  * ├── attachments/
