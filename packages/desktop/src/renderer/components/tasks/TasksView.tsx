@@ -1,7 +1,7 @@
 /**
  * @file src/renderer/components/tasks/TasksView.tsx
  * @description 任务页，两列卡片流加新建与编辑共用的一个弹窗。
- * 一张卡片是一个任务，名称、开关、一行需求说明与一行时间，点卡片上开关以外的地方打开编辑弹窗，右上角的加号新建。
+ * 一张卡片是一个任务，名称、开关、一行需求说明与一行时间，点卡片上开关以外的地方打开编辑弹窗，页头右侧的按钮新建。
  * 列表状态在 taskStore，进入页面拉一次，之后由变更流整份覆盖，另一端和 Agent 改过的任务不用刷新就能看到。
  */
 import { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ import { useTaskStore } from '../../stores/taskStore';
 import { setTaskEnabled } from '../../lib/api';
 import { toast } from '../../stores/toastStore';
 import { Button } from '../ui/Button';
+import { PageHeader } from '../common/PageHeader';
 import { Switch } from '../ui/Switch';
 import { TaskForm } from './TaskForm';
 import {
@@ -64,23 +65,20 @@ export function TasksView() {
 
   return (
     <div className="flex h-full flex-col">
-      {/* 固定头部：标题与新建 */}
-      <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <h2 className="flex items-center gap-2 text-title-page font-semibold text-foreground">
-            <AlarmClock className="h-5 w-5 text-muted-foreground" />
-            {t('tasks.pageTitle')}
-          </h2>
+      {/* 固定页头：标题与新建，高度与会话侧栏头部一致 */}
+      <PageHeader
+        icon={AlarmClock}
+        title={t('tasks.pageTitle')}
+        actions={
           <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('tasks.new')}
+            size="sm"
+            icon={<Plus className="h-4 w-4" />}
             onClick={() => setEditor({ taskId: null })}
           >
-            <Plus className="h-4 w-4" />
+            {t('tasks.new')}
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {/* 滚动正文：两列卡片 */}
       <div className="flex-1 overflow-y-auto px-6 py-4">
