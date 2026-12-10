@@ -153,11 +153,7 @@ export class AgentCore {
         }
       }
 
-      yield {
-        type: 'step_start',
-        step: step + 1,
-        maxSteps: this.runConfig.maxSteps,
-      };
+      yield { type: 'step_start', step: step + 1 };
 
       const outcome = yield* this.consumeModelStream(signal);
       if (outcome.usage) this.runConfig.onUsage?.(outcome.usage);
@@ -375,11 +371,7 @@ export class AgentCore {
     const previousTail = this.ephemeralTail;
     this.ephemeralTail = FORCED_FINAL_TURN_INSTRUCTION;
     try {
-      yield {
-        type: 'step_start',
-        step: this.runConfig.maxSteps + 1,
-        maxSteps: this.runConfig.maxSteps,
-      };
+      yield { type: 'step_start', step: this.runConfig.maxSteps + 1 };
 
       const outcome = yield* this.consumeModelStream(signal, {
         toolChoice: 'none',

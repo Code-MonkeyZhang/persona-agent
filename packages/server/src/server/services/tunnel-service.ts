@@ -4,7 +4,8 @@
  * State machine: stopped → starting → running → stopped
  *                                   ↘ error  → stopped
  *
- * The binary is expected alongside the server executable (via process.execPath).
+ * The binary path comes from the PERSONA_CLOUDFLARED_BIN_PATH env var first and
+ * falls back to the directory of the running server executable.
  */
 
 import { spawn } from 'node:child_process';

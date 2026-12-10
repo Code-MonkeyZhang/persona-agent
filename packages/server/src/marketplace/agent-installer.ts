@@ -75,7 +75,6 @@ export async function installAgentFromMarketplace(
     delete raw['updatedAt'];
     delete raw['defaultWorkspacePath'];
     delete raw['voiceId'];
-    delete raw['marketplaceSource'];
     raw['skillNames'] = [];
 
     // 写入商城来源标识, 格式 owner/repo/folder, 供已安装判定使用
@@ -89,7 +88,7 @@ export async function installAgentFromMarketplace(
       );
     }
 
-    // - 创建 Agent, 生成新 ID + 建完整目录树：agents/{id}/, assets/, pose/, backgrounds/, sessions/, memory/
+    // - 创建 Agent, 生成新 ID + 建完整目录树：agents/{id}/, assets/, pose/, backgrounds/, memory/
     const agent = createAgentConfig(result.data);
     Logger.log('MARKETPLACE', `Created agent ${agent.id} for '${name}'`);
 

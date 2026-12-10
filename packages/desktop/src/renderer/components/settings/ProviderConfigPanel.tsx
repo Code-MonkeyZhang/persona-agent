@@ -156,7 +156,7 @@ export const ProviderConfigPanel: React.FC = () => {
                     'w-full px-3 py-2 text-left text-body rounded-lg transition-colors flex items-center justify-between',
                     selectedProvider === provider.id
                       ? 'bg-secondary text-foreground font-medium'
-                      : 'text-muted-foreground hover:bg-secondary/80'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -201,7 +201,7 @@ export const ProviderConfigPanel: React.FC = () => {
                   onVerify={handleVerify}
                   feedback={
                     verifyError && (
-                      <p className="text-caption text-red-500 mt-2">
+                      <p className="text-caption text-destructive mt-2">
                         {verifyError}
                       </p>
                     )
@@ -226,7 +226,7 @@ export const ProviderConfigPanel: React.FC = () => {
                     {currentProvider.models.map((model) => (
                       <div
                         key={model}
-                        className="flex items-center justify-between px-3 py-2.5 transition-colors hover:bg-secondary/50"
+                        className="flex items-center justify-between px-3 py-2.5 transition-colors hover:bg-muted"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <ModelMark
@@ -251,7 +251,7 @@ export const ProviderConfigPanel: React.FC = () => {
               {isConfigured && (
                 <button
                   onClick={handleDelete}
-                  className="text-caption text-placeholder hover:text-red-400 transition-colors mt-4 shrink-0"
+                  className="text-caption text-placeholder hover:text-destructive/80 transition-colors mt-4 shrink-0"
                 >
                   {t('provider.deleteApiKey')}
                 </button>

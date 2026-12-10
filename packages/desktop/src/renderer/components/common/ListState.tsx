@@ -40,7 +40,7 @@ export const ListState: React.FC<ListStateProps> = ({
     return (
       <div className="p-5">
         <div className="rounded-xl border border-border bg-white px-4 py-4 text-center">
-          <p className="text-red-500">
+          <p className="text-destructive">
             {t('common.loadFailed')}: {error}
           </p>
           <button

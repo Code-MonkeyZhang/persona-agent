@@ -13,7 +13,7 @@
 [![Release](https://img.shields.io/github/v/release/Code-MonkeyZhang/persona-agent?include_prereleases)](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
-**Persona Agent 是一款结合AI角色扮演和Personal Agent的应用，支持 macOS、Windows、iOS 和 Android 全平台客户端。**
+**Persona是一个结合AI角色扮演和Personal Agent的应用，支持 macOS、Windows、iOS 和 Android 全平台客户端。**
 
 [🌐 官网](https://code-monkeyzhang.github.io/persona-agent/) · [📥 桌面端下载](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 手机端下载](#-移动端) · [🛒 Agent 商城](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 报告 Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
@@ -135,6 +135,7 @@
 
 ## 📢 最近更新
 
+- **2026-12-07 `v1.22.1`**：修复在 IPv6 到部分站点不通的网络下，Notion 等远程 MCP 服务连接卡满 60 秒后失败、商城清单加载超时的问题；原因是内嵌运行时在这类网络下只尝试 IPv6，升级运行时后恢复 IPv4 与 IPv6 并行连接。
 - **2026-12-06 `v1.22.0`**：桌面端新增定时任务，给 Agent 设好提示词、模型与时间，到点自动在目标会话里执行，可一次性或按天、周、月重复；小窗新增右键菜单与置顶设置，托盘菜单同步调整，应用会记住小窗的开关。
 - **2026-12-05 `v1.21.0`**：桌面端新增小窗模式，透明小窗里放着当前 Agent 的立绘、最新回复和输入框，可拖动缩放，托盘菜单可开关；首次启动换成五页引导，密钥可跳过，初始角色改为大肥鱼与 D老师；Agent 可不设默认模型，编辑器加离开守卫。
 - **2026-11-30 `v1.20.3`**：模型目录加入 GLM-5.4 与 MiniMax-M3.1-Flash。

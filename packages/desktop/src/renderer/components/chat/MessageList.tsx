@@ -228,7 +228,8 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
                 (message.queued
                   ? 'bg-muted text-foreground/70'
                   : 'bg-primary text-primary-foreground msg-bubble-user'),
-              isError && 'bg-red-50 text-red-900 border border-red-200',
+              isError &&
+                'bg-destructive/10 text-red-900 border border-destructive/30',
               !isUser && !isError && 'bg-secondary text-foreground'
             )}
           >

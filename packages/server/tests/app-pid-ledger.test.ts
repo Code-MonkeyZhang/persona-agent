@@ -1,7 +1,8 @@
 /**
  * @fileoverview Agent App 清账记录测试
  * 覆盖记录与除名的读写回路、回收跳过已死编号、
- * 回收杀掉命令行匹配的活进程、身份对不上时只除名不杀。
+ * 回收杀掉命令行匹配的活进程、身份对不上时只除名不杀、
+ * 写入者还活着时进程与记录都保留、旧版记录按原规则回收。
  */
 import { describe, it, expect, beforeAll, afterAll, mock } from 'bun:test';
 import * as fs from 'node:fs';
@@ -48,13 +49,20 @@ describe('app-pid-ledger', () => {
       'health-manager',
       'pomodoro-timer',
     ]);
+    expect(readAppPidEntries().map((e) => e.hostPid)).toEqual([
+      process.pid,
+      process.pid,
+    ]);
 
     removeAppPids(['pomodoro-timer']);
     expect(readAppPidEntries().map((e) => e.name)).toEqual(['health-manager']);
+
+    removeAppPids(['health-manager']);
+    expect(readAppPidEntries()).toEqual([]);
   });
 
   it('drops dead pid records without killing anything', async () => {
-    recordAppPid('gone', 4194304, { command: 'uv', cwd: '/srv/gone' });
+    recordAppPid('gone', 4194304, { command: 'uv', cwd: '/srv/gone' }, 4194304);
 
     await sweepStaleAppPids();
 
@@ -79,9 +87,9 @@ describe('app-pid-ledger', () => {
     return { proc, marker };
   }
 
-  it('reaps a live process whose command line matches the recorded dir', async () => {
+  it('reaps a live process whose host is gone and command line matches the recorded dir', async () => {
     const { proc, marker } = await spawnSleeper();
-    recordAppPid('sleeper', proc.pid, { command: 'uv', cwd: marker });
+    recordAppPid('sleeper', proc.pid, { command: 'uv', cwd: marker }, 4194304);
 
     await sweepStaleAppPids();
 
@@ -95,10 +103,15 @@ describe('app-pid-ledger', () => {
 
   it('skips a live process whose identity does not match', async () => {
     const { proc } = await spawnSleeper();
-    recordAppPid('stranger', proc.pid, {
-      command: 'uv',
-      cwd: '/definitely/not/ours',
-    });
+    recordAppPid(
+      'stranger',
+      proc.pid,
+      {
+        command: 'uv',
+        cwd: '/definitely/not/ours',
+      },
+      4194304
+    );
 
     await sweepStaleAppPids();
 
@@ -106,5 +119,39 @@ describe('app-pid-ledger', () => {
     expect(proc.exitCode === null && proc.signalCode === null).toBe(true);
     proc.kill();
     await proc.exited;
+  }, 15000);
+
+  it('keeps a live process and its record while the host that recorded it is alive', async () => {
+    const { proc, marker } = await spawnSleeper();
+    recordAppPid('mine', proc.pid, { command: 'uv', cwd: marker });
+
+    await sweepStaleAppPids();
+
+    expect(readAppPidEntries()).toEqual([
+      { name: 'mine', pid: proc.pid, dir: marker, hostPid: process.pid },
+    ]);
+    expect(proc.exitCode === null && proc.signalCode === null).toBe(true);
+    proc.kill();
+    await proc.exited;
+    removeAppPids(['mine']);
+  }, 15000);
+
+  it('reaps a live process from a legacy record that carries no host pid', async () => {
+    const { proc, marker } = await spawnSleeper();
+    const runDir = path.join(mcpDir, 'run');
+    fs.mkdirSync(runDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(runDir, 'app-pids.json'),
+      JSON.stringify([{ name: 'legacy', pid: proc.pid, dir: marker }])
+    );
+
+    await sweepStaleAppPids();
+
+    expect(readAppPidEntries()).toEqual([]);
+    const code = await Promise.race([
+      proc.exited,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('still alive')), 3000)),
+    ]);
+    expect(code).toBeDefined();
   }, 15000);
 });

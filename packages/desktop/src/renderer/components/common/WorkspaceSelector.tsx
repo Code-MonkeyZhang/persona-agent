@@ -7,6 +7,7 @@ import React from 'react';
 import { FolderOpen, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { logger } from '../../lib/logger';
+import { Button } from '../ui/Button';
 
 interface WorkspaceSelectorProps {
   value?: string;
@@ -70,17 +71,19 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
 
   if (compact) {
     return (
-      <button
+      <Button
         onClick={handleSelectFolder}
         disabled={disabled}
-        className="h-8 px-2 flex items-center gap-1 rounded-lg text-caption text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted/50 transition-colors duration-150 max-w-[140px] disabled:opacity-50 disabled:cursor-not-allowed"
         title={value || resolvedPlaceholder}
+        variant="ghost"
+        size="sm"
+        className="gap-1 rounded-lg px-2 text-caption text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted/50 duration-150 max-w-[140px] disabled:pointer-events-auto disabled:cursor-not-allowed"
       >
         <FolderOpen className="h-4 w-4 shrink-0 text-blue-500" />
         <span className="truncate">
           {value ? getFolderName(value) : resolvedPlaceholder}
         </span>
-      </button>
+      </Button>
     );
   }
 

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Type definitions for the MCP module.
+ * @fileoverview Type definitions for the MCP module, plus the plain-object guard for validating untrusted JSON.
  */
 
 import type { JsonSchema } from '../tools/base.js';
@@ -8,13 +8,18 @@ import type { McpServerStatus, SupportedUI } from '@persona/shared';
 
 export type ConnectionType = 'stdio' | 'streamable_http';
 
-export interface McpCallToolResult {
+/** 判断一个来自 JSON 的值是不是普通对象，排除 null 与数组 */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+interface McpCallToolResult {
   content?: unknown;
   isError?: boolean;
   is_error?: boolean;
 }
 
-export interface McpListToolsResult {
+interface McpListToolsResult {
   tools: McpToolDefinition[];
 }
 
@@ -91,7 +96,6 @@ export interface McpServerEntry {
 }
 
 export interface McpConnection {
-  name: string;
   tools: Tool[];
   disconnect: () => Promise<void>;
 }

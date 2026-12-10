@@ -288,7 +288,10 @@ describe('Compression Integration', () => {
 
     it('老会话无记录时 currentSummary 取旧数组最后一条兜底', () => {
       const { manager, sessionId } = setupChatWithMessages(twoRounds);
-      manager.updateCompressionSummaries(sessionId, ['旧一', '旧二']);
+      // 旧版把摘要存在 compressionSummaries 数组里，这里直接把库里的行改回旧形状
+      getDb()
+        .query('UPDATE sessions SET compression_summaries = ? WHERE id = ?')
+        .run(JSON.stringify(['旧一', '旧二']), sessionId);
       const session = manager.getSession(sessionId)!;
       expect(currentSummary(session)).toBe('旧二');
     });

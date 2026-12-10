@@ -20,10 +20,11 @@ import {
   SectionHint,
 } from '../common/DetailSection';
 import { IntroHead } from '../common/IntroHead';
+import { DetailShell } from '../common/DetailShell';
 import { UninstallButton } from '../common/UninstallButton';
-import { ScrollArea } from '../ui/ScrollArea';
 import { MarketplaceLogo } from '../marketplace/MarketplaceLogo';
 import { SkillInstructionsOverlay } from './SkillInstructionsOverlay';
+import { ActionButton } from '../ui/ActionButton';
 
 interface SkillDetailPanelProps {
   skill: SkillInfo;
@@ -65,8 +66,8 @@ export function SkillDetailPanel({
   };
 
   return (
-    <ScrollArea className="h-full bg-general-bg">
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-6">
+    <>
+      <DetailShell>
         {/* 头部，与其他详情页共用 IntroHead，缺图兜底技能图标，行尾是打开目录动作 */}
         <IntroHead
           icon={
@@ -80,13 +81,14 @@ export function SkillDetailPanel({
           name={skill.displayName ?? skill.name}
           desc={skill.description}
           action={
-            <button
+            <ActionButton
               onClick={handleOpenDir}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              variant="outline"
+              className="shrink-0 gap-1.5 rounded-lg px-3 text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <FolderOpen className="h-3.5 w-3.5" />
               {t('common.openDirectory')}
-            </button>
+            </ActionButton>
           }
         />
 
@@ -144,7 +146,7 @@ export function SkillDetailPanel({
             hint={t('skills.confirmUninstall')}
           />
         )}
-      </div>
+      </DetailShell>
 
       <SkillInstructionsOverlay
         skill={skill}
@@ -152,6 +154,6 @@ export function SkillDetailPanel({
         open={fullscreen}
         onOpenChange={setFullscreen}
       />
-    </ScrollArea>
+    </>
   );
 }

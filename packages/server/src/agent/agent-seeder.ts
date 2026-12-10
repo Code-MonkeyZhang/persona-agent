@@ -24,7 +24,7 @@ import {
   type LandingCommitResult,
   type LandingTemplateProfile,
 } from '@persona/shared';
-import { readJsonFile } from '../util/fs-helpers.js';
+import { readJsonFile, writeJsonFile } from '../util/fs-helpers.js';
 import { errorMessage } from '../util/errors.js';
 import { Logger } from '../util/logger.js';
 import { getFileHash } from '../util/asset-hash.js';
@@ -92,12 +92,9 @@ export function readAgentSeedStatus(): AgentSeedStatus {
   };
 }
 
-/** 原子写记录文件，tmp 加 rename，与 agent-config-store 同模式 */
+/** 原子写记录文件 */
 function writeSeedStatus(status: AgentSeedStatus): void {
-  const filePath = getAgentSeedStatusPath();
-  const tmpPath = `${filePath}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(status, null, 2));
-  fs.renameSync(tmpPath, filePath);
+  writeJsonFile(getAgentSeedStatusPath(), status, { atomic: true });
 }
 
 /**
