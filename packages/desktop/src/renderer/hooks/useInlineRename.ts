@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/hooks/useInlineRename.ts
- * @description 行内重命名的通用状态逻辑
- */
+/** @fileoverview 行内重命名的通用状态逻辑 */
 
 import { useRef, useState } from 'react';
 import { logger } from '../lib/logger';
@@ -28,7 +25,6 @@ export function useInlineRename<K extends string | number>(
     setDraft(initial);
   };
 
-  /** 确认改名：有效且变化时回调，随后退出编辑 */
   const confirm = () => {
     if (editingKey === null) return;
     const trimmed = draft.trim();
@@ -40,7 +36,6 @@ export function useInlineRename<K extends string | number>(
     setDraft('');
   };
 
-  /** 取消改名：丢弃草稿退出编辑 */
   const cancel = () => {
     setEditingKey(null);
     setDraft('');

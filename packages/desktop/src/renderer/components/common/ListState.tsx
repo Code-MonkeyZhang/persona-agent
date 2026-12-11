@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/ListState.tsx
- * @description 列表加载/错误状态展示组件，统一处理 loading spinner 和 error 重试
+ * @fileoverview 列表加载/错误状态展示组件，统一处理 loading spinner 和 error 重试
  */
 
 import React from 'react';
@@ -14,10 +13,6 @@ interface ListStateProps {
   children?: React.ReactNode;
 }
 
-/**
- * 列表加载/错误状态展示组件。
- * loading 时显示 spinner，error 时显示错误信息和重试按钮，否则渲染 children。
- */
 export const ListState: React.FC<ListStateProps> = ({
   isLoading,
   error,

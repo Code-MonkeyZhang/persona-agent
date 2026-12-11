@@ -1,7 +1,6 @@
 /**
- * @file src/renderer/components/settings/ConfigForm.tsx
- * @description 应用通用配置表单，包括语言切换、日志开关、关闭驻留、启动引导重放入口和存储路径展示
- * 压缩偏好与思考过程入口开关已迁入同级的 ChatSettingsForm
+ * @fileoverview 应用通用配置表单，包括语言切换、日志开关、关闭驻留、启动引导重放入口和存储路径展示
+ * 压缩偏好与思考过程入口开关在同级的 ChatSettingsForm
  * 使用卡片分组 + Switch 组件 + SettingRow 统一行布局
  */
 
@@ -54,9 +53,6 @@ function PathRow({ label, path }: { label: string; path: string }) {
   );
 }
 
-/**
- * 通用配置表单组件，提供日志启用开关和存储路径展示
- */
 export const ConfigForm: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { config, updateField, saveConfig } = useConfigStore();
@@ -69,7 +65,6 @@ export const ConfigForm: React.FC = () => {
   }, []);
   /**
    * 重放引导会向所连 server 写角色与凭据，闸门与首次打开同口径，仅本机连接可用
-   * 连远程时该行整行不渲染
    */
   const isLocalConnection = useConnectionStore(
     (s) => !!s.snapshot && s.snapshot.current.hostId === s.snapshot.local.hostId

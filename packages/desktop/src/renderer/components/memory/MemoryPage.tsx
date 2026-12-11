@@ -49,7 +49,6 @@ export function MemoryPage() {
   const [search, setSearch] = useState('');
   /** 当前展开的条目编号，一次只编辑一条 */
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
-  /** 新增草稿表单是否展开 */
   const [draftOpen, setDraftOpen] = useState(false);
 
   const refresh = useCallback(async () => {

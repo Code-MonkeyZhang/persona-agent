@@ -1,9 +1,6 @@
 /**
- * @file src/renderer/components/marketplace/MarketplaceLogo.tsx
- * @description 商城商品图标。有 logo 时加载远程图，缺失或加载失败时显示兜底图标。
- * 兜底规则：logoUrl 缺失或 img onError 时显示兜底图标。
- * MCP 用 Wrench、Agent 用 UserRound、Skill 用 Sparkles，由调用方通过 fallbackIcon 指定。
- * 失败状态与两种外观的标记在 LogoWithFallback 里，这里只把尺寸档位换成类名。
+ * @fileoverview 商城商品图标，有 logo 时加载远程图，缺失或加载失败时显示兜底图标。
+ * 失败状态与两种外观都在 LogoWithFallback 里，这里只把尺寸档位换成类名。
  */
 
 import React from 'react';
@@ -33,8 +30,7 @@ interface MarketplaceLogoProps {
 }
 
 /**
- * 商城商品图标组件。
- * 有 logoUrl 时渲染 img，加载失败或缺失时渲染兜底图标。
+ * 商城商品图标组件，兜底图标由调用方通过 fallbackIcon 指定。
  * logoUrl 变化时重置失败状态，避免切换条目卡在兜底。
  */
 export const MarketplaceLogo: React.FC<MarketplaceLogoProps> = ({

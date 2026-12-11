@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/landing/LandingPageSlot.tsx
- * @description 启动引导右区当前步骤对应的页面，按步骤把状态与动作分发给五个页面
+ * @fileoverview 启动引导右区当前步骤对应的页面，按步骤把状态与动作分发给五个页面
  * 状态与分发都来自外壳的 reducer，这里不持有任何状态
  */
 
@@ -22,7 +21,6 @@ interface LandingPageSlotProps {
   state: LandingState;
   dispatch: Dispatch<LandingAction>;
   characters: LandingCharacter[];
-  /** 当前主角，身份页的草稿按它的模板取 */
   character: LandingCharacter;
   onSelectCharacter: (template: InitialAgentTemplate) => void;
   providers: ProviderStatus[];

@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/Input.tsx
- * @description 通用输入框组件，封装原生 input 元素并统一样式
- */
+/** @fileoverview 通用输入框组件，封装原生 input 元素并统一样式 */
 
 import * as React from 'react';
 import { cn } from '../../lib/utils';
@@ -10,7 +7,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
 
 /**
  * 通用输入框组件
- * 默认 32 高，与 Button 的 sm 档同高，聚焦环用 ring-ring，调用点不再另写高度与聚焦环
+ * 默认 32 高，与 Button 的 sm 档同高，聚焦环用 ring-ring，调用点无需另写高度与聚焦环
  * @param className - 自定义类名
  * @param type - input 类型
  */

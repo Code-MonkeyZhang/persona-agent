@@ -1,6 +1,4 @@
-/**
- * @file 会话时间线的行数据，从消息流加运行缓冲推导出每一行
- */
+/** @fileoverview 会话时间线的行数据，从消息流加运行缓冲推导出每一行 */
 
 import type { CompressionRecord } from '@persona/shared';
 import type { UIMessage } from '../../types/chat';
@@ -12,6 +10,12 @@ import { summarizeToolInput } from '@persona/shared';
 import { userRowLabel } from '../../lib/attachments';
 import type { LiveRunState } from './LiveStripModel';
 
+/**
+ * 时间线行数据，kind 区分六类条目，live 标记运行期未闭合的活动行
+ * synthetic 标记思考间隙与写作期补出的活动行，文本渲染时取文案不存值
+ * note 是模型中间解说，reply 是回复内容，工具行带原始数据供详情浮层消费
+ * compress 是压缩记录行，一次压缩一条随会话持久化
+ */
 export type TimelineRowData =
   | { kind: 'user'; text: string }
   | { kind: 'think'; text: string; live?: boolean; synthetic?: boolean }
@@ -31,15 +35,10 @@ export type TimelineRowData =
   | { kind: 'compress'; record: CompressionRecord };
 
 /**
- * 把会话消息流摊平成时间线行，顺序即发生顺序
- * 用户消息出用户行，assistant 消息思考段出思考行，工具调用出工具行带参数摘要
- * 落盘消息的中间解说轮末收起不进行，正文非空出回复内容行给整轮收尾
- * 落盘行与运行行的失败判定同源，读 thought 的 isError 与 toolResult 的 isError
- * 历史压缩记录按落库时刻插进消息序列，晚于全部消息的记录接在尾部
- * 运行中的压缩记录固定在尾，meta 未带到时由运行态合成一行补位
- * 运行期 liveRun 的步骤作为活动尾巴接在末尾，当前轮的消息还没落盘由它补齐
- * 文字步按后面跟不跟工具定性，跟了出中间解说行，没跟出回复内容行
- * 运行中没有未闭合工具步时按相位补活动行，写作期补正在回复标记，间隙补思考中
+ * 把会话消息流摊平成时间线行，顺序即发生顺序。
+ * 落盘消息出用户、思考、工具与回复行，落盘行与运行行的失败判定同源读 isError。
+ * 历史压缩记录按落库时刻插进消息序列，运行中的压缩行与运行期的活动尾巴固定在尾。
+ * 文字步按后面跟不跟工具定性，无未闭合工具步时按相位补活动行。
  * @param messages 当前会话消息流
  * @param liveRun 运行期实时状态，空闲传 null
  * @param compressionRecords 压缩记录清单，按发生时间升序，无记录传空
@@ -171,7 +170,7 @@ export function buildRows(
 export type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
 /**
- * 空闲态一行档摘要，从最后一条带工具步的 assistant 消息现算步数与失败步数
+ * 空闲态一行档摘要，从最后一条带思考步的 assistant 消息现算步数与失败步数
  * 失败轮红字优先，消息流尾部是 error 消息即本轮失败，有失败步数报 doneFail，
  * 零步骤失败轮同样落 roundFail，不回退已回复，对勾不出现
  * 成功轮优先显示模型写的本轮意图，取最后一个工具步的 toolIntent，未写走步数兜底
@@ -291,5 +290,3 @@ export function currentSummary(records: CompressionRecord[]): string | null {
   }
   return null;
 }
-
-/** 顶条三档，line 留一行，open 完全展开，hair 完全收起只剩发丝线 */

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/main.tsx
- * @description 渲染进程入口，按窗口身份决定挂什么到 DOM。主窗口是 App，小窗是 MiniApp，两边共用同一个 bundle
+ * @fileoverview 渲染进程入口，按窗口身份决定挂什么到 DOM。主窗口是 App，小窗是 MiniApp，两边共用同一个 bundle
  */
 
 import React from 'react';

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/api/client.ts
- * @description 接口层公共底座 - 服务端地址、握手探测、统一请求与错误对象、协议地址与图标地址的换算
+ * @fileoverview 接口层公共底座：服务端地址、握手探测、统一请求与错误对象、协议地址与图标地址的换算
  */
 
 import type { HandshakeInfo } from '@persona/shared';
@@ -24,7 +23,6 @@ export class ApiError extends Error {
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
-/** request 的可选项，fallback 必填 */
 export interface RequestOptions {
   method?: HttpMethod;
   /** 请求体，按 JSON 发送 */
@@ -84,7 +82,6 @@ export async function request(
   throw error;
 }
 
-/** request 加一步解析 JSON 响应体 */
 export async function requestJson<T>(
   path: string,
   options: RequestOptions

@@ -8,44 +8,32 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-/** 缓存根目录名，全部客户端缓存的唯一入口 */
 const CACHE_DIR_NAME = 'cache';
 
-/** 设备目录内镜像库文件名 */
 const MIRROR_FILE_NAME = 'mirror.db';
 
-/** 设备目录内附件分区目录名 */
 const ATTACHMENTS_DIR_NAME = 'attachments';
 
-/** 旧布局镜像库文件名前缀，后接主机号 */
 const LEGACY_MIRROR_PREFIX = 'cache-';
 
-/** 旧布局镜像库文件名后缀 */
 const LEGACY_MIRROR_SUFFIX = '.db';
 
-/** 旧布局单例镜像文件名，本机目标缺席时收编为本机镜像 */
 const LEGACY_SINGLE_MIRROR = 'desktop-cache.db';
 
-/** 旧布局图片缓存根目录名，分区名即服务器主机号 */
 const LEGACY_IMAGE_ROOT = 'image-cache';
 
-/** 统一真实主机号之前的本机目录别名，归拢进真实主机号目录 */
 const LEGACY_LOCAL_DIR = 'local';
 
-/** 镜像库主文件的伴生后缀，wal 与 shm */
 const MIRROR_SIDECARS = ['-wal', '-shm'];
 
-/** 设备缓存目录路径 */
 export function deviceCacheDir(dataDir: string, hostId: string): string {
   return path.join(dataDir, CACHE_DIR_NAME, hostId);
 }
 
-/** 设备镜像库文件路径 */
 export function mirrorPathFor(dataDir: string, hostId: string): string {
   return path.join(deviceCacheDir(dataDir, hostId), MIRROR_FILE_NAME);
 }
 
-/** 设备附件分区目录路径 */
 export function attachmentsDirFor(dataDir: string, hostId: string): string {
   return path.join(deviceCacheDir(dataDir, hostId), ATTACHMENTS_DIR_NAME);
 }
@@ -125,8 +113,7 @@ export function migrateLegacyPartitions(
 
 /**
  * 把 local 别名的伪设备目录并进本机真实主机号目录。
- * 中间态构建曾以 local 命名本机目录，镜像库与附件分区逐项并入，
- * 同名项以目标为准跳过，迁空的伪目录移除，幂等可重跑。
+ * 中间态构建曾以 local 命名本机目录，镜像库与附件分区逐项并入，迁空的伪目录移除，幂等可重跑。
  * @param dataDir - 数据根目录
  * @param localServerHostId - 本机服务器的真实主机号
  * @param log - 迁移动作日志
@@ -144,7 +131,6 @@ export function foldPseudoLocalDir(
   log(`folded pseudo local directory into device ${localServerHostId}`);
 }
 
-/** 旧布局镜像库主文件的判定，单例与按主机号命名的两种 */
 function isLegacyMirror(name: string): boolean {
   return (
     name === LEGACY_SINGLE_MIRROR ||
@@ -165,7 +151,6 @@ function legacyMirrorHostId(name: string, localServerHostId: string): string {
   return middle;
 }
 
-/** 删除旧镜像主文件与伴生 */
 function removeLegacyMirrorFamily(legacyBase: string): void {
   fs.rmSync(legacyBase, { force: true });
   for (const suffix of MIRROR_SIDECARS) {

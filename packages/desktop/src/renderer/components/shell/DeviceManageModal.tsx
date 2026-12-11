@@ -1,8 +1,7 @@
 /**
- * @file 设备管理页，设备清单浮层的管理入口进来。
- * 上半是设备条目，名字与地址旁的铅笔就地编辑，垃圾桶在行尾删除。
- * 下方新建连接按握手 hostId 认主机，连过的机器更新地址，没连过的建立新条目。
- * 连接过程按地址可达、握手识别、条目落位、切换同步推进，失败保留输入内容。
+ * @fileoverview 设备管理页，设备清单浮层的管理入口进来。
+ * 上半是设备条目，下方新建连接。
+ * 连接过程按地址可达、握手识别、条目落位、切换同步推进。
  */
 import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
@@ -28,7 +27,6 @@ interface DeviceManageModalProps {
   onClose: () => void;
 }
 
-/** 新建连接失败原因到提示文案的映射 */
 const CONNECT_ERROR_KEYS: Record<ConnectError, string> = {
   unreachable: 'device.toast.unreachable',
   handshake_failed: 'device.toast.handshakeFailed',
@@ -64,7 +62,6 @@ export function DeviceManageModal({ isOpen, onClose }: DeviceManageModalProps) {
       title={t('server.deviceManageTitle')}
     >
       <div className="space-y-6">
-        {/* 设备条目：地址就在行内可看可改，不用进二级层 */}
         <DeviceSection />
 
         {/* 新建连接：握手 hostId 认主机，旧设备更新地址，新设备建立条目 */}
@@ -120,7 +117,6 @@ function DeviceSection() {
   const updateDeviceAddress = useConnectionStore((s) => s.updateDeviceAddress);
 
   useDeviceProbing();
-  /** 行内编辑态，field 区分正在改名字还是改地址 */
   const [editing, setEditing] = useState<{
     hostId: string;
     field: 'name' | 'address';
@@ -287,7 +283,7 @@ function DeviceSection() {
   );
 }
 
-/** 上次连接时间的相对文案，久远或未知时不显示 */
+/** 上次连接时间的相对文案，没有记录时返回空串 */
 function formatLastConnected(
   ts: number | null,
   t: (key: string, options?: Record<string, unknown>) => string

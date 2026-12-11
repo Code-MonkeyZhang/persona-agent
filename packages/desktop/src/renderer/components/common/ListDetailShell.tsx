@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/ListDetailShell.tsx
- * @description 左列表右详情的双栏壳，加载态与出错态在最外层
+ * @fileoverview 左列表右详情的双栏壳，加载态与出错态在最外层
  * 左栏、右栏详情与占位由调用方传入。framed 是设置页面板的白卡外观，Agent 内的页面不要边框
  */
 
@@ -11,7 +10,6 @@ interface ListDetailShellProps {
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
-  /** 白卡外观，外层留边距并带圆角边框 */
   framed?: boolean;
   /** 左栏，自带外壳与头部 */
   left: ReactNode;

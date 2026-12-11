@@ -1,6 +1,5 @@
 /**
- * @file components/phone/PhoneAppView.tsx
- * @description 手机屏内单个应用的打开态。顶栏走 PhoneAppBar，返回钮与 Esc 都回桌面。
+ * @fileoverview 手机屏内单个应用的打开态。顶栏走 PhoneAppBar，返回钮与 Esc 都回桌面。
  * webview 元素命令式创建以避免 JSX 类型问题，加载与错误态由顶栏 footer 的进度线与红条承载。
  */
 
@@ -14,10 +13,7 @@ import { useChatStore } from '../../stores/chatStore';
 import { logger } from '../../lib/logger';
 import { PhoneAppBar } from './PhoneAppBar';
 
-/**
- * 顶栏下的游走进度线。滑块以自身宽度为基准循环平移，
- * 与加载进度数值无关，只在途与不在途两种观感。
- */
+/** 顶栏下的游走进度线，与加载进度数值无关，只在途与不在途两种观感。 */
 function ProgressLine() {
   return (
     <div className="h-[2.5px] mx-3.5 rounded-[2px] bg-[rgba(22,32,46,0.08)] overflow-hidden">
@@ -30,7 +26,6 @@ function ProgressLine() {
   );
 }
 
-/** 顶栏下的失败红条，点按整条触发重载 */
 function ErrorStrip({
   text,
   onReload,
@@ -51,7 +46,6 @@ function ErrorStrip({
   );
 }
 
-/** 药丸迷你图标，logo 铺满，缺图回退应用名首字 */
 function MiniAppTile({ app }: { app: AppInfo }) {
   return (
     <div className="relative w-6 h-6 rounded-[6px] shrink-0 overflow-hidden flex items-center justify-center bg-white border border-[rgba(22,32,46,0.10)]">
@@ -89,7 +83,6 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
     void getBaseUrl().then(setBaseUrl);
   }, []);
 
-  /** 返回钮与 Esc 同指桌面，共用一个出口并落日志 */
   const handleBackToHome = () => {
     logger.info('PhonePanel: app bar back to home', { app: app.name });
     selectApp(null);
@@ -104,11 +97,8 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
   }, [handleBackToHome]);
 
   /**
-   * 命令式创建 webview 元素，绑定加载与错误事件。
    * partition 必须在 src 之前赋值，应用的重启态由此持久化。
-   * 当前 agent 与 session 作为 query 参数透传给 App，
-   * 使其在用户首次操作时就具备发送 app 通知所需的上下文。
-   * 依赖 baseUrl 与会话标识，任一变化都重建 webview。
+   * 当前 agent 与 session 作为 query 参数透传给 App，使其在用户首次操作时就具备发送 app 通知所需的上下文。
    */
   useEffect(() => {
     if (!baseUrl || !containerRef.current) return;
@@ -147,7 +137,6 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
     };
   }, [app.name, baseUrl, agentId, currentSessionId]);
 
-  /** 红条点按重载，进度线随之复位 */
   const handleReload = () => {
     logger.info('PhonePanel: reload from error strip', { app: app.name });
     setHasError(false);

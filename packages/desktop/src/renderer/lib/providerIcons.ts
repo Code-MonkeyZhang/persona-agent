@@ -1,9 +1,8 @@
 /**
- * @file 供应商品牌图标注册表
- * 来源：@lobehub/icons npm 包（MIT 协议），React 组件直接渲染、支持 tree-shaking
- * 键 = 供应商 id（与 server 白名单 SUPPORTED_PROVIDERS 对齐，CN 变体与 codex 复用母品牌图标）
- * 优先使用 Color 彩色变体，上游无彩色版的品牌用 Mono 单色（chip 内锁深色保证浅底可读）
- * 查不到的供应商由 ProviderMark 回退首字母 monogram，保证不破相
+ * @fileoverview 供应商品牌图标注册表
+ * 图标来自 @lobehub/icons，MIT 协议，React 组件直接渲染，支持 tree-shaking。
+ * 键是供应商 id，与 server 白名单 SUPPORTED_PROVIDERS 对齐，CN 变体复用母品牌图标，查不到的供应商由 ProviderMark 回退首字母 monogram。
+ * 优先用 Color 彩色变体，上游没有彩色版的用 Mono 单色，在 chip 内锁深色保证浅底可读。
  */
 import type { ComponentType } from 'react';
 import {
@@ -28,7 +27,7 @@ interface ProviderIconEntry {
   Icon: ComponentType<{ size?: number | string; color?: string }>;
   /** Mono 单色图标需要锁深色，Color 彩色图标自带配色 */
   mono: boolean;
-  /** 自带深色底的图标（如 Kimi 黑底白字），chip 背景跟随而非默认浅灰 */
+  /** 自带深色底的图标，比如 Kimi 黑底白字，chip 背景跟随它而不是默认浅灰 */
   background?: string;
 }
 

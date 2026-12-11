@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/stores/runtimeStore.ts
- * @description 工具环境的状态仓库。uv 的检测结果和安装进度在这里合一，挂在应用根部，任何页面都能读，切页面不影响它。
+ * @fileoverview 工具环境的状态仓库，uv 的检测结果和安装进度在这里合一，挂在应用根部，任何页面都能读，切页面不影响它。
  * 状态只有两个来源，接口查询和 WebSocket 的 runtime_install 事件。
  * 安装从进行中变成结束或失败的那一刻弹 Toast，用户停在哪个页面都看得见。
  */
@@ -117,7 +116,6 @@ export const useRuntimeStore = create<RuntimeStore>((set, get) => ({
     const wasRunning = get().install?.status === 'running';
     const { install } = msg;
 
-    // 先把序号加一，在途的查询和发起的响应都比这条推送旧，到达时会被丢弃
     set((state) => ({
       version: state.version + 1,
       install,

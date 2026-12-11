@@ -1,6 +1,5 @@
 /**
- * @file components/phone/PhoneWallpaperPage.tsx
- * @description 手机屏内的壁纸选择页。
+ * @fileoverview 手机屏内的壁纸选择页。
  * 三段式：当前壁纸大预览、我的壁纸、系统壁纸。
  * 上传走压图管线产出的主图与缩略图，壁纸只铺桌面层，此页保持浅底。
  */
@@ -23,11 +22,10 @@ interface WallpaperTileProps {
   name: string;
   selected: boolean;
   onSelect: () => void;
-  /** 有值时是自定义壁纸，hover 出删除叉 */
+  /** 传入时视为自定义壁纸 */
   onDelete?: () => void;
 }
 
-/** 单格壁纸缩略图，手机比例竖版，选中态蓝描边加对勾角标 */
 function WallpaperTile({
   css,
   name,
@@ -67,7 +65,6 @@ function WallpaperTile({
   );
 }
 
-/** 段落标题 */
 function SectionLabel({ text }: { text: string }) {
   return (
     <div className="px-1 pt-4 pb-2 text-caption font-medium text-muted-foreground">
@@ -89,7 +86,6 @@ export function PhoneWallpaperPage() {
   const customs = doc?.customs ?? [];
   const { background } = resolveWallpaper(doc);
 
-  /** 上传中锁输入，防止重复提交 */
   const handleUpload = async (file: File) => {
     if (uploading) return;
     setUploading(true);
@@ -121,7 +117,6 @@ export function PhoneWallpaperPage() {
               onDelete={() => void removeWallpaper(w.id)}
             />
           ))}
-          {/* 上传卡片，点击代发 file input */}
           <div
             onClick={() => !uploading && fileInputRef.current?.click()}
             className={cn(
@@ -147,7 +142,6 @@ export function PhoneWallpaperPage() {
 
         <SectionLabel text={t('phone.wallpaperPresets')} />
         <div className="grid grid-cols-3 gap-2.5">
-          {/* 默认项把当前选择置回 null，桌面回到默认浅底 */}
           <WallpaperTile
             css={DEFAULT_WALLPAPER_CSS}
             name={t('phone.wallpaperDefault')}

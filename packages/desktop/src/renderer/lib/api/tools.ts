@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/tools.ts
- * @description 工具接口 - 工具注册表的读取与分配
- */
+/** @fileoverview 工具接口：工具注册表的读取与分配 */
 
 import type { ToolEntryInfo } from '@persona/shared';
 import {
@@ -11,14 +8,13 @@ import {
   requestJson,
 } from './client';
 
-/** GET /api/tools 的响应体 */
 interface ListToolsResponse {
   tools: ToolEntryInfo[];
 }
 
 /**
  * 拉取工具注册表条目，带 agentId 时每条附分配标记并做立绘可见性过滤。
- * lang 随请求携带，服务端按它挑中英文案，图标地址补全逻辑与 MCP 服务清单一致。
+ * 图标地址补全逻辑与 MCP 服务清单一致。
  * @param agentId - 当前 Agent 的 id，工具页必带
  * @param lang - 客户端界面语言，服务端按它现挑显示文案
  */
@@ -44,7 +40,6 @@ export async function listTools(
 
 /**
  * 写一条工具分配记录，开关与挂载解绑共用。
- * @param agentId - Agent 的 id
  * @param entryId - 注册表条目 id
  * @param assigned - true 加条目 false 去条目
  */

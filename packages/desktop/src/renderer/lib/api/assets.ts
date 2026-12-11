@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/assets.ts
- * @description 素材接口 - 头像、立绘与背景的地址换算与上传删除
- */
+/** @fileoverview 素材接口 - 头像、立绘与背景的地址换算与上传删除 */
 
 import type { InitialAgentTemplate } from '@persona/shared';
 import { syncBaseUrl, toProtocolUrl, request, requestJson } from './client';
@@ -34,9 +31,7 @@ export function getAvatarUrl(source: AssetSource, hash?: string): string {
 }
 
 /**
- * 获取素材来源的姿态图片地址，内容哈希承担缓存身份。
- * 哈希存在时产出协议地址，未命中由主进程下载校验落盘后本地命中，
- * 缺失时退回 http 地址，由服务端 no-cache 防御兜底。
+ * 获取素材来源的姿态图片地址，内容哈希承担缓存身份，哈希缺失时退回 http 地址。
  * @param source - 素材来源
  * @param poseName - 姿态名称
  * @param hash - 姿态图片内容哈希
@@ -53,9 +48,7 @@ export function getPoseImageUrl(
 }
 
 /**
- * 获取素材来源的背景图片地址，内容哈希承担缓存身份。
- * 哈希存在时产出协议地址，未命中由主进程下载校验落盘后本地命中，
- * 缺失时退回 http 地址，由服务端 no-cache 防御兜底。
+ * 获取素材来源的背景图片地址，内容哈希承担缓存身份，哈希缺失时退回 http 地址。
  * @param source - 素材来源
  * @param hash - 背景内容哈希
  * @returns 背景图片地址
@@ -75,7 +68,6 @@ export interface PoseAsset {
   hash: string;
 }
 
-/** 素材列表响应，poses 为立绘哈希清单，backgroundHash 为背景哈希 */
 export interface PoseAssets {
   poses: PoseAsset[];
   backgroundHash: string;
@@ -96,12 +88,6 @@ interface AvatarResponse {
   success: boolean;
 }
 
-/**
- * 上传指定 agent 的头像图片。
- * @param agentId - Agent ID
- * @param file - 图片文件
- * @returns 上传结果
- */
 export async function uploadAvatar(
   agentId: string,
   file: File
@@ -131,9 +117,6 @@ export async function uploadPoseImage(
   );
 }
 
-/**
- * 删除指定名称的立绘图片。
- */
 export async function deletePoseImage(
   agentId: string,
   poseName: string
@@ -177,9 +160,6 @@ export async function uploadBackgroundImage(
   );
 }
 
-/**
- * 删除背景图。
- */
 export async function deleteBackgroundImage(agentId: string): Promise<void> {
   await request(`/api/agents/${agentId}/assets/background`, {
     method: 'DELETE',

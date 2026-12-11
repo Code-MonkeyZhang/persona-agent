@@ -1,6 +1,5 @@
 /**
- * @file main/close-behavior.ts
- * @description 关闭驻留的纯决策函数，不依赖 Electron，供主进程 close 处理与单测共用
+ * @fileoverview 关闭驻留的纯决策函数，不依赖 Electron，供主进程 close 处理与单测共用
  */
 
 export interface CloseBehaviorInput {

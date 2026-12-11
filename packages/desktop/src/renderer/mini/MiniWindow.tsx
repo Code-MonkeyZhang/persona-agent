@@ -1,13 +1,5 @@
 /**
- * @file mini/MiniWindow.tsx
- * @description 小窗的根容器，从上到下三段，气泡段、立绘段、输入框段，数在 geometry 里，整体按缩放档位用 transform 放大，原点左上
- * 管五件事
- * - 悬停判定。鼠标落在根容器的矩形里就算悬停，透明的地方也算，挪到按钮上不算离开。悬停显示开着时按钮和输入框挪上来才出现，关掉就一直在，输入框里有字或有附件也不收
- * - 拖动和点击的分流。按住立绘或者气泡拖是拖窗，按下没挪就松开是点击，判定在 useWindowDrag 里
- * - 拖放。整个小窗都是放置区，拖着文件进来四周亮一圈蓝色虚线，不盖底不加字
- * - 附件与输入的状态。useAttachments 和 useChatInput 在这一层调用，显隐要知道有没有字有没有附件，发消息要先上传再进会话
- * - 右键菜单。内容这一层是 radix ContextMenu 的触发器，菜单画在 MiniContextMenu 里，回复气泡和输入框上的右键在它们自己那里拦下
- * 挂在 body 上的浮层按窗口像素定位不跟着放大，要跟着缩放的浮层得挂进这一层
+ * @fileoverview 小窗根容器，从上到下气泡段、立绘段、输入框段，数在 geometry 里，整体按缩放档位用 transform 放大，原点左上。悬停按根容器矩形判定，透明的地方也算，拖动与点击的分流在 useWindowDrag 里。整个小窗都是文件放置区，挂在 body 的浮层按窗口像素定位不跟着放大，要跟着缩放的浮层得挂进这一层
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -32,7 +24,7 @@ import { MiniStage } from './MiniStage';
 import { MiniTools } from './MiniTools';
 import { useMiniStore } from './miniStore';
 
-/** 小窗附件最多几个，图片和文件混算，比主窗口的 20 少 */
+/** 图片和文件混算，比主窗口的 20 少 */
 const MINI_MAX_ATTACHMENTS = 6;
 
 export function MiniWindow() {
@@ -84,7 +76,6 @@ export function MiniWindow() {
         'MiniInput',
         `sent, textLength=${content.length} attachments=${settled.length}`
       );
-      // 气泡藏着的时候发了东西它自己出来
       useMiniStore.getState().setBubbleVisible(true);
       void useChatStore.getState().sendMessage(content, settled);
       attachments.clear();
@@ -121,7 +112,6 @@ export function MiniWindow() {
     };
   }, []);
 
-  /** 立绘按下没挪松开是开关气泡，气泡按下没挪松开是展开，没长过最高的也点得开 */
   const dragSprite = useWindowDrag({
     threshold: DRAG_THRESHOLD_PX,
     onClick: () => useMiniStore.getState().toggleBubble(),
@@ -131,7 +121,6 @@ export function MiniWindow() {
     onClick: () => useMiniStore.getState().setBubbleExpanded(true),
   });
 
-  /** 整个小窗都是放置区，断开连接时不接 */
   const drop = useChatDrop({
     canAccept: connectionStatus === 'connected',
     onDropFiles: attachments.addFiles,

@@ -22,7 +22,6 @@ import { ToolDetailPanel } from './ToolDetailPanel';
 import type { ToolSelection } from './toolRows';
 import { BUILTIN_TOOLSET_IDS } from '@persona/shared';
 
-/** 内置组首条条目 id，选中态失效时的回退目标 */
 const DEFAULT_ENTRY_ID = BUILTIN_TOOLSET_IDS[0];
 
 export const AgentToolsView: React.FC = () => {

@@ -1,14 +1,8 @@
 /**
- * @file mini/MiniInput.tsx
- * @description 小窗的迷你版输入框
- * 自适应高度和键盘走主窗口现成的 useChatInput，回车发送、Shift 加回车换行、输入法组合中不拦都和主窗口一样
- * 文字在上面占满一整行，加号和发送按钮在下面一行，左边加号右边发送
- * 文字一开始一行高，字多了输入框自己往上长，长到 200 以后在里面滚，滚动条不画，两头各 24 渐隐
- * 加号点了打开系统的文件选择框，能一次选多个。粘贴进来的文字直接进框，剪贴板里的文件走附件
- * agent 还在回答时发送按钮样子不变，鼠标提示换成排队那一句
- * 输入框下面到小窗底边留 8，和左右两边的 8 一样
- * 输入框上点右键不出小窗的右键菜单，系统给输入框的文字菜单照旧
- * 附件、输入状态和发送都在父组件 MiniWindow 里，这里只负责画
+ * @fileoverview 小窗的迷你版输入框
+ * 键盘行为和自适应高度复用主窗口的 useChatInput，附件、输入状态和发送都由父组件 MiniWindow 管，这里只负责画
+ * 文字一行起步，加号和发送按钮在下一行，长到 200 后在框内滚动，滚动条不画，两头各 24 渐隐
+ * agent 回答中发送按钮样子不变，提示换成排队文案
  */
 
 import { useCallback, useEffect, useRef, type ClipboardEvent } from 'react';
@@ -23,7 +17,9 @@ import { useAttachments } from '../hooks/useAttachments';
 import { MiniChips } from './MiniChips';
 import { BAND, FADE_SIZE, INPUT_MAX_H, MINI_RADIUS } from './geometry';
 
-/** 放字的那一层一行时的高度。一行 18 加上下各 3 的留白是 24，加下面按钮行 28 和面的上下留白 7，就是 BAND.inputH */
+/**
+ * 一行 18 加上下各 3 的留白是 24，加下面按钮行 28 和面的上下留白 7，就是 BAND.inputH
+ */
 const TEXT_ONE_LINE_H = 24;
 
 interface MiniInputProps {

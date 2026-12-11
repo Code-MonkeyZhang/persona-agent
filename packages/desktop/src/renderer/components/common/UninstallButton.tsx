@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/UninstallButton.tsx
- * @description 详情底部的红色危险卸载按钮，点击在按钮上方弹出二次确认菜单
- */
+/** @fileoverview 详情底部的红色危险卸载按钮，点击在按钮上方弹出二次确认菜单 */
 
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -16,7 +13,6 @@ interface UninstallButtonProps {
 
 export function UninstallButton({ onUninstall, hint }: UninstallButtonProps) {
   const { t } = useTranslation();
-  /** 二次确认菜单的开关态，点遮罩或取消即收起 */
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="relative flex justify-center pt-1">

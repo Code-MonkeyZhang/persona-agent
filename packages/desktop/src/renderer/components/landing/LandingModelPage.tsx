@@ -1,10 +1,9 @@
 /**
- * @file 启动引导的模型页
- * 模型页分两步，先在网格里点一家，再进密钥表单，表单从 API Key 输入开始，可用模型清单撑满卡片剩余高度，行与聊天页的模型选择器同一个样子，报错内联在输入框下方，凭据可信才能继续，首次打开的目录全是未配置，主动打开才认已配置
+ * @fileoverview 启动引导的模型页
+ * 模型页分两步，先在网格里点一家，再进密钥表单，报错内联在输入框下方，凭据可信才能继续
  * 两页的密钥、验证状态、备忘与试听状态都在外壳的 reducer 里，页面只读状态派发动作，验证本身由外壳接真实接口
  */
 
-/** 返回上一状态的链接，左侧一个小方块箭头，右侧是目标的名字 */
 import { orderProviders } from '../../lib/providerOrder';
 import { cn } from '../../lib/utils';
 import { ModelRow } from '../common/ModelRow';
@@ -23,6 +22,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { Dispatch } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/** 返回上一状态的链接，左侧一个小方块箭头，右侧是目标的名字 */
 function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
@@ -38,7 +38,7 @@ function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-/** 模型和供应商：供应商网格，点一家进密钥表单。首次打开全是未配置按字母序，主动打开配过的整组置顶带绿勾 */
+/** 供应商网格，点一家进密钥表单。 */
 function ProviderGrid({
   providers,
   onPick,
@@ -81,7 +81,9 @@ function ProviderGrid({
   );
 }
 
-/** 模型和供应商：网格与密钥表单同框切换，验证状态在外壳的 reducer 里。表单从 API Key 输入开始，没有品牌行，占位符说明是哪家供应商 */
+/**
+ * 网格与密钥表单同框切换。表单从 API Key 输入开始，没有品牌行，占位符说明是哪家供应商
+ */
 interface LandingModelPageProps {
   state: LandingState;
   dispatch: Dispatch<LandingAction>;

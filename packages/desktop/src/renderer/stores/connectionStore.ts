@@ -1,9 +1,7 @@
 /**
  * @fileoverview 连接事实与设备清单的渲染层镜像。
- *
  * 快照与清单来自主进程的查询与推送，切换与清单动作只做 IPC 转发。
- * connectByAddress 按地址可达、握手识别、条目落位、切换同步四阶段推进，
- * 各阶段失败都有明确的错误码供界面提示。
+ * connectByAddress 按地址可达、握手识别、条目落位、切换同步四阶段推进，各阶段失败都有明确的错误码供界面提示。
  * 设备探测只在清单可见期间运行，探测结论与连接事实共同决定状态点颜色。
  */
 
@@ -21,7 +19,6 @@ import { logger } from '../lib/logger';
 /** init 只跑一次的守卫，StrictMode 双挂载不产生重复订阅 */
 let initialized = false;
 
-/** 新建连接的推进阶段 */
 export type ConnectStage =
   | 'idle'
   | 'probing'
@@ -44,7 +41,6 @@ export type WsLinkStatus =
   | 'disconnected'
   | 'reconnecting';
 
-/** 单台设备的探测超时，几秒内无回应即判连不上 */
 const PROBE_TIMEOUT_MS = 5000;
 
 /** 清单可见期间的探测轮询间隔 */
@@ -59,13 +55,11 @@ interface ConnectionState {
   probes: Record<string, boolean>;
   /** 当前主机的实时通道状态，null 表示尚未上报，中途断开靠它转红 */
   currentWsStatus: WsLinkStatus | null;
-  /** 切换进行中 */
   switching: boolean;
   /** 新建连接的推进阶段，非 idle 时按钮转圈 */
   connectStage: ConnectStage;
   /** 新建连接的失败原因，idle 时清空 */
   connectError: ConnectError | null;
-  /** 记录当前主机的通道状态，由 WebSocket 客户端的连接回调推进 */
   setCurrentWsStatus: (status: WsLinkStatus) => void;
   /** 探测单台设备，握手即探测，身份不符也算连不上 */
   probeDevice: (hostId: string) => Promise<void>;
@@ -155,7 +149,6 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     });
   },
 
-  /** 切换到目标主机，失败落日志并返回带错误码的结果 */
   switchHost: async (hostId, address) => {
     set({ switching: true });
     try {
@@ -176,7 +169,6 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
 
   connectByAddress: async (input) => {
     const address = input.trim().replace(/\/+$/, '');
-    /** 阶段复位并落失败原因，返回是否成功 */
     const finish = (error: ConnectError | null): boolean => {
       set({ connectStage: 'idle', connectError: error });
       return !error;
@@ -238,7 +230,6 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
       address: clean,
     });
     await refreshDevices(set);
-    // 改的是当前连着的设备时，用新地址重连一次
     const snapshot = get().snapshot;
     if (snapshot && snapshot.current.hostId === hostId) {
       await get().switchHost(hostId, clean);
@@ -249,7 +240,7 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     const snapshot = get().snapshot;
     const localHostId = snapshot?.local.hostId ?? '';
     if (localHostId && hostId === localHostId) return false;
-    // 删除当前连着的主机前先切回本机，应用不停在已删除的数据上
+    // 先切回本机再删，应用不停在已删除的数据上
     if (snapshot && snapshot.current.hostId === hostId) {
       const back = await get().switchHost(localHostId, null);
       if (!back?.ok) return false;
@@ -274,7 +265,6 @@ async function refreshDevices(
   }
 }
 
-/** 显示名顺序：本地标签优先，hostId 前几位兜底 */
 export function deviceDisplayName(entry: DeviceEntry): string {
   return entry.name ?? entry.hostId.slice(0, 8);
 }

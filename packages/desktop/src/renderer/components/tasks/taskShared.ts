@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/tasks/taskShared.ts
- * @description 任务页各处共用的纯函数，排程与时间的文案、草稿与任务的互转、接口错误的翻译都在这里，界面只管摆位置。
+ * @fileoverview 任务页各处共用的纯函数，排程与时间的文案、草稿与任务的互转、接口错误的翻译都在这里，界面只管摆位置。
  * 只放和任务有关的纯函数，不碰 store，测试不用渲染。
  */
 
@@ -132,7 +131,6 @@ export function stampOf(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** 新建任务的默认过期天数 */
 const DEFAULT_EXPIRE_DAYS = 7;
 
 /** 从某个时刻起偏移若干天的日期戳，走日历运算而不是加毫秒，跨月跨年与夏令时切换日都落在正确的日子 */

@@ -1,10 +1,8 @@
 /**
- * @file 模型品牌图标映射表
- * 规则、关键词、顺序照抄 @lobehub/icons 官方 modelConfig（features/modelConfig.js），
- * 仅收录白名单供应商涉及的家族——直接 import 官方表会静态引入全部 94 个品牌，tree-shaking 失效
- * 与供应商层（providerIcons）区分：模型图标代表产品本身，供应商图标代表接通渠道
- * 未命中回退供应商图标（见 ModelMark），再未命中走 monogram
- * 官方全用默认变体，本表保持彩色优先：有 Color 变体的用 Color，无色的用 Mono（chip 内锁深色）
+ * @fileoverview 模型品牌图标映射表
+ * 规则、关键词、顺序取自 @lobehub/icons 官方的 features/modelConfig.js，只收录白名单供应商涉及的家族，直接 import 官方表会静态引入全部 94 个品牌，tree-shaking 失效。
+ * 模型图标代表产品本身，providerIcons 里的供应商图标代表接通渠道，模型未命中时由 ModelMark 回退供应商图标，再未命中走 monogram。
+ * 官方全用默认变体，本表彩色优先，有 Color 变体的用 Color，无色的用 Mono 并在 chip 内锁深色。
  */
 import type { ComponentType } from 'react';
 import {
@@ -27,15 +25,14 @@ import {
 
 export interface ModelIconRule {
   /**
-   * 正则源串列表，官方锚点语法：^ 前缀、/ 路径段（如 openrouter 的 vendor/model）、- 连字符段
-   * 对 modelId 小写后逐条 new RegExp(kw, 'i').test()，任一命中即选中本规则
+   * 正则源串列表，官方锚点语法，^ 匹配开头，/ 匹配路径段，比如 openrouter 的 vendor/model，- 匹配连字符段
    */
   keywords: string[];
   /** lobe-icons 图标组件，Mono 或 Color 变体 */
   Icon: ComponentType<{ size?: number | string; color?: string }>;
   /** Mono 单色图标需要锁深色，Color 彩色图标自带配色 */
   mono: boolean;
-  /** 自带深色底的图标（如 Kimi 黑底白字），chip 背景跟随而非默认浅灰 */
+  /** 自带深色底的图标，比如 Kimi 黑底白字，chip 背景跟随它而不是默认浅灰 */
   background?: string;
 }
 
@@ -149,7 +146,9 @@ const COMPILED_RULES = MODEL_ICON_RULES.map((rule) => ({
   regexps: rule.keywords.map((kw) => new RegExp(kw, 'i')),
 }));
 
-/** 按 modelId 查模型图标（官方同款逻辑：自上而下任一关键词命中即停），未命中返回 null */
+/**
+ * 按 modelId 自上而下匹配关键词，任一命中即返回该规则，逻辑与官方一致，全部未命中返回 null
+ */
 export function findModelIcon(modelId: string): ModelIconRule | null {
   const id = modelId.toLowerCase();
   for (const rule of COMPILED_RULES) {
