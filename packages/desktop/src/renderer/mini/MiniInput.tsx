@@ -1,19 +1,19 @@
 /**
  * @fileoverview 小窗的迷你版输入框
- * 键盘行为和自适应高度复用主窗口的 useChatInput，附件、输入状态和发送都由父组件 MiniWindow 管，这里只负责画
+ * 键盘行为和自适应高度复用主窗口的 useChatInput，粘贴分流复用主窗口的 useChatPaste，附件、长文本卡、输入状态和发送都由父组件 MiniWindow 管，这里只负责画
  * 文字一行起步，加号和发送按钮在下一行，长到 200 后在框内滚动，滚动条不画，两头各 24 渐隐
  * agent 回答中发送按钮样子不变，提示换成排队文案
  */
 
-import { useCallback, useEffect, useRef, type ClipboardEvent } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { ArrowUp, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
-import { logger } from '../lib/logger';
-import { readClipboardFiles } from '../lib/attachments';
+import { useChatPaste } from '../hooks/useChatPaste';
 import { useScrollFade } from '../hooks/useScrollFade';
 import { useChatInput } from '../hooks/useChatInput';
 import { useAttachments } from '../hooks/useAttachments';
+import { useLongTextDrafts } from '../hooks/useLongTextDrafts';
 import { MiniChips } from './MiniChips';
 import { BAND, FADE_SIZE, INPUT_MAX_H, MINI_RADIUS } from './geometry';
 
@@ -25,6 +25,7 @@ const TEXT_ONE_LINE_H = 24;
 interface MiniInputProps {
   chatInput: ReturnType<typeof useChatInput>;
   attachments: ReturnType<typeof useAttachments>;
+  longTexts: ReturnType<typeof useLongTextDrafts>;
   /** 当前会话还在生成中，发送会排队 */
   queueing: boolean;
   connected: boolean;
@@ -33,12 +34,16 @@ interface MiniInputProps {
 export function MiniInput({
   chatInput,
   attachments,
+  longTexts,
   queueing,
   connected,
 }: MiniInputProps) {
   const { t } = useTranslation();
   const { input, textareaRef, handleChange, handleKeyDown, send } = chatInput;
-  const canSend = input.trim().length > 0 || attachments.items.length > 0;
+  const canSend =
+    input.trim().length > 0 ||
+    attachments.items.length > 0 ||
+    longTexts.drafts.length > 0;
   const fileRef = useRef<HTMLInputElement>(null);
   const { scrollRef, maskImage, refresh } = useScrollFade(FADE_SIZE);
 
@@ -56,18 +61,11 @@ export function MiniInput({
     [scrollRef, textareaRef]
   );
 
-  /** 照主窗口输入框的粘贴，剪贴板里的文件进附件，读法在 readClipboardFiles */
-  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>): void => {
-    const { files, hasText } = readClipboardFiles(e.clipboardData);
-    if (files.length === 0) return;
-    // 没有文字时才拦下默认的粘贴，防文件名这类脏内容进输入框，有文字走默认粘贴
-    if (!hasText) e.preventDefault();
-    logger.info(
-      'MiniInput',
-      `paste received, files=${files.length} hasText=${hasText}`
-    );
-    attachments.addFiles(files);
-  };
+  /** 剪贴板里的文件进附件，过线的长文字收成长文本卡，分流在 useChatPaste */
+  const handlePaste = useChatPaste({
+    onFiles: attachments.addFiles,
+    onLongText: longTexts.add,
+  });
 
   const actionLabel = queueing
     ? t('inputBox.queueMessage')
@@ -99,8 +97,10 @@ export function MiniInput({
       >
         <MiniChips
           items={attachments.items}
+          longTexts={longTexts.drafts}
           onRemove={attachments.remove}
           onRetry={attachments.retry}
+          onRemoveLongText={longTexts.remove}
         />
         <textarea
           ref={ref}
