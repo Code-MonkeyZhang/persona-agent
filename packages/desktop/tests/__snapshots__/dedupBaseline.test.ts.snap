@@ -97,349 +97,370 @@ exports[`H1 弹窗外壳 > ServerManagerModal 隧道运行中 > H1 ServerManager
 
 exports[`H2 与 M1 列表详情壳 > AgentToolsView > M1 AgentToolsView 内置条目 1`] = `
 "<div>
-  <div class="flex h-full overflow-hidden w-full">
-    <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
-      <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
-        <div class="pb-1">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.builtinGroup
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
-                  <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    终端
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    tools.funcCount
-                <div class="self-center shrink-0">
-                  <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
-                    <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.assigned
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    Fetch
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusNeedsAuth
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
-                    <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.pool
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
-                  <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    笔记
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusError
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
-                    <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <div class="bg-general-bg flex-1 h-full overflow-y-auto">
-      <div class="max-w-2xl mx-auto px-6">
-        <div class="px-1 py-3 text-caption text-muted-foreground">
-          tools.noneSelected"
+  <div class="flex flex-col h-full">
+    <header class="border-b border-border flex gap-4 h-[65px] items-center justify-between px-6 shrink-0">
+      <h2 class="flex font-semibold gap-2 items-center min-w-0 text-foreground text-title-page">
+        <svg class="h-5 lucide lucide-wrench shrink-0 text-muted-foreground w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="truncate">
+          tools.pageTitle
+    <div class="flex-1 min-h-0">
+      <div class="flex h-full overflow-hidden w-full">
+        <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
+          <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
+            <div class="pb-1">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.builtinGroup
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
+                      <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        终端
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        tools.funcCount
+                    <div class="self-center shrink-0">
+                      <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
+                        <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.assigned
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        Fetch
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusNeedsAuth
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
+                        <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.pool
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
+                      <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        笔记
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusError
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
+                        <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="bg-general-bg flex-1 h-full overflow-y-auto">
+          <div class="max-w-2xl mx-auto px-6">
+            <div class="px-1 py-3 text-caption text-muted-foreground">
+              tools.noneSelected"
 `;
 
 exports[`H2 与 M1 列表详情壳 > AgentToolsView > M1 AgentToolsView 失败的 App 1`] = `
 "<div>
-  <div class="flex h-full overflow-hidden w-full">
-    <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
-      <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
-        <div class="pb-1">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.builtinGroup
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
-                  <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    终端
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    tools.funcCount
-                <div class="self-center shrink-0">
-                  <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
-                    <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.assigned
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    Fetch
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusNeedsAuth
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
-                    <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.pool
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
-              <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
-                <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
-                  <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    笔记
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusError
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
-                    <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <div class="flex-1 min-h-0 min-w-0">
-      <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
-        <style>
-          [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
-        <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
-          <div style="min-width: 100%; display: table;">
-            <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
-              <div class="flex gap-3 items-start">
-                <div class="bg-white border border-border flex h-11 items-center justify-center rounded-lg shrink-0 text-muted-foreground w-11">
-                  <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <h3 class="font-bold text-body text-foreground truncate">
-                    笔记
-                  <p class="mt-0.5 text-caption text-muted-foreground">
-                    本地笔记应用
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionConnection
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <dl>
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        mcpPool.fieldType
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        tools.typeAgentApp
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        mcpPool.fieldStatus
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        <span class="flex flex-col gap-1 items-start">
-                          <span class="flex flex-wrap gap-2 items-center">
-                            <span class="gap-1.5 inline-flex items-center">
-                              <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
-                              mcpPool.statusError
-                            <button class="bg-white border border-border disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-6 hover:bg-transparent hover:border-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-2 px-2 ring-offset-background rounded-lg text-caption text-muted-foreground transition-colors whitespace-nowrap">
-                              <svg class="h-3 lucide lucide-rotate-cw w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              mcpPool.retry
-                          <span class="pl-3 text-caption text-destructive">
-                            连接被拒绝
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionTools
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <p class="px-4 py-2.5 text-caption text-muted-foreground">
-                    mcpPool.toolsUnavailable
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionDocs
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <p class="px-4 py-2.5 text-caption text-muted-foreground">
-                    mcpPool.docsUnavailable
-              <div class="flex justify-center pt-1 relative">
-                <button class="bg-background border border-destructive/30 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-7 hover:bg-destructive/10 hover:border-destructive/45 hover:text-destructive inline-flex items-center justify-center px-3 ring-offset-background rounded-lg text-caption text-destructive transition-colors whitespace-nowrap">
-                  <svg class="h-3.5 lucide lucide-trash lucide-trash-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  marketplace.uninstall"
+  <div class="flex flex-col h-full">
+    <header class="border-b border-border flex gap-4 h-[65px] items-center justify-between px-6 shrink-0">
+      <h2 class="flex font-semibold gap-2 items-center min-w-0 text-foreground text-title-page">
+        <svg class="h-5 lucide lucide-wrench shrink-0 text-muted-foreground w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="truncate">
+          tools.pageTitle
+    <div class="flex-1 min-h-0">
+      <div class="flex h-full overflow-hidden w-full">
+        <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
+          <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
+            <div class="pb-1">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.builtinGroup
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
+                      <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        终端
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        tools.funcCount
+                    <div class="self-center shrink-0">
+                      <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
+                        <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.assigned
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        Fetch
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusNeedsAuth
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
+                        <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.pool
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
+                  <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
+                    <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
+                      <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        笔记
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusError
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
+                        <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="flex-1 min-h-0 min-w-0">
+          <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
+            <style>
+              [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
+            <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
+              <div style="min-width: 100%; display: table;">
+                <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
+                  <div class="flex gap-3 items-start">
+                    <div class="bg-white border border-border flex h-11 items-center justify-center rounded-lg shrink-0 text-muted-foreground w-11">
+                      <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <h3 class="font-bold text-body text-foreground truncate">
+                        笔记
+                      <p class="mt-0.5 text-caption text-muted-foreground">
+                        本地笔记应用
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionConnection
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <dl>
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            mcpPool.fieldType
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            tools.typeAgentApp
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            mcpPool.fieldStatus
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            <span class="flex flex-col gap-1 items-start">
+                              <span class="flex flex-wrap gap-2 items-center">
+                                <span class="gap-1.5 inline-flex items-center">
+                                  <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
+                                  mcpPool.statusError
+                                <button class="bg-white border border-border disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-6 hover:bg-transparent hover:border-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-2 px-2 ring-offset-background rounded-lg text-caption text-muted-foreground transition-colors whitespace-nowrap">
+                                  <svg class="h-3 lucide lucide-rotate-cw w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                  mcpPool.retry
+                              <span class="pl-3 text-caption text-destructive">
+                                连接被拒绝
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionTools
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <p class="px-4 py-2.5 text-caption text-muted-foreground">
+                        mcpPool.toolsUnavailable
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionDocs
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <p class="px-4 py-2.5 text-caption text-muted-foreground">
+                        mcpPool.docsUnavailable
+                  <div class="flex justify-center pt-1 relative">
+                    <button class="bg-background border border-destructive/30 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-7 hover:bg-destructive/10 hover:border-destructive/45 hover:text-destructive inline-flex items-center justify-center px-3 ring-offset-background rounded-lg text-caption text-destructive transition-colors whitespace-nowrap">
+                      <svg class="h-3.5 lucide lucide-trash lucide-trash-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      marketplace.uninstall"
 `;
 
 exports[`H2 与 M1 列表详情壳 > AgentToolsView > M1 AgentToolsView 需授权的服务 1`] = `
 "<div>
-  <div class="flex h-full overflow-hidden w-full">
-    <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
-      <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
-        <div class="pb-1">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.builtinGroup
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
-                  <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    终端
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    tools.funcCount
-                <div class="self-center shrink-0">
-                  <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
-                    <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.assigned
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
-                <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    Fetch
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusNeedsAuth
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
-                    <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                tools.pool
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
-                  <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    笔记
-                  <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
-                    <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
-                    mcpPool.statusError
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
-                    <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <div class="flex-1 min-h-0 min-w-0">
-      <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
-        <style>
-          [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
-        <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
-          <div style="min-width: 100%; display: table;">
-            <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
-              <div class="flex gap-3 items-start">
-                <img class="bg-white border border-border h-11 object-contain p-1 rounded-lg shrink-0 w-11" src="https://cdn.unit.test/fetch.png" alt="">
-                <div class="flex-1 min-w-0">
-                  <h3 class="font-bold text-body text-foreground truncate">
-                    Fetch
-                  <p class="mt-0.5 text-caption text-muted-foreground">
-                    抓取网页内容
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionConnection
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <dl>
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        mcpPool.fieldType
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        tools.typeMcp
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        mcpPool.fieldUrl
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        <span class="text-body">
-                          https://mcp.unit.test/fetch
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        mcpPool.fieldStatus
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        <span class="flex flex-col gap-1 items-start">
-                          <span class="flex flex-wrap gap-2 items-center">
-                            <span class="gap-1.5 inline-flex items-center">
-                              <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
-                              mcpPool.statusNeedsAuth
-                            <button class="bg-white border border-border disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-6 hover:bg-transparent hover:border-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-2 px-2 ring-offset-background rounded-lg text-caption text-muted-foreground transition-colors whitespace-nowrap">
-                              <svg class="h-3 lucide lucide-external-link w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              mcpPool.connect
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionTools
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <p class="px-4 py-2.5 text-caption text-muted-foreground">
-                    mcpPool.toolsNeedsAuth
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      mcpPool.sectionDocs
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <p class="px-4 py-2.5 text-caption text-muted-foreground">
-                    mcpPool.docsNeedsAuth
-              <div class="flex justify-center pt-1 relative">
-                <button class="bg-background border border-destructive/30 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-7 hover:bg-destructive/10 hover:border-destructive/45 hover:text-destructive inline-flex items-center justify-center px-3 ring-offset-background rounded-lg text-caption text-destructive transition-colors whitespace-nowrap">
-                  <svg class="h-3.5 lucide lucide-trash lucide-trash-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  marketplace.uninstall"
+  <div class="flex flex-col h-full">
+    <header class="border-b border-border flex gap-4 h-[65px] items-center justify-between px-6 shrink-0">
+      <h2 class="flex font-semibold gap-2 items-center min-w-0 text-foreground text-title-page">
+        <svg class="h-5 lucide lucide-wrench shrink-0 text-muted-foreground w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="truncate">
+          tools.pageTitle
+    <div class="flex-1 min-h-0">
+      <div class="flex h-full overflow-hidden w-full">
+        <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
+          <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
+            <div class="pb-1">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.builtinGroup
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="bg-primary/10 flex h-7 items-center justify-center rounded-md self-center shrink-0 text-primary w-7">
+                      <svg class="h-4 lucide lucide-wrench w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        终端
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        tools.funcCount
+                    <div class="self-center shrink-0">
+                      <button class="border-2 border-transparent cursor-pointer data-[state=checked]:bg-primary data-[state=unchecked]:bg-input disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring h-6 inline-flex items-center peer rounded-full shrink-0 transition-colors w-11" type="button" role="switch" aria-checked="true" data-state="checked" value="on" aria-label="终端">
+                        <span class="bg-background block data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0 h-5 pointer-events-none ring-0 rounded-full shadow-lg transition-transform w-5" data-state="checked">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.assigned
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
+                    <img class="bg-muted h-7 object-contain p-0.5 rounded-lg self-center shrink-0 w-7" src="https://cdn.unit.test/fetch.png" alt="">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        Fetch
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusNeedsAuth
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
+                        <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-:ra:" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    tools.pool
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-:ra:" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <div class="bg-muted flex h-7 items-center justify-center rounded-lg self-center shrink-0 text-muted-foreground w-7">
+                      <svg class="h-5 lucide lucide-app-window w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        笔记
+                      <span class="flex gap-1 items-center mt-0.5 text-micro text-muted-foreground">
+                        <span class="bg-red-500 h-1.5 rounded-full shrink-0 w-1.5">
+                        mcpPool.statusError
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
+                        <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="flex-1 min-h-0 min-w-0">
+          <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
+            <style>
+              [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
+            <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
+              <div style="min-width: 100%; display: table;">
+                <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
+                  <div class="flex gap-3 items-start">
+                    <img class="bg-white border border-border h-11 object-contain p-1 rounded-lg shrink-0 w-11" src="https://cdn.unit.test/fetch.png" alt="">
+                    <div class="flex-1 min-w-0">
+                      <h3 class="font-bold text-body text-foreground truncate">
+                        Fetch
+                      <p class="mt-0.5 text-caption text-muted-foreground">
+                        抓取网页内容
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionConnection
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <dl>
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            mcpPool.fieldType
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            tools.typeMcp
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            mcpPool.fieldUrl
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            <span class="text-body">
+                              https://mcp.unit.test/fetch
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            mcpPool.fieldStatus
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            <span class="flex flex-col gap-1 items-start">
+                              <span class="flex flex-wrap gap-2 items-center">
+                                <span class="gap-1.5 inline-flex items-center">
+                                  <span class="bg-amber-500 h-1.5 rounded-full shrink-0 w-1.5">
+                                  mcpPool.statusNeedsAuth
+                                <button class="bg-white border border-border disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-6 hover:bg-transparent hover:border-muted-foreground hover:text-foreground inline-flex items-center justify-center ml-2 px-2 ring-offset-background rounded-lg text-caption text-muted-foreground transition-colors whitespace-nowrap">
+                                  <svg class="h-3 lucide lucide-external-link w-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                  mcpPool.connect
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionTools
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <p class="px-4 py-2.5 text-caption text-muted-foreground">
+                        mcpPool.toolsNeedsAuth
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          mcpPool.sectionDocs
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <p class="px-4 py-2.5 text-caption text-muted-foreground">
+                        mcpPool.docsNeedsAuth
+                  <div class="flex justify-center pt-1 relative">
+                    <button class="bg-background border border-destructive/30 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1 h-7 hover:bg-destructive/10 hover:border-destructive/45 hover:text-destructive inline-flex items-center justify-center px-3 ring-offset-background rounded-lg text-caption text-destructive transition-colors whitespace-nowrap">
+                      <svg class="h-3.5 lucide lucide-trash lucide-trash-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      marketplace.uninstall"
 `;
 
 exports[`H2 与 M1 列表详情壳 > McpListTab > H2 McpListTab 1`] = `
@@ -650,115 +671,122 @@ exports[`H2 与 M1 列表详情壳 > SkillListTab > H2 SkillListTab 1`] = `
 
 exports[`H2 与 M1 列表详情壳 > SkillsView > M1 SkillsView 1`] = `
 "<div>
-  <div class="flex h-full overflow-hidden w-full">
-    <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
-      <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
-        <div class="pb-1">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                skills.assigned
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
-                <img class="bg-muted flex-shrink-0 h-8 object-contain rounded-lg w-8" src="https://cdn.unit.test/pdf.png" alt="PDF 处理">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    PDF 处理
-                  <span class="block mt-0.5 text-micro text-muted-foreground truncate">
-                    读取与生成 PDF 文件
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
-                    <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <div data-state="open">
-            <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
-              <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <span class="font-medium text-body text-muted-foreground truncate">
-                skills.library
-              <span class="text-micro text-muted-foreground">
-                (
-                1
-                )
-            <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
-              <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
-                <div class="bg-muted flex flex-shrink-0 h-8 items-center justify-center rounded-lg text-muted-foreground w-8">
-                  <svg class="h-4 lucide lucide-sparkles lucide-stars w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="flex-1 min-w-0">
-                  <span class="block text-content text-foreground truncate">
-                    docx
-                  <span class="block mt-0.5 text-micro text-muted-foreground truncate">
-                    处理 Word 文档
-                <div class="self-center shrink-0">
-                  <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
-                    <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <div class="flex-1 min-h-0 min-w-0">
-      <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
-        <style>
-          [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
-        <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
-          <div style="min-width: 100%; display: table;">
-            <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
-              <div class="flex gap-3 items-start">
-                <img class="bg-muted flex-shrink-0 h-11 object-contain rounded-lg w-11" src="https://cdn.unit.test/pdf.png" alt="PDF 处理">
-                <div class="flex-1 min-w-0">
-                  <h3 class="font-bold text-body text-foreground truncate">
-                    PDF 处理
-                  <p class="mt-0.5 text-caption text-muted-foreground">
-                    读取与生成 PDF 文件
-                <button class="bg-background border border-input disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1.5 h-7 hover:bg-muted hover:text-foreground inline-flex items-center justify-center px-3 ring-offset-background rounded-lg shrink-0 text-caption text-muted-foreground transition-colors whitespace-nowrap">
-                  <svg class="h-3.5 lucide lucide-folder-open w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  common.openDirectory
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      skills.sectionBasic
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <dl>
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        skills.fieldDisplayName
-                      <span class="break-all flex-1 min-w-0 text-foreground">
+  <div class="flex flex-col h-full">
+    <header class="border-b border-border flex gap-4 h-[65px] items-center justify-between px-6 shrink-0">
+      <h2 class="flex font-semibold gap-2 items-center min-w-0 text-foreground text-title-page">
+        <svg class="h-5 lucide lucide-sparkles lucide-stars shrink-0 text-muted-foreground w-5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="truncate">
+          skills.pageTitle
+    <div class="flex-1 min-h-0">
+      <div class="flex h-full overflow-hidden w-full">
+        <div class="bg-gradient-to-b border-border border-r flex flex-col from-background h-full min-h-0 shrink-0 to-muted/40 w-[260px]">
+          <div class="min-h-0 overflow-y-auto pt-2 px-2 scroll-hidden" style="flex-grow: 1; flex-basis: 0px;">
+            <div class="pb-1">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    skills.assigned
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="bg-muted cursor-pointer flex gap-2.5 group items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <span class="absolute bg-primary bottom-1.5 left-0 rounded-r top-1.5 w-0.5">
+                    <img class="bg-muted flex-shrink-0 h-8 object-contain rounded-lg w-8" src="https://cdn.unit.test/pdf.png" alt="PDF 处理">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
                         PDF 处理
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        skills.fieldSlug
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        <span class="font-mono">
-                          pdf
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        skills.fieldIntro
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        <p class="whitespace-pre-wrap">
-                          读取与生成 PDF 文件
-                    <div class="flex gap-3 items-start px-4 py-2.5 text-body">
-                      <span class="shrink-0 text-muted-foreground w-20">
-                        skills.fieldAuthor
-                      <span class="break-all flex-1 min-w-0 text-foreground">
-                        @
-                        persona
-              <section>
-                <div class="flex items-start justify-between mb-2 pl-1">
-                  <div>
-                    <h4 class="font-semibold text-foreground text-title-section">
-                      skills.sectionContent
-                  <div class="pt-0.5 shrink-0">
-                    <button class="flex h-6 hover:bg-muted hover:text-foreground items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="skills.openFullscreen">
-                      <svg class="h-3.5 lucide lucide-maximize-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <div class="bg-white border border-border overflow-hidden rounded-xl">
-                  <div class="max-h-[420px] overflow-y-auto">
-                    <div class="px-4 py-3">
-                      <div class="break-words msg-content text-content">
-                        <h1>
-                          PDF 用法
-                        <p>
-                          先给路径。"
+                      <span class="block mt-0.5 text-micro text-muted-foreground truncate">
+                        读取与生成 PDF 文件
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-black/5 items-center justify-center rounded-full text-muted-foreground transition-colors w-6" title="common.remove">
+                        <svg class="h-3.5 lucide lucide-minus w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <div data-state="open">
+                <button class="flex gap-1.5 group hover:bg-muted/50 items-center pb-1 pt-3 px-3 rounded-md text-left transition-colors w-full" type="button" aria-controls="radix-radix-id" aria-expanded="true" data-state="open">
+                  <svg class="duration-200 group-data-[state=closed]:-rotate-90 h-3.5 lucide lucide-chevron-down shrink-0 text-muted-foreground transition-transform w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <span class="font-medium text-body text-muted-foreground truncate">
+                    skills.library
+                  <span class="text-micro text-muted-foreground">
+                    (
+                    1
+                    )
+                <div class="collapsible-content" data-state="open" id="radix-radix-id" style="transition-duration: 0s; animation-name: none;">
+                  <div class="cursor-pointer flex gap-2.5 group hover:bg-muted items-start px-3 py-2 relative rounded-lg text-left transition-colors w-full">
+                    <div class="bg-muted flex flex-shrink-0 h-8 items-center justify-center rounded-lg text-muted-foreground w-8">
+                      <svg class="h-4 lucide lucide-sparkles lucide-stars w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="flex-1 min-w-0">
+                      <span class="block text-content text-foreground truncate">
+                        docx
+                      <span class="block mt-0.5 text-micro text-muted-foreground truncate">
+                        处理 Word 文档
+                    <div class="self-center shrink-0">
+                      <button class="flex h-6 hover:bg-primary/10 hover:text-primary items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="common.assign">
+                        <svg class="h-4 lucide lucide-plus w-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="flex-1 min-h-0 min-w-0">
+          <div class="bg-general-bg h-full overflow-hidden relative" dir="ltr" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;">
+            <style>
+              [data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}
+            <div class="[&>div]:!block h-full rounded-[inherit] w-full" data-radix-scroll-area-viewport="" style="overflow-x: hidden; overflow-y: scroll;">
+              <div style="min-width: 100%; display: table;">
+                <div class="max-w-2xl mx-auto px-6 py-6 space-y-6">
+                  <div class="flex gap-3 items-start">
+                    <img class="bg-muted flex-shrink-0 h-11 object-contain rounded-lg w-11" src="https://cdn.unit.test/pdf.png" alt="PDF 处理">
+                    <div class="flex-1 min-w-0">
+                      <h3 class="font-bold text-body text-foreground truncate">
+                        PDF 处理
+                      <p class="mt-0.5 text-caption text-muted-foreground">
+                        读取与生成 PDF 文件
+                    <button class="bg-background border border-input disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring font-medium gap-1.5 h-7 hover:bg-muted hover:text-foreground inline-flex items-center justify-center px-3 ring-offset-background rounded-lg shrink-0 text-caption text-muted-foreground transition-colors whitespace-nowrap">
+                      <svg class="h-3.5 lucide lucide-folder-open w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      common.openDirectory
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          skills.sectionBasic
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <dl>
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            skills.fieldDisplayName
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            PDF 处理
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            skills.fieldSlug
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            <span class="font-mono">
+                              pdf
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            skills.fieldIntro
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            <p class="whitespace-pre-wrap">
+                              读取与生成 PDF 文件
+                        <div class="flex gap-3 items-start px-4 py-2.5 text-body">
+                          <span class="shrink-0 text-muted-foreground w-20">
+                            skills.fieldAuthor
+                          <span class="break-all flex-1 min-w-0 text-foreground">
+                            @
+                            persona
+                  <section>
+                    <div class="flex items-start justify-between mb-2 pl-1">
+                      <div>
+                        <h4 class="font-semibold text-foreground text-title-section">
+                          skills.sectionContent
+                      <div class="pt-0.5 shrink-0">
+                        <button class="flex h-6 hover:bg-muted hover:text-foreground items-center justify-center rounded-lg text-muted-foreground transition-colors w-6" title="skills.openFullscreen">
+                          <svg class="h-3.5 lucide lucide-maximize-2 w-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <div class="bg-white border border-border overflow-hidden rounded-xl">
+                      <div class="max-h-[420px] overflow-y-auto">
+                        <div class="px-4 py-3">
+                          <div class="break-words msg-content text-content">
+                            <h1>
+                              PDF 用法
+                            <p>
+                              先给路径。"
 `;
 
 exports[`H4 语言切换 > ConfigForm > H4 ConfigForm 1`] = `
