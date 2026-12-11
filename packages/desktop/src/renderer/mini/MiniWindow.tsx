@@ -11,6 +11,7 @@ import { MAX_ATTACH_BYTES } from '../lib/attachments';
 import { useChatDrop } from '../hooks/useChatDrop';
 import { useChatInput } from '../hooks/useChatInput';
 import { useAttachments } from '../hooks/useAttachments';
+import { useLongTextDrafts } from '../hooks/useLongTextDrafts';
 import { useWindowDrag } from '../hooks/useWindowDrag';
 import { ToastContainer } from '../components/Toast';
 import { useChatStore } from '../stores/chatStore';
@@ -58,7 +59,12 @@ export function MiniWindow() {
     },
   });
 
-  /** 发送。上传中挡住，上传失败挡住并保留草稿，成功才进消息。走的是 chatStore.sendMessage 的现有路径，排队是服务端的待注入缓冲 */
+  const longTexts = useLongTextDrafts();
+  /** 附件卡与长文本卡合起来有没有草稿，输入面收不收、空正文能不能发都看它 */
+  const hasCards = attachments.items.length > 0 || longTexts.drafts.length > 0;
+
+  /** 发送。上传中挡住，上传失败挡住并保留草稿，成功才进消息。走的是 chatStore.sendMessage 的现有路径，排队是服务端的待注入缓冲。
+   *  长文本卡的内容接在正文后面一起发，同样在成功后才清空 */
   const handleSend = useCallback(
     async (content: string): Promise<boolean> => {
       if (attachments.isUploading) {
@@ -72,22 +78,24 @@ export function MiniWindow() {
         toast.info(t('inputBox.sendUploadFailed'));
         return false;
       }
+      const text = longTexts.mergeText(content);
       logger.info(
         'MiniInput',
-        `sent, textLength=${content.length} attachments=${settled.length}`
+        `sent, textLength=${text.length} attachments=${settled.length} longTextCards=${longTexts.drafts.length}`
       );
       useMiniStore.getState().setBubbleVisible(true);
-      void useChatStore.getState().sendMessage(content, settled);
+      void useChatStore.getState().sendMessage(text, settled);
       attachments.clear();
+      longTexts.clear();
       return true;
     },
-    [attachments, t]
+    [attachments, t, longTexts]
   );
 
   const chatInput = useChatInput({
     maxHeight: INPUT_MAX_H,
     onSend: handleSend,
-    allowEmptySend: () => attachments.items.length > 0,
+    allowEmptySend: () => hasCards,
   });
 
   /** 鼠标在不在小窗的范围里，只看光标位置，不依赖元素自己接不接鼠标 */
@@ -127,10 +135,7 @@ export function MiniWindow() {
   });
 
   const reveal =
-    !miniHoverReveal ||
-    hovered ||
-    chatInput.input !== '' ||
-    attachments.items.length > 0;
+    !miniHoverReveal || hovered || chatInput.input !== '' || hasCards;
 
   return (
     <div className="h-screen w-screen overflow-hidden select-none">
@@ -152,6 +157,7 @@ export function MiniWindow() {
           <MiniInput
             chatInput={chatInput}
             attachments={attachments}
+            longTexts={longTexts}
             queueing={generating}
             connected={connectionStatus === 'connected'}
           />
