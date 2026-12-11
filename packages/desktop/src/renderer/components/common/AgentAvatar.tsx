@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/AgentAvatar.tsx
- * @description Agent 头像组件，展示自定义头像图片，不可用时显示 UserRound 图标占位符
+ * @fileoverview Agent 头像组件，展示自定义头像图片，不可用时显示 UserRound 图标占位符
  */
 
 import React, { useState, useEffect } from 'react';
@@ -43,10 +42,8 @@ interface AgentAvatarProps {
 }
 
 /**
- * Agent 头像组件，支持自定义头像图片加载和 UserRound 图标占位符
- *
  * 渲染优先级：
- * - editingPreviewUrl — 选了新图片时的即时预览，编辑器内与侧栏草稿期共用
+ * - editingPreviewUrl，选了新图片时的即时预览，编辑器内与侧栏草稿期共用
  * - 服务器头像 URL，avatarHash 为空表示无头像文件，直接走占位图标不发请求
  */
 export const AgentAvatar: React.FC<AgentAvatarProps> = ({

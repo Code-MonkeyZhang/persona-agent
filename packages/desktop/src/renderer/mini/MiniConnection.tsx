@@ -1,6 +1,5 @@
 /**
- * @file mini/MiniConnection.tsx
- * @description 小窗的连接生命周期，和主窗口的 WebSocketProvider 并列，但只有客户端角，并且刻意少做几件事
+ * @fileoverview 小窗的连接生命周期，和主窗口的 WebSocketProvider 并列，但只有客户端角，并且刻意少做几件事
  * - 不传 deviceInfo，WebSocketClient 就不发 register 帧，小窗不在设备列表里出现
  * - 不建同步引擎，镜像的写入只有主窗口一个来源，小窗只读
  * - 不连主机角那条连接，配对提示和手机上下线与小窗无关
@@ -42,7 +41,7 @@ export function MiniConnection({ children }: MiniConnectionProps) {
         reloadedFromServer = true;
         void useAgentStore.getState().loadAgents();
       }
-      // 补一次订阅和已读，首次连接和重连走同一条路
+      // 首次连接和重连走同一条路
       const agentId = useMiniStore.getState().agentId;
       if (agentId) {
         const sessionId = chatSessionId(agentId);
@@ -51,7 +50,6 @@ export function MiniConnection({ children }: MiniConnectionProps) {
       }
     });
 
-    // 离线终态下点亮窗口就重连
     const handleWindowFocus = (): void => {
       if (useChatStore.getState().connectionStatus === 'disconnected') {
         logger.info(
@@ -76,7 +74,6 @@ export function MiniConnection({ children }: MiniConnectionProps) {
       });
     });
 
-    // 镜像由主窗口维护，小窗只在绑定会话不在生成中时重载它的消息
     let cacheRefreshTimer: ReturnType<typeof setTimeout> | null = null;
     const unsubscribeCache = window.api?.cache.onChanged(() => {
       if (cacheRefreshTimer) clearTimeout(cacheRefreshTimer);

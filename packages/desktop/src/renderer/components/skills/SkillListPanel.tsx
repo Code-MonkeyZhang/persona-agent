@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/skills/SkillListPanel.tsx
- * @description 技能页左栏，上为已分配技能，下为技能库
+ * @fileoverview 技能页左栏，上为已分配技能，下为技能库
  * 行放图标盒加两行文字，图标有 logoUrl 显图缺失兜底技能图标，副行是截断的描述，分配加减号与工具页同制
  */
 
@@ -23,7 +22,7 @@ interface SkillRowProps {
   action?: ReactNode;
 }
 
-/** 技能行，图标盒加两行文字，技能页与设置页共用 */
+/** 技能页与设置页共用 */
 export function SkillRow({ skill, selected, onClick, action }: SkillRowProps) {
   return (
     <RowCard

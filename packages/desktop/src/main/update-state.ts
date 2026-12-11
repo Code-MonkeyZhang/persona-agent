@@ -1,6 +1,5 @@
 /**
- * @file main/update-state.ts
- * @description 更新流程的纯状态机，不依赖 Electron，主进程的 UpdateManager 与单测共用
+ * @fileoverview 更新流程的纯状态机，不依赖 Electron，主进程的 UpdateManager 与单测共用
  */
 
 import type { UpdateFailure, UpdateStatus, UpdateStep } from '@shared/api';
@@ -80,7 +79,6 @@ export function checkStartsFrom(status: UpdateStatus): boolean {
   );
 }
 
-/** 检查的结果能落在哪里 */
 function checkSettlesFrom(status: UpdateStatus): boolean {
   return status.state === 'checking' || checkStartsFrom(status);
 }

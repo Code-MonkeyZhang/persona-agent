@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/loadGuard.ts
- * @description 载入响应的次序护栏。
+ * @fileoverview 载入响应的次序护栏。
  *   同一份数据的并发拉取，出发顺序不等于返回顺序，
  *   每次载入领一张递增票据，响应落地前对票，过期响应整段丢弃，
  *   保证 store 里只留下最新一次请求的结果。
@@ -17,7 +16,6 @@ export class LoadGuard {
     return this.latest;
   }
 
-  /** 票据是否仍是最新一次载入，过期响应不应落地 */
   isCurrent(ticket: number): boolean {
     return ticket === this.latest;
   }

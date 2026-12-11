@@ -1,8 +1,7 @@
 /**
- * @file 设备清单浮层，左下角设备入口点开。
- * 行内只有状态点与设备名，状态点回答这台设备现在能不能连上，选中高亮即当前设备。
+ * @fileoverview 设备清单浮层，左下角设备入口点开。
+ * 行内只有状态点与设备名，状态点回答这台设备现在能不能连上，选中高亮即当前设备，点击即切换，只有目标连地址都没有时弹 toast。
  * 浮层挂载期间驱动探测轮询，点开即查一轮，关闭即停。
- * 点击条目即切换，失败与离线都有 toast 反馈。
  * 底部唯一的管理设备进设备管理页，新建连接与条目维护都收在页面里。
  */
 import { Settings2 } from 'lucide-react';
@@ -58,14 +57,12 @@ export function DeviceListPopover({
       {/* 透明遮罩只负责点外关闭，浮层本体挂在调用方的相对容器上 */}
       <div className="fixed inset-0 z-40" onClick={onClose} />
       <div className="absolute left-[calc(100%+8px)] bottom-0 z-50 w-64 rounded-xl border border-border bg-white shadow-2xl overflow-hidden">
-        {/* 头部标题说明这份清单的含义，当前连着谁 */}
         <div className="px-3 pt-2.5 pb-1">
           <span className="text-xs text-muted-foreground">
             {t('device.title')}
           </span>
         </div>
 
-        {/* 设备行：状态点加名字，选中高亮就是当前设备的含义 */}
         <div className="max-h-64 overflow-y-auto">
           {devices.map((device) => {
             const selected = device.hostId === currentKey;
@@ -98,7 +95,6 @@ export function DeviceListPopover({
           })}
         </div>
 
-        {/* 底部进管理页 */}
         <button
           onClick={() => {
             onOpenDeviceManage();

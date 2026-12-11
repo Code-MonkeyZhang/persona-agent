@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/ModalShell.tsx
- * @description 手写弹窗的壳，遮罩、白卡与带关闭按钮的标题行
+ * @fileoverview 手写弹窗的壳，遮罩、白卡与带关闭按钮的标题行
  * isOpen 为 false 时不渲染。正文的间距由 children 自己带
  */
 

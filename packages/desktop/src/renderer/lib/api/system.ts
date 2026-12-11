@@ -1,16 +1,9 @@
-/**
- * @file src/renderer/lib/api/system.ts
- * @description 系统接口 - 全局配置、环境检测与运行时安装
- */
+/** @fileoverview 系统接口，覆盖全局配置、环境检测与运行时安装 */
 
 import type { AppConfig } from '../../stores/configStore';
 import type { RuntimeStatus } from '@persona/shared';
 import { ApiError, request, requestJson } from './client';
 
-/**
- * 从服务器获取全局 agent 配置。
- * @returns 当前的 agent 配置
- */
 export async function getConfig(): Promise<AppConfig> {
   const data = await requestJson<{ config: AppConfig }>('/api/config', {
     fallback: 'Failed to get config',
@@ -18,10 +11,6 @@ export async function getConfig(): Promise<AppConfig> {
   return data.config;
 }
 
-/**
- * 更新全局 agent 配置。
- * @param config - 新的配置对象
- */
 export async function updateConfig(config: AppConfig): Promise<void> {
   await request('/api/config', {
     method: 'PUT',

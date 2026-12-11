@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/agents.ts
- * @description Agent 接口 - 增删改查、引导建角色、从商城安装角色
- */
+/** @fileoverview Agent 接口：增删改查、引导建角色、从商城安装角色 */
 
 import type {
   AgentConfig,
@@ -26,10 +23,6 @@ interface AgentResponse {
   agent: AgentConfig;
 }
 
-/**
- * 获取所有 agent 列表。
- * @returns agent 数组
- */
 export async function listAgents(): Promise<AgentConfig[]> {
   const data = await requestJson<ListAgentsResponse>('/api/agents', {
     fallback: 'Failed to list agents',
@@ -85,11 +78,6 @@ export async function commitLanding(
   });
 }
 
-/**
- * 根据 ID 获取单个 agent 的详细信息。
- * @param id - Agent ID
- * @returns agent 对象
- */
 export async function getAgent(id: string): Promise<AgentConfig> {
   const data = await requestJson<AgentResponse>(`/api/agents/${id}`, {
     fallback: 'Failed to get agent',
@@ -97,11 +85,6 @@ export async function getAgent(id: string): Promise<AgentConfig> {
   return data.agent;
 }
 
-/**
- * 创建一个新的 agent。
- * @param input - 创建参数
- * @returns 创建的 agent 对象
- */
 export async function createAgent(
   input: AgentConfigInput
 ): Promise<AgentConfig> {
@@ -113,12 +96,6 @@ export async function createAgent(
   return data.agent;
 }
 
-/**
- * 更新指定 agent 的配置。
- * @param id - Agent ID
- * @param input - 更新参数
- * @returns 更新后的 agent 对象
- */
 export async function updateAgent(
   id: string,
   input: AgentConfigUpdate
@@ -131,11 +108,6 @@ export async function updateAgent(
   return data.agent;
 }
 
-/**
- * 删除指定 agent。
- * @param id - Agent ID
- * @returns 是否删除成功
- */
 export async function deleteAgent(id: string): Promise<boolean> {
   const data = await requestJson<{ success: boolean }>(`/api/agents/${id}`, {
     method: 'DELETE',
@@ -144,7 +116,9 @@ export async function deleteAgent(id: string): Promise<boolean> {
   return data.success;
 }
 
-/** GET /agents 每条多了 logoUrl 和 source, logoUrl 是后端拼的 raw URL, source 是商城来源标识 */
+/**
+ * GET /marketplace/agents 的每条在 AgentMarketplaceEntry 之外多了 logoUrl 和 source，logoUrl 是后端拼的 raw URL，source 是商城来源标识。
+ */
 export interface AgentMarketplaceItem extends AgentMarketplaceEntry {
   logoUrl?: string;
   source: string;
@@ -154,10 +128,6 @@ interface ListMarketplaceAgentsResponse {
   agents: AgentMarketplaceItem[];
 }
 
-/**
- * 拉取 Agent 商城清单。
- * @returns 商城条目数组, 每条含 logoUrl
- */
 export async function listMarketplaceAgents(): Promise<AgentMarketplaceItem[]> {
   const data = await requestJson<ListMarketplaceAgentsResponse>(
     '/api/marketplace/agents',

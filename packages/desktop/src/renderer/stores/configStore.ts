@@ -1,6 +1,5 @@
 /**
- * @file stores/configStore.ts
- * @description 全局应用配置状态管理，负责从后端加载、保存及就地修改服务端 config.yaml 的镜像
+ * @fileoverview 全局应用配置状态管理，负责从后端加载、保存及就地修改服务端 config.yaml 的镜像
  */
 
 import { create } from 'zustand';
@@ -70,7 +69,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
 
   /**
    * 将完整配置提交到后端持久化，成功后同步更新本地状态
-   * @param config - 要保存的完整 AppConfig 对象
    * @throws 后端保存失败时抛出异常
    */
   saveConfig: async (config: AppConfig) => {
@@ -85,11 +83,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     }
   },
 
-  /**
-   * 更新配置中的顶层字段，仅修改本地状态不触发后端保存
-   * @param field - 要修改的 AppConfig 字段名
-   * @param value - 新值
-   */
+  /** 更新配置中的顶层字段，仅修改本地状态不触发后端保存 */
   updateField: (field, value) => {
     const { config } = get();
     if (config) {

@@ -1,5 +1,5 @@
 /**
- * @file 气泡的包内资源索引，情绪气泡与思考气泡都在这里
+ * @fileoverview 气泡的包内资源索引，情绪气泡与思考气泡都在这里。
  * 情绪气泡的键集与 shared 的 BUBBLE_NAMES 一致，思考气泡单独一个键，Record 的类型与一致性测试双重锁定
  */
 import type { LayerBubbleName } from '@persona/shared';

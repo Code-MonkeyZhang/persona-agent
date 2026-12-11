@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/hooks/useVoicePreview.ts
- * @description 语音试听 hook，封装 TTS 配置检查、按朗读语言取样、合成、播放和状态管理
+ * @fileoverview 语音试听 hook，封装 TTS 配置检查、按朗读语言取样、合成、播放和状态管理
  */
 
 import { useRef, useState } from 'react';
@@ -21,7 +20,7 @@ interface PreviewLabels {
 
 /**
  * 语音试听 hook，管理试听状态并提供 preview 方法。
- * 每次试听取一个递增令牌，只认最新一次的收尾。被新试听替换的那次在等配置或等合成期间发现自己过期就放弃，不再复位状态也不再播。
+ * 每次试听取一个递增令牌，只认最新一次的收尾。
  * @returns playingId - 正在试听的音色 ID
  * @returns preview - 试听指定音色
  */
@@ -31,7 +30,7 @@ export function useVoicePreview() {
   const tokenRef = useRef(0);
 
   /**
-   * 试听指定音色：检查 API Key → 按朗读语言取样本 → 合成 → 播放，这段音频播完或被替换时重置状态
+   * 试听指定音色：检查 API Key → 按朗读语言取样本 → 合成 → 播放，播完时重置状态
    * @param voiceId - 试听的音色 ID
    * @param labels - 缺 Key 与试听失败时的提示文案
    * @param voiceLanguage - 朗读语言，缺省时样本随界面语言且不带语言增强

@@ -1,18 +1,15 @@
 /**
- * @file 启动引导五页共用的页面小件，页头、密钥输入行与双列容器
- * 启动引导五页的页面主体，外壳负责角色栏、页脚与页序
- * 开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪
+ * @fileoverview 启动引导五页共用的页面小件，提供页头、密钥输入行与双列容器
+ * 模型与声音两页的密钥、验证状态、备忘与试听状态都在外壳的 reducer 里，页面只读状态派发动作，验证本身由外壳接真实接口
  * 每页都是页头贴顶、中段撑满、页脚贴底，中段的内容区按容器的宽度决定单列还是双列
- * 角色来自外壳按记录文件解析出的两个 LandingCharacter，角色存在时读它自己的，否则读模板档案
- * 两页的密钥、验证状态、备忘与试听状态都在外壳的 reducer 里，页面只读状态派发动作，验证本身由外壳接真实接口
  */
 
-/** 容器宽度够时的双列，容器是外壳给右区的 inline-size 容器 */
 import type { KeyStatus } from '../../lib/landing';
 import { PasswordInput } from '../ui/PasswordInput';
 import { Check, ExternalLink, Loader2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
+/** 容器宽度够时的双列，容器是外壳给右区的 inline-size 容器 */
 export const TWO_COLS = '[@container(min-width:448px)]:grid-cols-2';
 
 /** 页头：标题与一句说明，五页共用同一尺寸 */

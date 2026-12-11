@@ -1,10 +1,8 @@
 /**
- * @file 启动引导的状态机：页序、模型页与声音页的密钥验证状态、按模板名索引的身份草稿、试听状态、台本进度与备忘
- * 外壳用 useReducer 持有，页面只读状态并向它派发动作
- * 角色栏的表情由这里的 step 与两页的密钥状态推导，台词按页序取台本，翻页与换子状态时台本回到第一句，模型页与声音页每次密钥判为无效都用失败句盖在台本上面，点一下就回到台本
- * 音色在身份草稿里按角色各存一份，声音页点块与身份页的选择器改的是同一格
- * 试听状态只表示有样本在播，角色栏出不出声浪由外壳按页序决定
- * 模型页每家供应商在表单里填过的密钥、验证状态、模型与触碰标记记在 keyMemo 里，表单退回网格时记下，再进这家时恢复，换另一家从空开始
+ * @fileoverview 启动引导的状态机：页序、模型页与声音页的密钥验证状态、按模板名索引的身份草稿、试听状态、台本进度与备忘
+ * 外壳用 useReducer 持有，页面只读状态并向它派发动作。
+ * 角色栏的表情由 step 与两页的密钥状态推导，台词按页序取台本，出不出声浪由外壳按页序决定。
+ * 音色在身份草稿里按角色各存一份，声音页点块与身份页的选择器改的是同一格。
  */
 
 import {
@@ -212,7 +210,6 @@ export function landingReducer(
       };
     }
     case 'patchDraft': {
-      // 以现有草稿为底，没有草稿时以底稿为底，其余角色的草稿不动
       const base = state.drafts[action.template] ?? action.baseline;
       return {
         ...state,
@@ -237,7 +234,6 @@ export function landingReducer(
         ? { ...state, previewingVoiceId: null }
         : state;
     case 'scriptNext':
-      // 失败句盖着的那一下只收回失败句，台本进度不动
       if (state.failLineShown) return { ...state, failLineShown: false };
       return { ...state, scriptIndex: state.scriptIndex + 1 };
     case 'next': {
@@ -247,7 +243,6 @@ export function landingReducer(
         : state;
     }
     case 'back': {
-      // 表单态的上一步就是退回供应商网格
       if (state.step === 'model' && state.providerId) return toProviders(state);
       const index = LANDING_STEPS.indexOf(state.step);
       return index > 0 ? turnTo(state, LANDING_STEPS[index - 1]) : state;

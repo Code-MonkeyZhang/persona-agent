@@ -1,10 +1,4 @@
-/**
- * @file src/renderer/components/skills/SkillDetailPanel.tsx
- * @description 技能页右栏详情
- * 头部与其他详情页共用 IntroHead，行尾放打开目录按钮
- * 基本信息卡按名称、技能 ID、简介、作者的定序收进白底卡
- * 正文按需单查，内容区 markdown 限高滚动加全屏阅读入口
- */
+/** @fileoverview 技能页右栏详情，分头部、基本信息与内容三段。 */
 
 import { useEffect, useState } from 'react';
 import { FolderOpen, Maximize2, Sparkles } from 'lucide-react';
@@ -92,7 +86,7 @@ export function SkillDetailPanel({
           }
         />
 
-        {/* 基本信息段，键值行收进白底卡，名称永远显示并在缺失时回退技能 ID，技能 ID 与作者缺省时省略对应行 */}
+        {/* 基本信息段，键值行收进白底卡，名称永远显示并在缺失时回退技能 ID，技能 ID 行只在显示名存在且与之不同时出现，作者缺省时省略对应行 */}
         <DetailSection title={t('skills.sectionBasic')}>
           <DetailTable>
             <DetailRow label={t('skills.fieldDisplayName')}>

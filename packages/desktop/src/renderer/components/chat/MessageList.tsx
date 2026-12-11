@@ -1,7 +1,5 @@
 /**
- * @file src/renderer/components/chat/MessageList.tsx
- * @description 聊天消息列表组件，基于 react-virtuoso 实现虚拟滚动，支持滚动位置缓存与恢复
- * 消息采用 Chatbox 风格气泡布局，用户蓝色右对齐无头像，助手灰色左对齐带头像与角色名
+ * @fileoverview 聊天消息列表组件，基于 react-virtuoso 实现虚拟滚动，支持滚动位置缓存与恢复。
  */
 
 import React, {
@@ -194,7 +192,6 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
         isUser ? 'flex-row-reverse' : ''
       )}
     >
-      {/* Agent 侧头像，用户消息不渲染占位头像，身份由气泡方向表达 */}
       {!isUser && agent && (
         <AgentAvatar agent={agent} size="sm" className="shrink-0 mt-0.5" />
       )}
@@ -247,7 +244,6 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
           </div>
         )}
 
-        {/* 操作按钮 */}
         <div
           className={cn(
             'flex items-center gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity',
@@ -270,7 +266,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
 };
 
 /**
- * 列表顶部留白，模块级常量保证 Virtuoso components 引用稳定。
+ * 列表顶部留白，头部组件定义在模块级，保证传给 Virtuoso 的 components 引用稳定。
  * 顶部为 LiveStrip 行档预留，行档高 h-9 加边线 1px 共 37px，加原留白 16px 得 53px，
  * 与底部输入浮层的 bottomPadding 机制对称，行档高度调整时此常量同步改。
  */
@@ -286,10 +282,7 @@ interface MessageListProps {
   bottomPadding?: number;
 }
 
-/**
- * 消息列表主组件，使用 Virtuoso 虚拟滚动渲染大量消息，支持滚动位置缓存与恢复
- * 通过 forwardRef 暴露 scrollToBottom 给父组件
- */
+/** 通过 forwardRef 暴露 scrollToBottom 给父组件 */
 export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
   (
     {
@@ -304,7 +297,6 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
   ) => {
     const { t } = useTranslation();
     const virtuosoRef = useRef<VirtuosoHandle>(null);
-    /** 是否停留在列表底部，由 Virtuoso 的 atBottomStateChange 驱动 */
     const [isAtBottom, setIsAtBottom] = useState(true);
     /** isAtBottom 的 ref 镜像，供滚动副作用读取而不进入依赖数组 */
     const isAtBottomRef = useRef(true);
@@ -333,7 +325,6 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
 
     useImperativeHandle(ref, () => ({ scrollToBottom }), [scrollToBottom]);
 
-    /** 滚动到底部按钮点击：平滑滚至底部并记录日志 */
     const handleScrollToBottom = useCallback(() => {
       logger.info('Scroll-to-bottom button clicked');
       scrollToBottom('smooth');
@@ -357,7 +348,6 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
       });
     }, [messages.length]);
 
-    /** 将当前滚动状态按 sessionId 写入缓存 */
     const saveScrollState = useCallback(
       (state: StateSnapshot) => {
         if (sessionId && state.ranges.length > 0) {

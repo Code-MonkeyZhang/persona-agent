@@ -1,11 +1,12 @@
 /**
- * @fileoverview 小窗位置算式的测试：首次打开的三种摆法与贴底、完全在外面才夹回、档位变了底边中点不动且不出工作区。
+ * @fileoverview 小窗位置算式的测试：首次打开的三种摆法与贴底、完全在外面才夹回、多显示器时在不在屏幕上的判断、档位变了底边中点不动且不出工作区。
  */
 
 import { describe, it, expect } from 'vitest';
 import {
   clampToWorkArea,
   initialMiniBounds,
+  isOnAnyWorkArea,
   miniWindowSize,
   rescaleKeepingBottomCenter,
 } from '../src/main/mini-window-layout';
@@ -97,6 +98,23 @@ describe('clampToWorkArea', () => {
   it('刚好贴着工作区的边算在里面，不动', () => {
     const bounds = { x: 1190, y: 460, width: 250, height: 440 };
     expect(clampToWorkArea(bounds, WORK_AREA)).toBe(bounds);
+  });
+});
+
+describe('isOnAnyWorkArea', () => {
+  const SECOND = { x: 1440, y: 0, width: 1920, height: 1080 };
+  const BOTH = [WORK_AREA, SECOND];
+
+  it('落在第二块显示器上时算在屏幕上', () => {
+    expect(isOnAnyWorkArea({ x: 1600, y: 300, ...SIZE }, BOTH)).toBe(true);
+  });
+
+  it('两块显示器都不沾边时不在屏幕上', () => {
+    expect(isOnAnyWorkArea({ x: 5000, y: 5000, ...SIZE }, BOTH)).toBe(false);
+  });
+
+  it('跨在两块显示器的接缝上露出一部分，算在屏幕上', () => {
+    expect(isOnAnyWorkArea({ x: 1320, y: 300, ...SIZE }, BOTH)).toBe(true);
   });
 });
 

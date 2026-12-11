@@ -1,10 +1,7 @@
 /**
- * @file src/renderer/stores/mcpStore.ts
- * @description MCP 服务的统一管理状态。
- * 列表与条目加载带响应次序护栏，只放行最新一次响应；
- * 分配写入点击先乐观翻转并按条目单飞，在途乐观值补丁到落地清单，成功与失败都重拉对账。
- * OAuth 授权轮询与卸载编排放这里，
- * 工具页与设置页 MCP 管理共用，商城 store 不再持有这段逻辑。
+ * @fileoverview MCP 服务的统一管理状态。
+ * 列表与条目加载带响应次序护栏，分配写入先乐观翻转再重拉对账。
+ * OAuth 授权轮询与卸载编排放这里，工具页与设置页 MCP 管理共用，商城 store 不持有这段逻辑。
  */
 
 import { create } from 'zustand';
@@ -182,7 +179,6 @@ export const useMcpStore = create<McpStore>((set, get) => ({
         return { assigning: next };
       });
     }
-    // 成功对账失败回真相，都整份重拉
     await get().loadTools(get().lastAgentId);
     set((state) => {
       const next = new Map(state.assigning);
@@ -193,7 +189,7 @@ export const useMcpStore = create<McpStore>((set, get) => ({
 
   /**
    * 发起 OAuth 授权。
-   * 打开浏览器授权页后每两秒轮询状态，连上或超时收尾并刷新列表。
+   * 打开浏览器授权页后每两秒轮询状态，连上或授权失败时收尾并刷新列表，超时只收尾。
    */
   authorize: async (name) => {
     if (get().authorizing) return;
@@ -245,7 +241,7 @@ export const useMcpStore = create<McpStore>((set, get) => ({
     set({ authorizing: null });
   },
 
-  /** 连接失败后的重连，成功与否都刷新列表，失败时提示 */
+  /** 成功与否都刷新列表，失败时提示 */
   retry: async (name) => {
     if (get().retrying) return;
     set({ retrying: name });

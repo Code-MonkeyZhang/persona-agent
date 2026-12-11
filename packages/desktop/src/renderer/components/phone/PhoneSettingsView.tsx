@@ -1,8 +1,5 @@
 /**
- * @file components/phone/PhoneSettingsView.tsx
- * @description 手机屏内的设置伪 App 打开态。
- * 壁纸与桌面布局这类小手机自身偏好在此配置，
- * 子页用本地 state 切换，顶栏走 PhoneAppBar，返回钮与 Esc 逐层退回，退无可退回桌面。
+ * @fileoverview 手机屏内的设置伪 App 打开态，壁纸与桌面布局这类小手机自身偏好在此配置。
  */
 
 import { useEffect, useState } from 'react';
@@ -31,7 +28,6 @@ interface SettingsRowProps {
   iconBg: string;
   label: string;
   value?: string | null;
-  /** 当前壁纸缩略图背景，传入时渲染在行尾 */
   thumb?: string | null;
   onClick: () => void;
 }
@@ -88,15 +84,12 @@ export function PhoneSettingsView() {
   const doc = wallpaper?.payload ?? null;
   const { background } = resolveWallpaper(doc);
 
-  /** 返回钮逐层退，壁纸页退设置页，设置页退桌面 */
   const handleBack = () => {
     if (page === 'wallpaper') setPage('settings');
     else selectApp(null);
   };
 
-  /**
-   * Esc 是返回键的键盘等价物，先退子页，退无可退回桌面。
-   */
+  /** Esc 是返回键的键盘等价物。 */
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleBack();
@@ -105,7 +98,6 @@ export function PhoneSettingsView() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBack]);
 
-  /** 当前壁纸展示名，预设走 i18n 键，自定义走条目名 */
   let currentName = t('phone.wallpaperDefault');
   if (doc?.currentId) {
     const preset = WALLPAPER_PRESETS.find((p) => p.id === doc.currentId);
@@ -116,7 +108,7 @@ export function PhoneSettingsView() {
     }
   }
 
-  /** 重置排列为空文档，对账后回到清单原序，随后退回桌面 */
+  /** 重置排列为空文档，对账后回到清单原序 */
   const handleResetLayout = () => {
     void submitOrder([]);
     selectApp(null);
@@ -136,7 +128,6 @@ export function PhoneSettingsView() {
         onBack={handleBack}
       />
 
-      {/* 内容层：设置首页常驻，壁纸页以覆盖层形式接管 */}
       <div className="relative flex-1 min-h-0">
         <div className="absolute inset-0 overflow-y-auto">
           <div className="p-3.5">

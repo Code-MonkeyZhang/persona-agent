@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/ui/calendar.tsx
- * @description 日期选择日历，单选一天。
+ * @fileoverview 日期选择日历，单选一天。
  * 月份切换、日期格与键盘操作由 react-day-picker 提供，这里只定四条规矩：星期从周日排起并且只写一个字，
  * 今天之前的日期不选，打开时停在选中日所在的月份并露出上下月的几天，月份标题与星期按界面语言用 Intl 现算。
  */

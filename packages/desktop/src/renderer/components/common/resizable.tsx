@@ -1,6 +1,6 @@
 /**
- * @file react-resizable-panels 封装
- * @description Group 与 Panel 原样透出，ResizeSeparator 预置 demo 的可拖拽竖条样式
+ * @fileoverview react-resizable-panels 封装
+ * @description Group 与 Panel 原样透出，ResizeSeparator 预置可拖拽竖条样式
  */
 import {
   Group,

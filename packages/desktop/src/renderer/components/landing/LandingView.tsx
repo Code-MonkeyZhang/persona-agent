@@ -1,17 +1,8 @@
 /**
- * @file 启动引导的落地视图，独占 Agent 栏右侧的内容区
- * 五页顺序：开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪
- * 右区是页头贴顶、中段撑满、页脚贴底，页脚三栏，左栏「上一步」右栏主按钮，步骤点落在中栏对右区居中
- * 开场页没有上一步，其余每页都能退回上一页，模型页表单态先退回网格
- * 翻页按走向决定滑入方向，前进从右进，退回从左进
- * 角色按记录文件解析，角色存在读它自己的，否则读模板档案，两个都在时不请求模板
- * 角色栏按页序与验证结果推导表情，按页序取台本，每页进页说第一句，点立绘或气泡切下一句循环，密钥判为无效时换失败表情并用失败句盖住台本
- * 两页的密钥验证接真实接口，通过才落盘，验证通过前两页的继续都禁用。模型页的继续按钮与提交时默认模型的携带共用凭据可信这一个判断
- * 声音页的试听只播样本，不改默认音色，角色栏不出声浪，换主角与翻页立即停掉
- * 读出声只在身份页与一切就绪页，音色跟着主角当前的那把走，声音页与退回前几页都静音
- * 点开始对话把两个角色拼成一次提交发给提交接口，成功后交给 App 关引导、刷列表并落到主角，部分失败停在最后一页红字重试
- * 首次打开不设跳过，主动打开右上角可关闭，Esc 等价，关闭回到打开前的视图且不发任何请求
- * 引导自己持有主角，打开、换主角与关闭都不动全局当前 Agent
+ * @fileoverview 启动引导的落地视图，独占 Agent 栏右侧的内容区
+ * 五页顺序：开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪。
+ * 模型页与声音页的密钥验证接真实接口，通过才落盘，点开始对话把两个角色拼成一次提交发给提交接口，成功后交给 App 关引导、刷列表并落到主角，部分失败停在最后一页红字重试。
+ * 首次打开不设跳过，主动打开右上角可关闭，Esc 等价，引导自己持有主角，不动全局当前 Agent。
  */
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -100,7 +91,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
     undefined,
     initialLandingState
   );
-  /** 翻页方向，1 前进 -1 退回，与换页在同一次渲染里更新，退回时新页从左边滑入 */
+  /** 翻页方向，1 前进 -1 退回，与换页在同一次渲染里更新 */
   const [dir, setDir] = useState(1);
   const [templates, setTemplates] = useState<TemplateProfiles>({});
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -324,7 +315,9 @@ export function LandingView({ onComplete }: LandingViewProps) {
     dispatch({ type: 'voiceVerifyDone', ok: true });
   };
 
-  /** 声音页的试听：合成一句样本并播放，播完才停。换主角把 previewingVoiceId 清空时也走这里的清理，旧样本立刻停 */
+  /**
+   * 声音页的试听：合成一句样本并播放，不改默认音色，角色栏不出声浪，播完才停。换主角把 previewingVoiceId 清空时也走这里的清理，旧样本立刻停
+   */
   useEffect(() => {
     const voiceId = state.previewingVoiceId;
     if (!voiceId || state.step !== 'voice') return;

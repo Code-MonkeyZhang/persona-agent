@@ -1,9 +1,7 @@
 /**
- * @file src/renderer/components/shell/Header.tsx
- * @description 聊天区顶部标题栏，显示当前会话标题，提供语音开关和陪伴面板切换。
- * 新对话入口位于 SessionSidebar 的「会话」标题行，Header 不再承载。
- * 窗口拖拽和红绿灯由 TitleBar 统一管理，Header 不再承担拖拽职责。
- * 运行态指示由 LiveStrip 时间线承担，Header 不再承载。
+ * @fileoverview 聊天区顶部标题栏，显示当前会话标题，提供语音开关和陪伴面板切换。
+ * 新对话入口在 SessionSidebar 的「会话」标题行。
+ * 窗口拖拽和红绿灯归 TitleBar，运行态指示归 LiveStrip。
  */
 import React, { useCallback, useEffect } from 'react';
 import { VenetianMask, Volume2, VolumeX } from 'lucide-react';
@@ -15,9 +13,6 @@ import { useVoiceStore } from '../../stores/voiceStore';
 import { Button } from '../ui/Button';
 import { cn } from '../../lib/utils';
 
-/**
- * 顶部标题栏组件，显示当前会话标题，提供语音开关和陪伴面板切换
- */
 export const Header: React.FC = () => {
   const { t } = useTranslation();
   const { currentSession } = useSessionStore();

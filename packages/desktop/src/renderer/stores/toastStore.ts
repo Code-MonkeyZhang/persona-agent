@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/stores/toastStore.ts
- * @description Toast 提示状态管理，支持 success/error/info/warning 四种类型的全局提示
+ * @fileoverview Toast 提示状态管理，支持 success/error/info/warning 四种类型的全局提示
  */
 import { create } from 'zustand';
 
@@ -21,10 +20,6 @@ interface ToastStore {
 
 let toastId = 0;
 
-/**
- * Toast 状态 store，管理提示消息队列
- * addToast 自动在 duration 后移除对应提示
- */
 export const useToastStore = create<ToastStore>((set, get) => ({
   toasts: [],
 
@@ -50,10 +45,7 @@ export const useToastStore = create<ToastStore>((set, get) => ({
   },
 }));
 
-/**
- * 便捷的 Toast 调用对象，可在非 React 组件中直接使用
- * 提供按类型命名的方法，无需手动调用 useToastStore
- */
+/** 便捷的 Toast 调用对象，可在非 React 组件中直接使用 */
 export const toast = {
   success: (message: string, duration?: number) => {
     useToastStore.getState().addToast('success', message, duration);

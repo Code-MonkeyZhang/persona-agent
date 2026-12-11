@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/websocket.ts
- * @description WebSocket 客户端 - 实时连接、自动重连、看门狗与消息分发
- */
+/** @fileoverview WebSocket 客户端，实时连接、自动重连、看门狗与消息分发 */
 
 import type { ConnectionStatus } from '../../types/chat';
 import type { ServerMessage, ClientMessage, DeviceType } from '@persona/shared';
@@ -9,12 +6,10 @@ import { logger } from '../logger';
 import { getErrorMessage } from '../utils';
 
 /**
- * WebSocket 客户端，负责与后端建立实时连接、自动重连和消息分发。
  * 聊天消息通过 HTTP POST 发送，WebSocket 仅用于订阅事件流。
  * 连接建立后自动发送 register 注册设备身份。
- * 保活由服务端协议层探测与应用层 keepalive 承担，客户端不发心跳，
- * 下行新鲜度看门狗只收不发，静默死亡的连接由它揭穿，
- * 重连有 2 分钟窗口，耗尽进入离线态由慢探测与窗口点亮接管，
+ * 保活由服务端协议层探测与应用层 keepalive 承担，客户端不发心跳，下行新鲜度看门狗只收不发，静默死亡的连接由它揭穿。
+ * 重连窗口 40 秒，耗尽进入离线态由慢探测与窗口点亮接管。
  * 单实例单连接由在途防重与旧 socket 回调摘除保证。
  */
 export class WebSocketClient {
@@ -30,7 +25,6 @@ export class WebSocketClient {
   /** 指数退避的基准与封顶，窗口内断线追平依赖密集重试 */
   private static readonly RECONNECT_BASE_DELAY_MS = 1000;
   private static readonly RECONNECT_MAX_DELAY_MS = 10_000;
-  /** 建立连接的超时，超时视为拨号失败走统一的断开退避路径 */
   private static readonly CONNECT_TIMEOUT_MS = 15_000;
   /** 密集重连的期限，耗尽即进入离线态停止空转 */
   private static readonly RECONNECT_WINDOW_MS = 40_000;
@@ -63,9 +57,7 @@ export class WebSocketClient {
   ) {}
 
   /**
-   * 注册连接状态变化的监听器。
-   * 发射值为 ConnectionStatus 四值中的三种，主动断开不发射，
-   * 切换连接期间界面保持上一个状态不闪断开。
+   * 发射值为 ConnectionStatus 四值中的三种，主动断开不发射，切换连接期间界面保持上一个状态不闪断开。
    * @param listener - 连接状态变化时的回调函数
    * @returns 取消监听的函数
    */
@@ -74,7 +66,6 @@ export class WebSocketClient {
     return () => this.connectionListeners.delete(listener);
   }
 
-  /** 向全部连接监听器发射状态 */
   private emitStatus(status: ConnectionStatus): void {
     this.connectionListeners.forEach((l) => l(status));
   }
@@ -123,7 +114,6 @@ export class WebSocketClient {
         this.startWatchdog(ws);
         this.emitStatus('connected');
 
-        // 注册设备身份
         if (this.deviceInfo) {
           this.send({
             type: 'register',
@@ -131,7 +121,6 @@ export class WebSocketClient {
           });
         }
 
-        // 重连时重新订阅所有活跃 session
         for (const sessionId of this.activeSessionIds) {
           this.send({
             type: 'subscribe',
@@ -183,10 +172,7 @@ export class WebSocketClient {
     });
   }
 
-  /**
-   * 关闭旧 socket 并摘除其全部回调。
-   * 旧连接的事件不再触发任何处理与重连，一个实例名下永远只有一条连接。
-   */
+  /** 旧连接的事件不再触发任何处理与重连，一个实例名下永远只有一条连接。 */
   private detachSocket(): void {
     const old = this.ws;
     if (!old) return;
@@ -206,9 +192,7 @@ export class WebSocketClient {
   }
 
   /**
-   * 依据连接存活时长判定是否为新的断线事件。
-   * 稳定满 10 秒才重置窗口与退避计数，短命连接视为同一事件的失败尝试，
-   * 半死服务端的连断循环因此自然耗尽窗口进入离线态，界面不再无限闪跳。
+   * 稳定满 10 秒才重置窗口与退避计数，短命连接视为同一事件的失败尝试，半死服务端的连断循环因此自然耗尽窗口进入离线态，界面不再无限闪跳。
    */
   private evaluateStability(): void {
     const openedAt = this.openedAt;
@@ -369,9 +353,6 @@ export class WebSocketClient {
     this.doConnect();
   }
 
-  /**
-   * 通过 WebSocket 发送原始消息，仅在连接打开时生效。
-   */
   private send(msg: ClientMessage): void {
     if (this.ws?.readyState === WebSocket.OPEN) {
       logger.info(
@@ -382,10 +363,6 @@ export class WebSocketClient {
     }
   }
 
-  /**
-   * 订阅指定会话的事件流。
-   * @param sessionId - 要订阅的会话 ID
-   */
   subscribe(sessionId: string): void {
     this.activeSessionIds.add(sessionId);
     this.send({ type: 'subscribe', payload: { sessionId } });
@@ -394,7 +371,7 @@ export class WebSocketClient {
   /**
    * 请求服务端中止指定会话的当前生成。
    * 服务端中止后会推送 'aborted' 事件，本方法不等待响应。
-   * 不加入 activeSessionIds — abort 是一次性动作，重连不需补发。
+   * 不加入 activeSessionIds，abort 是一次性动作，重连不需补发。
    */
   abort(sessionId: string): void {
     this.send({ type: 'abort', payload: { sessionId } });
@@ -408,11 +385,7 @@ export class WebSocketClient {
     this.send({ type: 'viewed', payload: { sessionId } });
   }
 
-  /**
-   * 注册消息监听器，收到服务端推送时触发。
-   * @param listener - 消息回调函数
-   * @returns 取消监听的函数
-   */
+  /** @returns 取消监听的函数 */
   onMessage(listener: (msg: ServerMessage) => void): () => void {
     this.listeners.add(listener);
     return () => {

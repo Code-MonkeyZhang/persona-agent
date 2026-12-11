@@ -1,9 +1,8 @@
 /**
- * @file 陪伴演出状态机，四层舞台的驱动源，纯逻辑不碰任何平台 API
- * 换脸走双图层交叉淡化 300ms linear，新图解码就绪才切，递增 token 竞态保护，差分缺失回退 default
- * 动作 one-shot 播完归位；情绪气泡两秒自动淡出，思考气泡随生成相位出入场，素材自己无限循环
- * 气泡层只有一个槽，思考气泡与情绪气泡写同一个槽，由裁定函数决定槽里站谁
- * 取图、定时器、时钟与日志经依赖注入，两端用各自的平台实现装配同一份逻辑
+ * @fileoverview 陪伴演出状态机，四层舞台的驱动源，纯逻辑不碰任何平台 API
+ * 换脸走双图层交叉淡化 300ms linear，新图解码就绪才切，递增 token 竞态保护，差分缺失回退 default，动作 one-shot 播完归位。
+ * 情绪气泡两秒自动淡出，思考气泡随生成相位出入场，素材自己无限循环，气泡层只有一个槽，两者写同一个槽，由裁定函数决定槽里站谁。
+ * 取图、定时器、时钟与日志经依赖注入，两端用各自的平台实现装配同一份逻辑。
  */
 import {
   THINKING_BUBBLE,
@@ -88,11 +87,7 @@ interface LoadedImage {
   aspect: number;
 }
 
-/**
- * 陪伴演出状态机
- * 门控、token 竞态、回退 default、气泡定时器、生成相位与瞬切全部收在这里，
- * 状态经构造时注入的发布回调交出去，自身不依赖任何状态库
- */
+/** 陪伴演出状态机，状态经构造时注入的发布回调交出去，自身不依赖任何状态库 */
 export class PerformanceEngine<TTimer> {
   private state = INITIAL_STATE;
   /** 换脸请求的递增令牌，只认最后一次 */
@@ -332,7 +327,6 @@ export class PerformanceEngine<TTimer> {
     }, BUBBLE_FADE_MS);
   }
 
-  /** 思考气泡是否该在线，开关开着且相位在思考或写作 */
   private thinkingOnline(): boolean {
     return (
       this.thinkingEnabled &&

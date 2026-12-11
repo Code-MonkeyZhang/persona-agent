@@ -1,13 +1,7 @@
 /**
- * @file preload 脚本 - 主进程与渲染进程之间的安全桥接层
+ * @fileoverview preload 脚本 - 主进程与渲染进程之间的安全桥接层
  *
- * preload 运行在有 Node.js 权限的特殊环境中，
- * 通过 contextBridge 将以下操作暴露到 window.api：
- * - 系统文件夹选择器
- * - 后端服务地址查询
- * - 日志代理写入
- * - 窗口控制
- * - 网络代理请求
+ * preload 运行在有 Node.js 权限的特殊环境中，通过 contextBridge 把下面定义的 API 暴露到 window.api。
  */
 import { contextBridge, ipcRenderer } from 'electron';
 import { electronAPI } from '@electron-toolkit/preload';
@@ -30,10 +24,6 @@ function subscribeBoolean(
   return () => ipcRenderer.removeListener(channel, listener);
 }
 
-/**
- * 暴露给渲染进程的 API 集合，前端通过 window.api.xxx() 调用
- * 每个方法底层通过 ipcRenderer.invoke 向主进程发送 IPC 消息
- */
 const api: WindowAPI = {
   /**
    * 弹出系统原生的文件夹选择对话框
@@ -51,7 +41,7 @@ const api: WindowAPI = {
 
   /**
    * 查询设备清单，主进程 devices.json 的只读镜像。
-   * @returns 设备条目数组，本机置顶
+   * @returns 设备条目数组
    */
   getDevices: () => ipcRenderer.invoke(IPC.GET_DEVICES),
 
@@ -80,13 +70,13 @@ const api: WindowAPI = {
 
   /**
    * 发起主机切换，主进程内串行原子执行。
-   * @param target - 目标主机标识与地址，本机传 local
+   * @param target - 目标主机的 hostId 与地址，切回本机时地址传 null
    */
   switchHost: (target: { hostId: string; address: string | null }) =>
     ipcRenderer.invoke(IPC.SWITCH_HOST, target),
 
   /**
-   * 订阅连接变更推送，切换完成时触发。
+   * 订阅主进程的连接变更推送，连接落位与核身回写时都会触发。
    * @returns 退订函数
    */
   onConnectionChanged: (callback: (snapshot: ConnectionSnapshot) => void) => {
@@ -101,7 +91,7 @@ const api: WindowAPI = {
   },
 
   /**
-   * 让前端通过主进程写入日志 的传递
+   * 把前端的日志转给主进程写入
    * @param level - 日志级别
    * @param args - 日志内容
    */
@@ -151,7 +141,7 @@ const api: WindowAPI = {
   openPath: (filePath) => ipcRenderer.invoke(IPC.OPEN_PATH, filePath),
 
   /**
-   * 把上传落定的图片字节种进当前连接设备的图片缓存。
+   * 把上传落定的附件字节种进当前连接设备的附件缓存。
    * 主进程校验字节哈希后落盘，失败静默返回 false 不影响发送。
    */
   attachmentSeed: (hash, data) =>
@@ -159,13 +149,12 @@ const api: WindowAPI = {
   attachmentOpen: (hash, name) =>
     ipcRenderer.invoke(IPC.ATTACHMENT_OPEN, hash, name),
 
-  /** 窗口控制方法集合，每个方法通过 IPC 转发到主进程执行。 */
   windowControls: {
     minimize: () => ipcRenderer.invoke(IPC.WINDOW_MINIMIZE),
     maximize: () => ipcRenderer.invoke(IPC.WINDOW_MAXIMIZE),
     unmaximize: () => ipcRenderer.invoke(IPC.WINDOW_UNMAXIMIZE),
     close: () => ipcRenderer.invoke(IPC.WINDOW_CLOSE),
-    /** 把主窗口唤到前面，小窗右键菜单里的显示主窗口 用 */
+    /** 把主窗口唤到前面，供小窗右键菜单的显示主窗口使用 */
     showMain: () => ipcRenderer.invoke(IPC.WINDOW_SHOW_MAIN),
     isMaximized: () =>
       ipcRenderer.invoke(IPC.WINDOW_IS_MAXIMIZED) as Promise<boolean>,
@@ -173,7 +162,7 @@ const api: WindowAPI = {
     /**
      * 监听窗口最大化事件
      * @param callback - 状态变化时的回调函数，接收最新的最大化状态
-     * @returns 取消监听的函数，调用后移除监听器 避免内存泄漏
+     * @returns 取消监听函数
      */
     onMaximizedChange: (callback) => {
       const listener = (_: Electron.IpcRendererEvent, isMaximized: boolean) =>
@@ -303,11 +292,6 @@ const api: WindowAPI = {
   },
 };
 
-/**
- * 通过 contextBridge 将 API 挂载到渲染进程的全局对象上
- * - window.electron: Electron 官方工具 API
- * - window.api: 上面定义的自定义业务 API
- */
 try {
   contextBridge.exposeInMainWorld('electron', electronAPI);
   contextBridge.exposeInMainWorld('api', api);

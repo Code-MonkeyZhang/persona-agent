@@ -1,6 +1,5 @@
 /**
- * @file mini/useMiniSession.ts
- * @description 小窗固定绑定当前 agent 的常驻聊天。装配顺序是定 agent、设指针、读镜像、恢复表情、订阅、清未读，agent 列表变了或者换了 agent 就重新走一遍
+ * @fileoverview 小窗固定绑定当前 agent 的常驻聊天，agent 列表变了或者换了 agent 就重新走一遍
  */
 
 import { useEffect } from 'react';
@@ -12,7 +11,7 @@ import { usePerformanceStore } from '../stores/performanceStore';
 import { useSessionStore } from '../stores/sessionStore';
 import { readStoredMiniAgentId, useMiniStore } from './miniStore';
 
-/** 每个 agent 的常驻聊天会话 id，服务端启动时就建好了 */
+/** 服务端启动时就为每个 agent 建好了常驻聊天会话 */
 export function chatSessionId(agentId: string): string {
   return `chat-${agentId}`;
 }
@@ -22,7 +21,7 @@ export function chatSessionId(agentId: string): string {
  * - 定 agent。小窗上次选的还在列表里就用它，不在就读小窗存过的，再没有就读主窗口上次的，最后才是列表第一个
  * - 本窗口的 agentStore 也指到同一个 agent，立绘引擎取图读的是它。用 setState 不调 switchAgent，后者会把选择写进两个窗口共用的键
  * - 会话状态没初始化过就读镜像初始化，镜像里没有就先初始化成空，等缓存变更到了再补
- * - 恢复会话上记着的表情。表情每次绑定都恢复，引擎只记立绘名不记图属于哪个角色，不恢复的话换了 agent 屏幕上还是上一个角色的图
+ * - 恢复会话上记着的表情
  * - 订阅事件流，把未读清掉
  */
 export function useMiniSession(): void {

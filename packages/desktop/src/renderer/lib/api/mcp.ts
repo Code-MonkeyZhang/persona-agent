@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/api/mcp.ts
- * @description MCP 接口 - 服务器清单、重连与 OAuth 授权，以及商城 MCP 的安装与卸载
+ * @fileoverview MCP 接口，服务器清单、重连与 OAuth 授权，以及商城 MCP 的安装与卸载
  */
 
 import type {
@@ -19,7 +18,7 @@ interface ListMcpsResponse {
   servers: McpServerInfo[];
 }
 
-/** GET /mcps 每条多了 logoUrl, 后端拼的 CDN 地址, 无 logo 时为 undefined */
+/** GET /mcps 每条多了 logoUrl，后端拼的 CDN 地址，无 logo 时为 undefined */
 export interface McpMarketplaceItem extends McpMarketplaceEntry {
   logoUrl?: string;
 }
@@ -37,7 +36,7 @@ interface InstallMcpResponse {
 }
 
 /**
- * 获取已连接的 MCP 服务器列表。
+ * 获取 MCP 服务器列表。
  * 图标地址经相对路径补全，已装商品走本机服务，断网也能显示。
  * @returns MCP 服务器数组
  */
@@ -63,7 +62,7 @@ export async function reconnectMcp(name: string): Promise<void> {
 
 /**
  * 启动指定 MCP 服务器的 OAuth 授权流程。
- * 返回授权 URL，前端应使用 shell.openExternal 打开浏览器。
+ * 前端用 window.api.openExternal 打开浏览器。
  * @param name - MCP 服务器名称
  * @returns 包含授权 URL 的对象
  */
@@ -87,10 +86,6 @@ export async function getMcpOAuthStatus(name: string): Promise<McpOAuthStatus> {
   );
 }
 
-/**
- * 拉取 MCP 商城清单。
- * @returns 商城条目数组，每条含 logoUrl
- */
 export async function listMarketplaceMcps(): Promise<McpMarketplaceItem[]> {
   const data = await requestJson<ListMarketplaceMcpsResponse>(
     '/api/marketplace/mcps',

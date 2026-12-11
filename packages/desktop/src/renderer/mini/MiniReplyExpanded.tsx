@@ -1,11 +1,7 @@
 /**
- * @file mini/MiniReplyExpanded.tsx
- * @description 回复气泡展开以后的那一块
+ * @fileoverview 回复气泡展开以后的那一块
  * 用的是主窗口实时步骤浮层同一个底座，radix Dialog 经 Dialog 包装，动画、Esc、点外面、焦点圈都是现成的，差的是位置和颜色
- * 头上一行从左到右三样，带图标的「回复内容」标签、复制全文的按钮、最右的叉，下面直接是整段文字，放不下在里面滚，两头各 24 渐隐
- * 按住头上一行挪是拖窗，按下没挪就松开什么都不做，按在按钮和链接上不拖，规则在 useWindowDrag 里。正文不拖窗，它用来选字
  * 小窗根上全局禁了选字，正文这一处单独放开，选中的字右键菜单里有一项复制
- * 浮层挂进带缩放的那一层而不是 body，fixed 定位以那一层为准，窗口缩放时它跟着变
  */
 
 import { useTranslation } from 'react-i18next';
@@ -27,11 +23,10 @@ import { logger } from '../lib/logger';
 import { DRAG_THRESHOLD_PX, FADE_SIZE } from './geometry';
 import { ReplyContextMenu } from './ReplyContextMenu';
 
-/** 头上一行里复制钮和叉共用的样子，28 乘 28 */
 const HEADER_BUTTON =
   'w-7 h-7 rounded-md grid place-items-center transition-colors text-white/65 hover:text-white hover:bg-white/10';
 
-/** 展开那块的收起原因，排查时能看出是哪条路收的 */
+/** 排查时能看出是哪条路收的 */
 type CollapseReason = 'close button' | 'escape' | 'outside';
 
 interface MiniReplyExpandedProps {
@@ -42,7 +37,9 @@ interface MiniReplyExpandedProps {
   onClose: () => void;
 }
 
-/** 展开的那一块。左 8 上 8 宽 234，下沿停在 367，离输入框段的上沿还有 6，底部偏移的 73 就是这么来的 */
+/**
+ * 左 8 上 8 宽 234，下沿停在 367，离输入框段的上沿还有 6，底部偏移的 73 就是这么来的
+ */
 export function MiniReplyExpanded({
   content,
   container,
@@ -51,7 +48,6 @@ export function MiniReplyExpanded({
   const { t } = useTranslation();
   const { scrollRef, maskImage } = useScrollFade(FADE_SIZE);
 
-  /** 三条收起的路都经这里，各记一条原因 */
   const collapse = (reason: CollapseReason): void => {
     logger.info('MiniBubble', `reply expanded collapsed, reason=${reason}`);
     onClose();

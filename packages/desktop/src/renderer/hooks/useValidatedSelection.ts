@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/hooks/useValidatedSelection.ts
- * @description 选中项失效自动修正的通用 hook
+ * @fileoverview 选中项失效自动修正的通用 hook
  * 列表详情类页面共用，卸载选中项、切换数据源、首次进入都由同一处修正覆盖
  */
 
@@ -8,7 +7,6 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { logger } from '../lib/logger';
 
 /**
- * 持有选中值并在失效时自动回退。
  * 失效的值只清不写，回退值每次渲染按当前数据推导，不进状态。
  * 回退值是对象时每次推导都是新引用，写进状态会让下一次校验再写一次，数据为空时就无限重渲染。
  * @param isValid - 判定当前值是否仍有效

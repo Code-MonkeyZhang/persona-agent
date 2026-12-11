@@ -1,10 +1,8 @@
 /**
- * @file 输入框附件状态
- * 管理草稿区图片与文件的选择、删除、上限与发送期压缩上传
- * 草稿期纯本地零上传，objectURL 做预览，图片与文件按声明的 MIME 分流不做字节校验
- * 压缩与上传都发生在发送动作里，图片落定后把字节种进图片缓存，失败静默不影响发送
- * 失败单项可重试，重试只重传失败项
- * 发送时地址所有权移交给消息，clear 不回收，仅从草稿删除时 revokeObjectURL
+ * @fileoverview 输入框附件状态
+ * 管理草稿区图片与文件的选择、删除、上限与发送期压缩上传。
+ * 草稿期纯本地零上传，objectURL 做预览，图片与文件按声明的 MIME 分流不做字节校验。
+ * 压缩与上传都发生在发送动作里，落定后把字节种进当前设备的附件缓存，种入失败静默不影响发送。
  */
 import { useCallback, useRef, useState } from 'react';
 import type { UIAttachment } from '../types/chat';
@@ -29,7 +27,7 @@ interface UseAttachmentsOptions {
 
 /**
  * 单项压缩后上传落定，返回成功与否的补丁。
- * 附件落定后把字节经 IPC 种进当前连接设备的附件缓存，发过的附件重启后不再回下载。
+ * 附件不分图片与文件，落定后把字节经 IPC 种进当前连接设备的附件缓存，发过的重启后不再回下载。
  */
 async function settleUpload(
   item: UIAttachment,
@@ -67,7 +65,6 @@ async function settleUpload(
       format: uploaded.format,
       size: uploaded.size,
     });
-    // 附件不分图片与文件，上传落定一律种进当前设备的缓存，发过的重启后离线可开
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const seeded = await window.api?.attachmentSeed(uploaded.hash, bytes);
     logger.info('Attachment seeded to cache', {
@@ -100,7 +97,6 @@ export function useAttachments({
   /** 原始 File 的挂靠表，压缩与上传在发送期才需要它 */
   const filesRef = useRef(new Map<string, File>());
 
-  /** 更新单项的局部字段 */
   const patchItem = useCallback((id: string, patch: Partial<UIAttachment>) => {
     setItems((prev) =>
       prev.map((im) => (im.id === id ? { ...im, ...patch } : im))

@@ -1,7 +1,7 @@
 /**
  * @fileoverview MiniWindowController 的行为测试。
  * 假的窗口类用 EventEmitter 充并记录调用，electron 的 screen 用 mock，store 用 Map 充，去抖用假定时器推进。
- * 钉住开关的记录与启动时照着来、位置记忆、夹回工作区、档位在开着和没开着两种情况下的表现、悬停显示与小窗置顶的读写与通知，以及拖窗的来源校验、位移算式与小数坐标的取整。
+ * 钉住开关的记录与启动时照着来、位置记忆、夹回工作区的时机与位置在别的显示器上时不夹、档位在开着和没开着两种情况下的表现、悬停显示与小窗置顶的读写与通知，以及拖窗的来源校验、位移算式与小数坐标的取整。
  */
 
 import {
@@ -14,6 +14,7 @@ import {
   type Mock,
 } from 'vitest';
 import { EventEmitter } from 'node:events';
+import { screen } from 'electron';
 import type { BrowserWindow, Rectangle, WebContents } from 'electron';
 import type Store from 'electron-store';
 
@@ -23,6 +24,7 @@ vi.mock('electron', () => ({
   screen: {
     getDisplayMatching: vi.fn(() => ({ workArea })),
     getPrimaryDisplay: vi.fn(() => ({ workArea })),
+    getAllDisplays: vi.fn(() => [{ workArea }]),
   },
 }));
 
@@ -159,6 +161,22 @@ describe('MiniWindowController', () => {
     expect(createMiniWindow).toHaveBeenCalledWith({
       x: 1190,
       y: 460,
+      width: 250,
+      height: 440,
+    });
+  });
+
+  it('存下来的位置在另一块显示器上时原样建窗，不夹回', () => {
+    const second = { x: 1440, y: 0, width: 1920, height: 1080 };
+    vi.mocked(screen.getAllDisplays).mockReturnValueOnce([
+      { workArea },
+      { workArea: second },
+    ] as ReturnType<typeof screen.getAllDisplays>);
+    store.set(BOUNDS_KEY, { x: 1600, y: 300 });
+    controller.open();
+    expect(createMiniWindow).toHaveBeenCalledWith({
+      x: 1600,
+      y: 300,
       width: 250,
       height: 440,
     });
