@@ -32,7 +32,6 @@ function backoffMsFrom(resp: Response): number {
   return Math.min(seconds * 1000, MAX_BACKOFF_MS);
 }
 
-/** 剩余冷却秒数，向上取整且最小为 1；用于拼进错误信息提示用户稍后重试 */
 function remainingBackoffSeconds(): number {
   return Math.max(1, Math.ceil((backoffUntil - Date.now()) / 1000));
 }

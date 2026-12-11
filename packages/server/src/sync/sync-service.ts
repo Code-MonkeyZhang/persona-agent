@@ -31,7 +31,6 @@ interface MessageRow {
   data: string;
 }
 
-/** 构建全量快照，latestSeq 之后的新变化由客户端经变更流补齐。 */
 export function buildSnapshot(): SyncSnapshot {
   const db = getDb();
 

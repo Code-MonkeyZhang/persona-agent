@@ -1,6 +1,4 @@
-/**
- * @fileoverview Shared utilities for router handlers.
- */
+/** @fileoverview 路由处理函数共用的工具。 */
 
 import type {
   Request,
@@ -45,18 +43,13 @@ function toErrorBody(error: AppError): { error: string; code?: string } {
     : { error: error.message };
 }
 
-/**
- * 图片上传共用的 multer 实例。
- *
- * - 限制单文件 5MB
- * - 仅放行白名单内 MIME，其余以 400 拒绝
- */
+/** 图片上传共用的 multer 实例，限制单文件 5MB。 */
 export const imageUpload = multer({
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: imageFileFilter,
 });
 
-/** Helper to extract string param from Express req.params */
+/** 从 Express 的 req.params 里取字符串参数。 */
 export function getParam(
   value: string | string[] | undefined
 ): string | undefined {
@@ -66,7 +59,7 @@ export function getParam(
 /**
  * 包装路由处理函数，统一捕获异常并格式化错误响应。
  *
- * - `AppError`（业务错误）使用其自带的 statusCode，4xx 不记日志、5xx 记日志。
+ * - `AppError` 按自带的 statusCode 响应，业务错误和服务端错误一样记日志。
  * - 其他异常统一返回 500 并记录日志。
  *
  * asyncHandler 自行捕获并响应，不依赖全局 error middleware，
@@ -99,11 +92,7 @@ export function asyncHandler(
 
 /**
  * 校验必填参数。缺失时抛出 `AppError(400)`，存在时返回收窄后的 string。
- *
- * 使用方式：`const id = requireParam(getParam(req.params['id']), 'Agent ID');`
- *
- * @param value - 参数值
- * @param name - 参数显示名称（用于错误消息）
+ * @param name - 参数显示名称，拼进错误消息
  * @returns 收窄为 string 类型的参数值
  * @throws {AppError} 参数缺失时抛出 400
  */

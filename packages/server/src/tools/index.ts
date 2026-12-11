@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for tools module.
- */
+/** @fileoverview 工具模块的对外出口。 */
 
 export type { ToolResult, Tool } from './base.js';
 

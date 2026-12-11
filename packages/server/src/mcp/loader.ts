@@ -1,10 +1,4 @@
-/**
- * @fileoverview Parallel MCP server loader.
- *
- * Connects to all configured MCP servers concurrently at startup.
- * Each connection is independent - a single failure does not affect others.
- * For remote servers with URLs, creates OAuth providers for authentication support.
- */
+/** @fileoverview 并行装载 MCP 服务，各连接相互独立，单个失败不影响其余。 */
 
 import * as net from 'node:net';
 import { Logger } from '../util/logger.js';
@@ -23,7 +17,7 @@ export interface ConnectResult {
   needsAuth?: boolean;
   oauthUrl?: string;
   serverConn?: MCPServerConnection;
-  /** Agent App 分配到的 HTTP 端口（仅 agentApp:true 时有值） */
+  /** Agent App 分配到的 HTTP 端口，仅 agentApp 为 true 时有值 */
   appPort?: number;
 }
 
@@ -31,7 +25,7 @@ export interface ConnectResult {
  * 分配一个可用的本地端口号。
  *
  * 通过让操作系统选择空闲端口再立即关闭来获取端口号。
- * 存在极小竞态，关闭后到子进程绑定之间可能被其他进程抢占，MVP 阶段可接受。
+ * 存在极小竞态，关闭后到子进程绑定之间可能被其他进程抢占，这一点可以接受。
  */
 function allocatePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -56,10 +50,8 @@ export interface ConnectHandlers {
 }
 
 /**
- * Connect to a single MCP server and return its connection result.
- * For remote servers (URL-based), creates an OAuth provider for authentication.
- * For Agent App servers, allocates an HTTP port and passes it via APP_PORT env.
- *
+ * 连接单个 MCP 服务并返回连接结果。
+ * 带 URL 的远程服务会创建 OAuth provider 用于鉴权，Agent App 服务会分配一个 HTTP 端口并经 APP_PORT 环境变量传入。
  * @param handlers - 池侧回调，按服务绑定后透传给连接对象
  */
 export async function connectOne(
@@ -149,11 +141,11 @@ export async function connectOne(
 }
 
 /**
- * Connect to all configured MCP servers in parallel.
+ * 启动时并行连接全部已配置的 MCP 服务。
  *
- * @param serverConfigs - Map of server name -> config
+ * @param serverConfigs - 服务名到配置的映射
  * @param handlersFor - 按服务名取回调集合，装载与运行时新增共用
- * @returns Array of connection results
+ * @returns 每个服务一条连接结果
  */
 export async function connectAllServers(
   serverConfigs: Map<string, McpServerConfig>,

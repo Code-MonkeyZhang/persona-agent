@@ -1,8 +1,8 @@
 /**
  * @fileoverview memory 工具壳，四个动作各自一个类。
  *
- * write、update、forget、search 共用 MemoryStore 与 shared 的输入校验，
- * 参数表按动作拆小，参数说明不再声明服务于哪个动作，模型选中功能就选中了参数表。
+ * write、update、forget、search 共用 MemoryStore，write 与 update 走 shared 的输入校验，
+ * 参数表按动作拆小，参数说明不声明服务于哪个动作，模型选中功能就选中了参数表。
  * 返回文本是英文框架词加条目原文语言，模型读得懂即可，不抛异常，
  * 参数错误统一回 success false 加 error 说明。
  */

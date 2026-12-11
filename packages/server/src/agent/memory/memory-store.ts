@@ -1,16 +1,9 @@
 /**
  * @fileoverview Agent 记忆存储：每行一条记忆条目的 memory.jsonl。
  *
- * 存储结构：
- * ```
- * ├── memory.jsonl   # 每行一个八字段条目对象，无外层包装
- * └── .next_uid      # 已分配出去的最大编号，只进不退
- * ```
- *
- * 写路径全同步纪律：三个写方法全程同步 fs API，方法体内不插任何
- * await。同步方法在单线程运行时里不可分割，同人格双端同时写实际
- * 在事件循环里排队执行，单进程内不存在丢更新窗口。这条不变量以
- * 单进程为前提，将来引入多进程需重审。
+ * 写路径全同步纪律：三个写方法全程同步 fs API，方法体内不插任何 await。
+ * 同步方法在单线程运行时里不可分割，同人格双端同时写实际在事件循环里排队执行，单进程内不存在丢更新窗口。
+ * 这条不变量以单进程为前提，将来引入多进程需重审。
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -75,8 +68,6 @@ export class MemoryStore {
     }
   }
 
-  // ===== 条目存储 API =====
-
   /** 全量条目，编号升序，坏行跳过 */
   listEntries(): MemoryEntry[] {
     return this.readEntriesFile();
@@ -102,9 +93,7 @@ export class MemoryStore {
   /**
    * 新增一条记忆。
    *
-   * 写路径走全同步纪律，方法体内无 await。查重三步是 trim、toLowerCase、
-   * content 全等，只比 content 不比 keys。工具通道走前置查重，用户通道
-   * 传 skipDedup 想记重复随他。时间章在此盖，write 双时间戳同值。
+   * 写路径全同步，方法体内不插 await，原因见文件头。工具通道走前置查重，用户通道传 skipDedup 想记重复随他。时间章在此盖，write 双时间戳同值。
    */
   writeEntry(
     input: MemoryWriteInput,
@@ -159,9 +148,7 @@ export class MemoryStore {
   /**
    * 按编号改一条记忆，patch 只含给出的字段。
    *
-   * 写路径走全同步纪律，方法体内无 await。update 只刷新 updatedAt。
-   * patch 含 content 时跑同一套查重，撞重且不是自己这条则拒绝，
-   * 防止改出两条同文条目。
+   * 写路径全同步，方法体内不插 await，原因见文件头。update 只刷新 updatedAt。patch 含 content 时跑同一套查重，撞重且不是自己这条则拒绝，防止改出两条同文条目。
    */
   updateEntry(uid: number, patch: MemoryUpdateInput): MemoryUpdateResult {
     const entries = this.readEntriesFile();
@@ -213,7 +200,7 @@ export class MemoryStore {
   /**
    * 按编号删一条记忆，遗忘当场生效。
    *
-   * 写路径走全同步纪律，方法体内无 await。编号不回收。
+   * 写路径全同步，方法体内不插 await，原因见文件头。编号不回收。
    */
   forgetEntry(uid: number): boolean {
     const entries = this.readEntriesFile();
@@ -234,8 +221,7 @@ export class MemoryStore {
    * 关键词查，查询串按空白切词，任一词在 title、content 或 keys 命中即返回。
    *
    * 大小写不敏感，空查询列全部启用条目，带查询查全量含停用，
-   * 供模型在 update 与 forget 前找回 uid。整串当连续子串匹配的旧
-   * 语义会让多词查询必然落空，故改为分词后任一命中。
+   * 供模型在 update 与 forget 前找回 uid。整串连续子串匹配会让多词查询落空，所以分词后任一命中。
    */
   searchEntries(query: string, limit = 20): MemoryEntry[] {
     const entries = this.readEntriesFile();

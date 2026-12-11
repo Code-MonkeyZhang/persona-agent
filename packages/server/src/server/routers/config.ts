@@ -1,10 +1,4 @@
-/**
- * @fileoverview HTTP routes for configuration management.
- *
- * Routes:
- * - GET /api/config - Get current configuration
- * - PUT /api/config - Update configuration
- */
+/** @fileoverview 配置管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import {
@@ -24,7 +18,7 @@ export function createConfigRouter(): Router {
 
   /**
    * GET /api/config
-   * Retrieves the current configuration from config.yaml
+   * 读取 config.yaml 里的当前配置
    */
   router.get(
     '/',
@@ -36,8 +30,7 @@ export function createConfigRouter(): Router {
 
   /**
    * PUT /api/config
-   * Updates the configuration and saves to config.yaml.
-   * After saving, immediately updates Logger's enabled state and the narration switch.
+   * 更新配置并写回 config.yaml，保存后立即更新 Logger 的开关和叙述开关。
    * compression 节缺省时逐键保留文件现值，threshold 钳制 1 到 100。
    */
   router.put(
@@ -86,7 +79,6 @@ export function createConfigRouter(): Router {
       };
       saveConfig(configPath, config);
 
-      // Dynamically update Logger's enabled state
       Logger.setEnabled(enableLogging);
       setToolNarration(config.enableToolNarration);
 

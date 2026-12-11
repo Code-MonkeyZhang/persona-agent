@@ -1,12 +1,8 @@
 /**
  * @fileoverview Agent 商城安装编排。
  *
- * installAgentFromMarketplace：
- *   下载商品包到临时目录 → 解析 config.json → 防御性清理 → 创建 Agent → 复制资产 → 清理临时目录。
- *
- * 和 Skill / MCP 安装的关键区别：Agent 的 ID 由 createAgentConfig 自动生成, 格式 xxxxxxxx-YYYYMMDD-HHmmss,
+ * 和 Skill / MCP 安装的关键区别：Agent 的 ID 由 createAgentConfig 自动生成，格式 xxxxxxxx-YYYYMMDD-HHmmss，
  * 安装前不知道目标目录路径，因此必须先下到临时目录，拿到 ID 后再复制资产过去。
- * 详见实现计划文档「阶段 2 - 临时目录方案」。
  */
 
 import * as fs from 'node:fs';
@@ -23,16 +19,14 @@ import type { AgentMarketplaceEntry } from '@persona/shared';
 /**
  * 从商城安装一个 Agent。
  *
- * 流程：下载商品包到临时目录 → 解析 config.json → 防御性清理系统字段 →
- * 校验 → createAgentConfig, 生成新 ID + 建目录树 → 复制 assets + 语音样本 → 清理临时目录。
+ * 流程：下载商品包到临时目录，解析 config.json，清理系统字段，校验，由 createAgentConfig 生成新 ID 并建目录树，复制 assets，清理临时目录。
  *
- * 卡片展示图与聊天头像统一取自 assets/avatar.png，随 assets 目录一起复制，无需单独处理。
+ * 卡片展示图与聊天头像统一取自 assets/avatar.png，随 assets 目录一起复制。
  *
- * 重名拦截在路由层处理, 同一模板只能装一次; 此处写入 marketplaceSource
- * 供商城"已安装"判定使用。
+ * 重名拦截在路由层处理，同一模板只能装一次。这里写入 marketplaceSource，供商城判断是否已安装。
  *
  * @param entry Agent 清单条目
- * @returns 新创建的 AgentConfig, 含自动生成的 ID
+ * @returns 新创建的 AgentConfig，含自动生成的 ID
  * @throws 下载失败、config.json 缺失或非法时抛出
  */
 export async function installAgentFromMarketplace(
@@ -52,7 +46,6 @@ export async function installAgentFromMarketplace(
     await downloadPackage(entry.path, tempDir);
     Logger.log('MARKETPLACE', `Downloaded '${name}' to ${tempDir}`);
 
-    // - 读 config.json
     const configPath = path.join(tempDir, 'config.json');
     if (!fs.existsSync(configPath)) {
       throw new Error('Agent package missing config.json');
@@ -62,7 +55,7 @@ export async function installAgentFromMarketplace(
       unknown
     >;
 
-    // - 读 systemPrompt.md 注入 raw，config.json 不再包含该字段
+    // - 读 systemPrompt.md 注入 raw，config.json 不包含该字段
     const promptPath = path.join(tempDir, 'systemPrompt.md');
     if (fs.existsSync(promptPath)) {
       raw['systemPrompt'] = fs.readFileSync(promptPath, 'utf-8');
@@ -101,7 +94,6 @@ export async function installAgentFromMarketplace(
     Logger.log('MARKETPLACE', `Agent '${name}' installed successfully`);
     return agent;
   } finally {
-    // 无论成功还是失败，都清理临时目录
     try {
       fs.rmSync(tempDir, { recursive: true });
     } catch {

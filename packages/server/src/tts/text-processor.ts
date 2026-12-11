@@ -1,10 +1,7 @@
 /**
- * @fileoverview TTS text processing: rule-based cleaning + optional LLM compression/translation.
- *
- * Pipeline: cleanText() → threshold/language check → at most one LLM call → fallback to cleaned text.
- * Fixed instructions live in agent/prompt/tts-*.txt as the system prompt; the dynamic
- * compress-threshold instruction and the raw text form the user message.
- * All prompt files are written in English for maximum LLM comprehension accuracy.
+ * @fileoverview TTS 文本处理，规则清洗加可选的 LLM 压缩与翻译。
+ * 流水线是 cleanText 清洗、阈值与语言判断、至多一次 LLM 调用，失败回落到清洗后的文本。
+ * 固定指令放在 agent/prompt/tts-*.txt 当系统提示词，动态的压缩阈值指令和清洗后的文本组成用户消息，提示词文件全部用英文写，模型理解最准。
  */
 
 import { Logger } from '../util/logger.js';
@@ -17,9 +14,7 @@ import TTS_EN_PROMPT from '../agent/prompt/tts-en.txt';
 import TTS_JA_PROMPT from '../agent/prompt/tts-ja.txt';
 import TTS_GENERIC_PROMPT from '../agent/prompt/tts-generic.txt';
 
-/**
- * Rule-based text cleaning: strip Markdown, code blocks, HTML tags, emoji, and normalize whitespace.
- */
+/** 按规则清洗文本，去掉 Markdown、代码块、HTML 标签和 emoji，规范空白字符。 */
 export function cleanText(text: string): string {
   let out = text;
 
@@ -48,16 +43,11 @@ export function cleanText(text: string): string {
 }
 
 /**
- * Process text for TTS playback.
- *
- * - Always applies rule-based cleaning.
- * - If text is within threshold AND no target language → returns cleaned text immediately.
- * - Otherwise calls the session's LLM once (compress to threshold + translate if needed).
- * - On LLM failure, falls back to cleaned text.
- *
- * @param text - Raw assistant message text
- * @param options - Processing options
- * @returns Text ready for TTS synthesis
+ * 处理文本供 TTS 播放，先做规则清洗。
+ * - 清洗后不超阈值且没有目标语言时直接返回清洗结果
+ * - 否则调用一次 LLM，按需压缩到阈值内并翻译，失败回落到清洗后的文本
+ * @param text - 助手消息的原文
+ * @returns 可直接送 TTS 合成的文本
  */
 export async function processTextForTTS(
   text: string,
@@ -136,7 +126,7 @@ export async function processTextForTTS(
   return final;
 }
 
-/** Dedicated translation prompts per known language */
+/** 已知语言各自的专用翻译提示词 */
 const TRANSLATE_PROMPTS: Record<string, string> = {
   zh: TTS_ZH_PROMPT,
   en: TTS_EN_PROMPT,
@@ -144,11 +134,8 @@ const TRANSLATE_PROMPTS: Record<string, string> = {
 };
 
 /**
- * Select the system prompt: compress-only template without a target language,
- * dedicated template for known languages, generic template with the language
- * name filled in otherwise.
- *
- * @param language - Target language; undefined or 'default' means no translation
+ * 选系统提示词，没有目标语言时用只压缩的模板，已知语言用专用模板，其余用填入语言名的通用模板。
+ * @param language - 目标语言，undefined 或 default 表示不翻译
  */
 function selectSystemPrompt(language?: string): string {
   if (!language || language === 'default') return TTS_COMPRESS_PROMPT;
@@ -159,12 +146,9 @@ function selectSystemPrompt(language?: string): string {
 }
 
 /**
- * Build the user message: the dynamic compress-threshold instruction when over
- * threshold, followed by the text to process.
- *
- * @param text - Cleaned text
- * @param threshold - Character count that triggers compression
- * @param needCompress - Whether compression is needed
+ * 拼用户消息，超阈值时先带一句动态的压缩阈值指令，后面接待处理文本。
+ * @param text - 清洗后的文本
+ * @param threshold - 触发压缩的字符数
  */
 function buildUserMessage(
   text: string,

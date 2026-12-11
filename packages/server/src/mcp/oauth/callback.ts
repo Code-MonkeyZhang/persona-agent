@@ -1,8 +1,7 @@
 /**
- * @fileoverview Temporary local HTTP server for receiving OAuth callbacks.
+ * @fileoverview 接收 OAuth 回调的临时本地 HTTP 服务。
  *
- * Listens on a random port, waits for the browser to redirect back with
- * an authorization code, then shuts down.
+ * 监听随机端口，等浏览器带授权码重定向回来，收到后不自行关闭，由调用方 close 或五分钟超时收尾。
  */
 
 import * as http from 'node:http';
@@ -22,13 +21,13 @@ interface CallbackResult {
 }
 
 /**
- * Start a temporary HTTP server on a random port to receive the OAuth callback.
+ * 在随机端口起一个临时 HTTP 服务接收 OAuth 回调。
  *
- * The caller should:
- * - Read `result.port` to get the actual port number
- * - Configure the provider's redirect URL as `http://localhost:{port}/callback`
- * - Call `result.waitForCode()` to block until the code arrives (or timeout)
- * - Call `result.close()` when done
+ * 调用方的步骤：
+ * - 读 `result.port` 拿到实际端口
+ * - 把 provider 的重定向地址配成 `http://localhost:{port}/callback`
+ * - 调 `result.waitForCode()` 等授权码送达，它自身不会超时，超时由调用方处理
+ * - 用完调 `result.close()`
  */
 export function startCallbackServer(): Promise<CallbackResult> {
   let resolveCode: ((code: string) => void) | undefined;

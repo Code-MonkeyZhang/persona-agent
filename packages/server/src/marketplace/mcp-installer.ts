@@ -1,9 +1,4 @@
-/**
- * @fileoverview MCP 商城安装/卸载编排。
- *
- * installMcp：下载 → 读 mcp.json → 替换占位符 → 合并显示信息 → 写用户配置 → 连接池注册。
- * uninstallMcp：断连 + 出池 → 从配置删 → 删代码目录。
- */
+/** @fileoverview MCP 商城安装与卸载编排。 */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -21,20 +16,10 @@ import type { McpMarketplaceEntry } from '@persona/shared';
 import type { McpServerConfig } from '../mcp/types.js';
 
 /**
- * 替换 mcp.json 配置里的占位符。
- *
- * ${SERVERS_DIR} → servers 目录的绝对路径，自研代码型用
- *
- * 实现方式：先转义 serversDir，再 JSON.stringify → replaceAll → JSON.parse。
- * 这样一次性处理所有嵌套位置：command、args、cwd、env、headers 等，
- * 不需要递归遍历对象。
- *
- * serversDir 经 JSON.stringify 转义并去掉首尾引号后，得到可安全嵌入
- * JSON 字符串字面量的形式，使 Windows 路径的反斜杠被正确处理，避免
- * \U 等非法转义导致 JSON.parse 失败。
- *
- * 清单里的占位符统一用正斜杠拼接（${SERVERS_DIR}/xxx），Windows 上
- * 替换后会把正斜杠一并替换为平台分隔符，保证产物是原生分隔符路径。
+ * 替换 mcp.json 配置里的 ${SERVERS_DIR} 占位符为 servers 目录的绝对路径，自研代码型用。
+ * 整串替换一次性覆盖 command、args、env 等所有嵌套位置，不用递归遍历对象。
+ * serversDir 先经 JSON.stringify 转义再嵌入，Windows 路径的反斜杠才不会变成非法转义导致 JSON.parse 失败。
+ * 清单里的占位符统一用正斜杠拼接，Windows 上替换时把正斜杠一并换成平台分隔符，产物是原生分隔符路径。
  */
 function substitutePlaceholders(
   config: McpServerConfig,
@@ -53,9 +38,8 @@ function substitutePlaceholders(
 /**
  * 安装一个 MCP 商城商品。
  *
- * 流程：运行时拦截 → 下载文件夹 → 读 mcp.json → 替换 ${SERVERS_DIR}
- *       → 写用户配置 → uv sync 预装依赖 → 连接池注册。
- * 不自动分配给 Agent——分配是前端在 AgentToolsView 里做的事。
+ * 流程是运行时拦截、下载文件夹、读 mcp.json、替换占位符、写用户配置、uv sync 预装依赖、连接池注册。
+ * 不自动分配给 Agent，分配是前端在 AgentToolsView 里做的事。
  *
  * @param entry MCP 清单条目
  * @throws uv 缺失、mcp.json 解析失败、下载失败、uv sync 失败时抛出
@@ -78,15 +62,13 @@ export async function installMcp(entry: McpMarketplaceEntry): Promise<void> {
     }
   }
 
-  // 下载整个商品文件夹到 servers/<name>/
   const mcpDir = await downloadMcp(entry);
   Logger.log('MARKETPLACE', `Downloaded '${name}' to ${mcpDir}`);
 
-  // 读商品自带的 mcp.json
   const configPath = path.join(mcpDir, 'mcp.json');
   const rawConfig = readJsonFile<McpServerConfig | null>(configPath, null);
   if (!rawConfig) {
-    // mcp.json 不存在或解析不了——回滚已下载的文件
+    // mcp.json 不存在或解析不了，回滚已下载的文件
     Logger.log('MARKETPLACE', `mcp.json not found or invalid at ${configPath}`);
     fs.rmSync(mcpDir, { recursive: true });
     throw new Error('下载的 mcp.json 无法解析，请向作者反馈');
@@ -111,7 +93,6 @@ export async function installMcp(entry: McpMarketplaceEntry): Promise<void> {
   saveMcpServer(name, config);
   Logger.log('MARKETPLACE', `Saved config for '${name}' to user mcp.json`);
 
-  // uv sync 预装依赖，仅 command 为 uv 的 MCP 需要
   // 预装后 addServer 时 uv run 直接启动，不会超 60s 连接超时
   if (config.command === 'uv') {
     Logger.log('MARKETPLACE', `Pre-installing dependencies for '${name}'`);
@@ -126,17 +107,13 @@ export async function installMcp(entry: McpMarketplaceEntry): Promise<void> {
 /**
  * 卸载一个 MCP。
  *
- * 流程：断连 + 出池 → 从 mcp.json 删 → 删代码目录。
- *
  * @param name MCP 名字，等于文件夹名和 mcp.json 里的 key
  */
 export async function uninstallMcp(name: string): Promise<void> {
   Logger.log('MARKETPLACE', `Uninstalling MCP '${name}'`);
 
-  // 断连 + 从池中移除
   await removeServer(name);
 
-  // 从用户的 mcp.json 中删除
   deleteMcpServer(name);
 
   // 删除代码目录，自研型才有实质内容，远程型只有 logo + mcp.json

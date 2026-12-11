@@ -2,7 +2,7 @@
  * @fileoverview 定时任务调度器。
  *
  * - 计时器跟着服务端进程走，应用没开的时候不计时，上一进程错过的在启动巡检里收尾
- * - 每 15 秒巡检一次，到点先认领再投递，认领时就推进下一次，崩在中间这一次当错过，不会跑两遍
+ * - 每 15 秒巡检一次，到点先认领再投递，认领时就推进下一次
  * - 投递是把需求说明当作一条带来源的消息发进目标会话，用任务自己的模型跑一轮
  * - 任务不记失败，一轮跑成什么样只进日志
  */
@@ -22,18 +22,12 @@ import {
   sweepMissedTasks,
 } from './task-store.js';
 
-/** 巡检间隔，到点最多晚这么多触发 */
 const TICK_MS = 15_000;
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let managers: Map<string, SessionManager> | null = null;
-/** 正在投递中的任务编号，立即执行据此拒绝重复发起 */
 const inFlight = new Set<number>();
 
-/**
- * 启动调度器。先收尾上一进程留下的行，再起固定间隔的巡检。
- * 计时器 unref，不阻止进程退出。
- */
 export function startTaskScheduler(
   sessionManagers: Map<string, SessionManager>,
   now: Date = new Date()
@@ -54,7 +48,7 @@ export function startTaskScheduler(
   Logger.log('TASK', 'Scheduler started', { tickMs: TICK_MS });
 }
 
-/** 停掉巡检，退出收尾时调用。只清掉计时器，正在跑的那一轮交给退出预算处理 */
+/** 退出收尾时调用，只清计时器，正在跑的那一轮交给退出预算处理。 */
 export function stopTaskScheduler(): void {
   if (timer) clearInterval(timer);
   timer = null;
@@ -62,7 +56,7 @@ export function stopTaskScheduler(): void {
   Logger.log('TASK', 'Scheduler stopped');
 }
 
-/** 巡检一次，到点的任务逐个认领。导出供测试直接调用 */
+/** 导出供测试直接调用。 */
 export function runTick(now: Date): void {
   let due: TaskItem[];
   try {
@@ -84,7 +78,6 @@ export function runTick(now: Date): void {
 }
 
 /**
- * 认领并投递一个到点的任务。
  * 先推进下一次时间再去投递，记完以后进程崩了这一次就当错过，反过来会跑两遍。
  * 原定时间要在认领之前留住，认领后 nextRunAt 已经是推进后的值。
  */
@@ -117,7 +110,6 @@ export function runTaskNow(taskId: number): boolean {
   return true;
 }
 
-/** 目标会话所在的 manager 与会话 id。Agent 没有管理器，或者绑定的会话已经不在，返回 null */
 function resolveTarget(
   task: TaskItem
 ): { manager: SessionManager; sessionId: string } | null {
@@ -177,7 +169,6 @@ async function dispatch(task: TaskItem, dueAt?: number): Promise<void> {
       });
       return;
     }
-    // 任务不记失败，一轮结束只收尾一次性任务，成没成只进日志
     const updated = recordRun(task.id);
     Logger.log('TASK', result.success ? 'Run completed' : 'Run failed', {
       agentId: task.agentId,
@@ -187,7 +178,7 @@ async function dispatch(task: TaskItem, dueAt?: number): Promise<void> {
       status: updated?.status,
     });
   } catch (error) {
-    // 出错和正常结束一样收尾，任务不记失败
+    // 出错和正常结束一样收尾。
     recordRun(task.id);
     Logger.log('TASK', 'Dispatch threw', {
       agentId: task.agentId,

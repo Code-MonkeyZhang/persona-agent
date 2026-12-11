@@ -1,16 +1,4 @@
-/**
- * @fileoverview Marketplace 路由 —— 从 GitHub 仓库读清单、下载安装、卸载。
- *
- * Routes:
- * - GET    /api/marketplace/skills              - 拉取 Skill 清单
- * - POST   /api/marketplace/skills/:name/install - 下载安装
- * - DELETE /api/marketplace/skills/:name         - 卸载
- * - GET    /api/marketplace/mcps                 - 拉取 MCP 清单
- * - POST   /api/marketplace/mcps/:name/install   - 下载安装 MCP
- * - DELETE /api/marketplace/mcps/:name           - 卸载 MCP
- * - GET    /api/marketplace/agents               - 拉取 Agent 清单
- * - POST   /api/marketplace/agents/:name/install - 下载安装 Agent
- */
+/** @fileoverview Marketplace 路由，从 GitHub 仓库读清单、下载安装、卸载。 */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -80,14 +68,12 @@ export function createMarketplaceRouter(
         );
       }
 
-      // 重拉清单，按文件夹名找到条目
       const manifest = await fetchManifest();
       const entry = manifest.find((e) => folderNameOf(e) === name);
       if (!entry) {
         throw new AppError(404, `Skill "${name}" not found in marketplace`);
       }
 
-      // 下载
       const skillDir = await downloadSkill(entry);
 
       // 落盘商城元数据：清单里的显示名作者与图标只在此刻可得，SKILL.md 本身不带
@@ -101,7 +87,7 @@ export function createMarketplaceRouter(
       Logger.log('MARKETPLACE', `Wrote skill metadata for ${name}`);
 
       // 入池：listSkills 不扫目录，必须主动按名加载一次，否则商城"已安装"状态对不上。
-      // 若 getSkill 返回 undefined，说明下载下来的 SKILL.md 无法解析——回滚并报错。
+      // 若 getSkill 返回 undefined，说明下载下来的 SKILL.md 无法解析，回滚并报错。
       const loaded = getSkill(name);
       if (!loaded) {
         fs.rmSync(skillDir, { recursive: true });
@@ -144,8 +130,6 @@ export function createMarketplaceRouter(
     )
   );
 
-  // --- MCP 商城 ---
-
   /** GET /api/marketplace/mcps - 拉取 MCP 清单, 每条附带 logoUrl; 无 logo 时为 undefined, 前端用扳手兜底 */
   router.get(
     '/mcps',
@@ -166,7 +150,7 @@ export function createMarketplaceRouter(
   /**
    * POST /api/marketplace/mcps/:name/install
    * 下载 MCP 商品文件夹 → 读 mcp.json → 替换 ${SERVERS_DIR} → 写用户配置 → 连接池注册。
-   * 不自动分配给 Agent——用户装完后去 AgentToolsView 手动勾选。
+   * 不自动分配给 Agent，用户装完后去 AgentToolsView 手动勾选。
    *
    * 状态码：400 名字非法 / 409 已装过 / 404 清单无此条目 / 500 下载失败或 mcp.json 无法解析
    */
@@ -178,7 +162,6 @@ export function createMarketplaceRouter(
         throw new AppError(400, 'Invalid MCP name');
       }
 
-      // 重名拒绝
       if (getMcpServer(name)) {
         throw new AppError(
           409,
@@ -186,7 +169,6 @@ export function createMarketplaceRouter(
         );
       }
 
-      // 重拉清单，按文件夹名找到条目
       const manifest = await fetchMcpManifest();
       const entry = manifest.find((e) => folderNameOf(e) === name);
       if (!entry) {
@@ -195,7 +177,7 @@ export function createMarketplaceRouter(
 
       await installMcp(entry);
 
-      // 返回连接状态（installMcp 内部已经 addServer，查池拿状态）
+      // 返回连接状态，installMcp 内部已经 addServer，查池拿状态
       const server = getMcpServer(name);
       res.json({
         success: true,
@@ -222,8 +204,6 @@ export function createMarketplaceRouter(
       res.json({ success: true, name });
     })
   );
-
-  // --- Agent 商城 ---
 
   /** GET /api/marketplace/agents - 拉取 Agent 清单, 卡片图优先取条目 logo, 缺失回退 assets/avatar.png 与聊天头像共用 */
   router.get(
@@ -252,7 +232,7 @@ export function createMarketplaceRouter(
    *
    * 状态码：400 名字非法 / 404 清单无此条目 / 409 已安装 / 500 安装失败
    *
-   * 同一模板只能安装一次——已安装时返回 409，前端商城卡片也会显示"已安装"禁用按钮。
+   * 同一模板只能安装一次，前端商城卡片对已安装的模板显示禁用按钮。
    */
   router.post(
     '/agents/:name/install',
@@ -262,7 +242,6 @@ export function createMarketplaceRouter(
         throw new AppError(400, 'Invalid agent name');
       }
 
-      // 重拉清单，按文件夹名找到条目
       const manifest = await fetchAgentManifest();
       const entry = manifest.find((e) => folderNameOf(e) === name);
       if (!entry) {
@@ -279,7 +258,6 @@ export function createMarketplaceRouter(
         throw new AppError(409, `Agent "${name}" already installed`);
       }
 
-      // 下载 + 创建 Agent + 复制资产
       const agent = await installAgentFromMarketplace(entry);
 
       // 注册 SessionManager + 创建初始聊天 Session, 和 POST /api/agents 的逻辑一致

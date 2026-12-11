@@ -1,13 +1,4 @@
-/**
- * @fileoverview 小手机偏好的 HTTP 路由。
- *
- * Routes:
- * - PUT    /api/launcher/order                 - 提交排列文档
- * - PUT    /api/launcher/wallpaper             - 提交壁纸当前选择
- * - POST   /api/launcher/wallpaper/image       - 上传自定义壁纸，multipart 字段 image、thumb、name
- * - DELETE /api/launcher/wallpaper/image/:id   - 删除自定义壁纸条目与文件
- * - GET    /api/launcher/wallpaper/file/:hash  - 按内容哈希下载壁纸，immutable 强缓存
- */
+/** @fileoverview 小手机偏好的 HTTP 路由。 */
 
 import { Router } from 'express';
 import multer from 'multer';
@@ -31,7 +22,7 @@ const upload = multer({
 export function createLauncherRouter(): Router {
   const router = Router();
 
-  /** PUT /api/launcher/order - 提交排列文档 */
+  /** PUT /api/launcher/order，提交排列文档 */
   router.put(
     '/order',
     asyncHandler('LAUNCHER', 'Error saving launcher order', (req, res) => {
@@ -43,7 +34,7 @@ export function createLauncherRouter(): Router {
     })
   );
 
-  /** PUT /api/launcher/wallpaper - 提交壁纸当前选择 */
+  /** PUT /api/launcher/wallpaper，提交壁纸当前选择 */
   router.put(
     '/wallpaper',
     asyncHandler('LAUNCHER', 'Error saving wallpaper choice', (req, res) => {
@@ -55,7 +46,7 @@ export function createLauncherRouter(): Router {
     })
   );
 
-  /** POST /api/launcher/wallpaper/image - 上传自定义壁纸 */
+  /** POST /api/launcher/wallpaper/image，上传自定义壁纸 */
   router.post(
     '/wallpaper/image',
     upload.fields([
@@ -77,7 +68,7 @@ export function createLauncherRouter(): Router {
     })
   );
 
-  /** DELETE /api/launcher/wallpaper/image/:id - 删除自定义壁纸条目与文件 */
+  /** DELETE /api/launcher/wallpaper/image/:id，删除自定义壁纸条目与文件 */
   router.delete(
     '/wallpaper/image/:id',
     asyncHandler('LAUNCHER', 'Error deleting wallpaper', (req, res) => {
@@ -85,7 +76,7 @@ export function createLauncherRouter(): Router {
     })
   );
 
-  /** GET /api/launcher/wallpaper/file/:hash - 按内容哈希下载壁纸 */
+  /** GET /api/launcher/wallpaper/file/:hash，按内容哈希下载壁纸 */
   router.get(
     '/wallpaper/file/:hash',
     asyncHandler('LAUNCHER', 'Error downloading wallpaper', (req, res) => {

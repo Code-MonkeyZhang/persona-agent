@@ -11,7 +11,6 @@ export type CacheEntry<T> = {
 
 const DEFAULT_CACHE_MAX_ENTRIES = 100;
 
-/** 命中返回条目的值，过期或不存在返回 null，过期的条目顺手删掉 */
 export function readCache<T>(
   cache: Map<string, CacheEntry<T>>,
   key: string

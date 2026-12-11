@@ -50,11 +50,7 @@ function fileNameFromUrl(url: string): string {
 }
 
 /**
- * 解析商品目录里的本地图标文件。
- * 解析顺序：
- * - meta 的 logoFile 指向的文件存在即返回
- * - 否则取 logoUrl 尾段当文件名，文件存在即返回，旧安装靠这步免重装迁移
- * - 否则返回 undefined
+ * 解析商品目录里的本地图标文件，先查 meta 的 logoFile，再回退 logoUrl 尾段当文件名，旧安装靠这步免重装迁移。
  */
 export function resolveLocalLogoFile(
   dir: string,
@@ -76,11 +72,7 @@ export function resolveLocalLogoFile(
  * 产出已安装商品的图标地址。
  * 本地命中拼挂内容哈希的相对地址，文件不变哈希不变，客户端可长期缓存。
  * 未命中回退 meta 的远程网址并记一条日志，无任何图标记录时静默返回原值。
- * @param dir - 商品落盘目录
- * @param meta - 安装 meta 的图标字段
  * @param routePath - 形如 /api/skills/name/logo 的本地图标路由路径
- * @param logTag - 日志通道名
- * @param label - 日志里定位商品的名字
  */
 export function produceLocalLogoUrl(
   dir: string,
