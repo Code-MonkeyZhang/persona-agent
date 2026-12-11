@@ -22,9 +22,6 @@ const BLOCKED_HOSTNAMES = new Set([
 
 const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal'];
 
-/**
- * 检查主机名是否在黑名单中。
- */
 export function isBlockedHostname(hostname: string): boolean {
   const normalized = hostname.toLowerCase().trim();
   if (!normalized) return false;
@@ -35,30 +32,29 @@ export function isBlockedHostname(hostname: string): boolean {
 /**
  * 检查 IP 地址是否为私有/保留地址。
  *
- * 使用手写 CIDR 范围检查，不依赖 ipaddr.js。
  * 支持 IPv4 和 IPv6 地址，包括 IPv4-mapped IPv6 地址。
  */
 export function isPrivateIpAddress(ip: string): boolean {
   const trimmed = ip.trim().toLowerCase();
   if (!trimmed) return false;
 
-  // IPv4-mapped IPv6: ::ffff:x.x.x.x
+  // IPv4 映射的 IPv6 地址，形如 ::ffff:x.x.x.x
   const ipv4MappedMatch = trimmed.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
   if (ipv4MappedMatch) {
     return isPrivateIpv4(ipv4MappedMatch[1]);
   }
 
-  // IPv6 loopback
+  // IPv6 回环
   if (trimmed === '::1' || trimmed === '0:0:0:0:0:0:0:1') return true;
 
-  // IPv6 unique local: fc00::/7 — first byte >= 0xfc and <= 0xfd
+  // IPv6 唯一本地地址 fc00::/7，首字节在 0xfc 到 0xfd 之间
   if (trimmed.includes(':')) {
     const parts = trimmed.split(':');
     if (parts.length > 0 && parts[0].length >= 2) {
       const firstByte = parseInt(parts[0].slice(0, 2), 16);
       if (firstByte >= 0xfc && firstByte <= 0xfd) return true;
     }
-    // IPv6 link-local: fe80::/10
+    // IPv6 链路本地 fe80::/10
     if (
       parts[0].startsWith('fe8') ||
       parts[0].startsWith('fe9') ||
@@ -84,17 +80,17 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 0) return true;
   // 10.0.0.0/8
   if (a === 10) return true;
-  // 100.64.0.0/10 (CGNAT)
+  // CGNAT 共享地址段 100.64.0.0/10
   if (a === 100 && b >= 64 && b <= 127) return true;
   // 127.0.0.0/8
   if (a === 127) return true;
-  // 169.254.0.0/16 (link-local)
+  // 链路本地地址段 169.254.0.0/16
   if (a === 169 && b === 254) return true;
   // 172.16.0.0/12
   if (a === 172 && b >= 16 && b <= 31) return true;
   // 192.168.0.0/16
   if (a === 192 && b === 168) return true;
-  // 198.18.0.0/15 (IANA benchmark)
+  // 基准测试用地址段 198.18.0.0/15
   if (a === 198 && (b === 18 || b === 19)) return true;
 
   return false;

@@ -1,9 +1,8 @@
 /**
- * @fileoverview Git Bash 检测器 — 在 Windows 上定位 bash.exe 路径。
+ * @fileoverview Git Bash 检测器，在 Windows 上定位 bash.exe 路径。
  *
- * 非 win32 平台直接返回 /bin/bash。
- * win32 平台按优先级探测：环境变量 → where bash → where git 推导 → 硬编码路径。
- * 返回的路径统一使用正斜杠（bun 的 spawn 在 Windows 上不兼容反斜杠路径）。
+ * 非 win32 平台直接返回 /bin/bash，win32 平台按优先级探测：环境变量 → where bash → where git 推导 → 硬编码路径。
+ * 返回的路径统一使用正斜杠，bun 的 spawn 在 Windows 上不兼容反斜杠路径。
  */
 
 import { execSync } from 'node:child_process';
@@ -52,7 +51,7 @@ function viaEnvVar(): string | null {
 
 /**
  * 用 where 命令查找可执行文件，返回第一个有效路径。
- * 过滤掉 System32 下的结果（那是 WSL 的 bash，不是 Git Bash）。
+ * 过滤掉 System32 下的结果，那是 WSL 的 bash，不是 Git Bash。
  */
 function viaWhere(executable: string): string | null {
   let result: string;
@@ -78,7 +77,7 @@ function viaWhere(executable: string): string | null {
 }
 
 /**
- * 通过 where bash 查找，优先返回 bin\bash.exe（redirector）而非 usr\bin\bash.exe。
+ * 通过 where bash 查找，优先返回作为 redirector 的 bin\bash.exe 而非 usr\bin\bash.exe。
  * bin\bash.exe 会自动设置 HOME/MSYSTEM/PATH 再启动真正的 bash。
  */
 function viaWhereBash(): string | null {
@@ -98,7 +97,9 @@ function viaWhereBash(): string | null {
   return found;
 }
 
-/** 从 where git 的结果推导 bash.exe（git.exe 同目录的上两级 bin\bash.exe）。 */
+/**
+ * 从 where git 的结果推导 bash.exe，取 git.exe 同目录上两级的 bin\bash.exe。
+ */
 function viaGit(): string | null {
   const gitPath = viaWhere('git');
   if (!gitPath) return null;
@@ -113,7 +114,7 @@ function viaGit(): string | null {
   return fs.existsSync(bashPath) ? bashPath : null;
 }
 
-/** 硬编码的常见安装路径（覆盖默认安装、32 位安装、用户级安装）。 */
+/** 硬编码的常见安装路径，覆盖默认安装、32 位安装与用户级安装。 */
 function viaHardcoded(): string | null {
   const localAppData = process.env['LOCALAPPDATA'];
   const candidates = [

@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for schema module.
- */
+/** @fileoverview schema 模块的公开 API。 */
 
 export type {
   ContentBlock,

@@ -1,40 +1,31 @@
-/**
- * @fileoverview Type definitions for the Skill system.
- */
+/** @fileoverview Skill 系统的类型定义。 */
 
 import { z } from 'zod';
 
-/**
- * Metadata schema for SKILL.md YAML frontmatter.
- */
+/** SKILL.md 的 YAML frontmatter 元信息 schema。 */
 export const SkillMetaSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
 });
 
-/**
- * Represents a fully parsed skill from a SKILL.md file.
- */
+/** 一个 SKILL.md 文件完整解析后的结果。 */
 export interface Skill {
   name: string;
   description: string;
-  /** Display name from skill-meta.json, absent when the file is missing. */
+  /** 显示名，取自 skill-meta.json，文件缺失时没有 */
   displayName?: string;
-  /** Author from skill-meta.json, absent when the file is missing. */
+  /** 作者，取自 skill-meta.json，文件缺失时没有 */
   author?: string;
-  /** Card icon URL from skill-meta.json, absent when the file is missing. */
+  /** 卡片图标地址，取自 skill-meta.json，文件缺失时没有 */
   logoUrl?: string;
-  /** Local logo file name from skill-meta.json, absent when the file is missing. */
+  /** 本地图标文件名，取自 skill-meta.json，文件缺失时没有 */
   logoFile?: string;
   content: string;
   filePath: string;
-  /** Absolute path to the skill directory (parent of SKILL.md). */
+  /** skill 目录的绝对路径，即 SKILL.md 所在的目录。 */
   skillDir: string;
   mtime: number;
 }
 
-/**
- * Skill info returned by list API (without full content).
- * 类型已迁移至 @persona/shared，此处再导出。
- */
+/** SkillInfo 是列表接口返回的 skill 信息，不含正文。 */
 export type { SkillInfo, SkillDetail } from '@persona/shared';

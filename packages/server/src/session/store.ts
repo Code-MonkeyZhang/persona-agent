@@ -1,7 +1,7 @@
 /**
- * @fileoverview Session storage operations backed by SQLite.
+ * @fileoverview 基于 SQLite 的会话存储。
  *
- * 会话与消息落在唯一正本库的 sessions 与 messages 两张表。
+ * 会话与消息落在唯一正本库的 sessions 与 messages 两张表，
  * 消息顺序由全局递增的 seq 主键承载，turn_end 边界存 sessions 的
  * turn_ends JSON 列。每次写操作在同一事务里登记 changes 变更行，
  * 提交成功后经 changes.ts 分发给订阅方。
@@ -17,7 +17,6 @@ import type { Session, SessionMeta } from './types.js';
 import type { ModelConfig } from '../agent/types.js';
 import type { Message } from '../schema/index.js';
 
-/** sessions 表一行。 */
 export interface SessionRow {
   id: string;
   agent_id: string;
@@ -36,7 +35,6 @@ export interface SessionRow {
   updated_at: number;
 }
 
-/** messages 表一行。 */
 interface MessageRow {
   seq: number;
   session_id: string;
@@ -123,7 +121,7 @@ export class SessionStore {
   }
 
   /**
-   * Create a new session row with the given metadata.
+   * 按给定元信息新建会话行。
    * turn_ends 与 last_message_preview 初始为 NULL，
    * 同事务登记 session_created 事件。
    */
@@ -152,10 +150,10 @@ export class SessionStore {
   }
 
   /**
-   * Append a single message row and bump the session row.
+   * 追加一条消息行并更新会话行。
    * 追加带文本的 user 或 assistant 消息时顺手维护预览列，
    * 同事务登记携带完整消息体的 message_appended 事件。
-   * @returns `true` on success, `false` if the session does not exist
+   * @returns 成功返回 true，会话不存在或落库失败返回 false
    */
   appendMessageLine(id: string, message: Message): boolean {
     try {
@@ -199,10 +197,10 @@ export class SessionStore {
   }
 
   /**
-   * Append a turn end boundary to the session row.
+   * 给会话行追加一个轮次结束边界。
    * turn_ends 列记录各边界之前的消息数，重复下标表达空缓冲轮次，
    * 同事务登记携带完整快照的 turn_end 事件。
-   * @returns `true` on success, `false` if the session does not exist
+   * @returns 成功返回 true，会话不存在或落库失败返回 false
    */
   appendTurnEndLine(id: string): boolean {
     try {
@@ -237,7 +235,7 @@ export class SessionStore {
   }
 
   /**
-   * Update all metadata columns of the session row.
+   * 更新会话行的全部元信息列。
    * 调用方先经 loadSession 确认会话存在，行不存在时静默无操作，
    * 更新成功登记携带完整元信息的 session_updated 事件。
    */
@@ -280,11 +278,10 @@ export class SessionStore {
   }
 
   /**
-   * Update the unread flag of the session row.
-   *
-   * 窄更新只碰 has_unread 列,不动 updated_at,会话排序不随未读状态跳动,
-   * 同事务登记携带完整元信息的 session_updated 事件,变更流据此扩散到全部端。
-   * @returns `true` if the session row exists, `false` otherwise
+   * 更新会话行的未读标记。
+   * 窄更新只碰 has_unread 列，不动 updated_at，会话排序不随未读状态跳动，
+   * 同事务登记携带完整元信息的 session_updated 事件，变更流据此扩散到全部端。
+   * @returns 会话行存在返回 true，否则返回 false
    */
   setHasUnread(id: string, hasUnread: boolean): boolean {
     return (
@@ -310,8 +307,7 @@ export class SessionStore {
   }
 
   /**
-   * Load a full session by ID.
-   *
+   * 按 ID 读出完整会话。
    * 查 sessions 一行加 messages 按 seq 排序的行集。lastContextAt 与
    * lastMessageAt 在遍历消息行时从 created_at 列现算，updatedAt 取列值，
    * turnEnds 解析 turn_ends JSON 列。
@@ -356,8 +352,7 @@ export class SessionStore {
   }
 
   /**
-   * List all sessions' metadata for this agent.
-   *
+   * 列出本 Agent 全部会话的元信息。
    * chat 前缀会话附上追加时维护的预览列作 lastMessage；普通任务会话
    * 不暴露预览。排序由 SessionManager 做。
    */
@@ -376,8 +371,7 @@ export class SessionStore {
   }
 
   /**
-   * Count persisted messages of a session.
-   *
+   * 数一个会话已落盘的消息条数。
    * 轻量 COUNT 查询，供占用锚点换算等只需要数量不需要内容的场景。
    * @returns 消息条数，会话不存在返回 0
    */
@@ -389,10 +383,10 @@ export class SessionStore {
   }
 
   /**
-   * Delete a session row and its messages.
+   * 删除会话行及其消息。
    * 先删 messages 再删 sessions，外键级联双保险，
    * 同事务登记 session_deleted 事件。
-   * @returns `true` if the session existed, `false` otherwise
+   * @returns 会话原本存在返回 true，否则返回 false
    */
   deleteSessionFile(id: string): boolean {
     return (

@@ -1,11 +1,4 @@
-/**
- * @fileoverview HTTP routes for TTS configuration.
- *
- * Routes:
- * - GET  /api/tts/config  - Get current TTS config (apiKey, model, clonedVoices, summaryThreshold)
- * - PUT  /api/tts/config  - Update apiKey, model and/or summaryThreshold
- * - GET  /api/tts/models  - Get hardcoded list of 2 TTS models
- */
+/** @fileoverview TTS 配置的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { loadTtsConfig, saveTtsConfig } from '../../tts/store.js';
@@ -16,6 +9,9 @@ import { AppError } from '../../util/errors.js';
 export function createTtsRouter(): Router {
   const router = Router();
 
+  /**
+   * GET /api/tts/config - 当前的 TTS 配置，含 apiKey、model、clonedVoices 和 summaryThreshold
+   */
   router.get(
     '/config',
     asyncHandler('TTS', 'Failed to load TTS config', (_req, res) => {
@@ -24,6 +20,9 @@ export function createTtsRouter(): Router {
     })
   );
 
+  /**
+   * PUT /api/tts/config - 更新 apiKey、model 和 summaryThreshold，传哪个改哪个
+   */
   router.put(
     '/config',
     asyncHandler('TTS', 'Failed to save TTS config', (req, res) => {
@@ -62,6 +61,7 @@ export function createTtsRouter(): Router {
     })
   );
 
+  /** GET /api/tts/models - 写死在代码里的两个 TTS 模型 */
   router.get('/models', (_req, res) => {
     res.json({ models: TTS_MODELS });
   });

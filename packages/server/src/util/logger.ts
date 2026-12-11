@@ -1,11 +1,6 @@
 /**
- * @fileoverview Logger utility for persona-agent server.
- *
- * Provides file-based logging with category, message, and optional data support.
- * Automatically enriches logs with human-readable names when agentId/sessionId
- * are present in the data object.
- * The log file rolls over at a size cap instead of being cleared on startup,
- * and the critical method writes even when logging is disabled.
+ * @fileoverview persona-agent server 的日志工具，按分类、消息和可选数据写文件日志。
+ * 日志文件写满按体积上限滚动而不是启动时清空，critical 在日志关着时也写。
  */
 
 import * as fs from 'node:fs';
@@ -15,9 +10,7 @@ import type { SessionManager } from '../session/session-manager.js';
 import { getAgentConfig } from '../agent/agent-config-store.js';
 
 const LOG_FILENAME = 'agent-server.log';
-/** 当前文件写满后改成的名字，只保留这一代旧文件 */
 const ROTATED_LOG_FILENAME = 'agent-server.1.log';
-/** 单个日志文件的体积上限 */
 const MAX_LOG_BYTES = 5 * 1024 * 1024;
 
 type SessionManagersMap = Map<string, SessionManager>;
@@ -28,9 +21,6 @@ interface LogData {
   [key: string]: unknown;
 }
 
-/**
- * Static logger class for writing logs to file.
- */
 export class Logger {
   private static logFile: string | null = null;
   private static enabled = false;
@@ -39,10 +29,10 @@ export class Logger {
   private static writtenBytes = 0;
 
   /**
-   * Initialize the logger.
-   * 已有的日志文件接着往下写，不再每次启动清空。
-   * @param logDir - Log directory path (caller ensures it exists)
-   * @param enabled - Whether logging is enabled
+   * 初始化日志。
+   * 已有的日志文件接着往下写，启动时不清空。
+   * @param logDir - 日志目录路径，调用方保证目录已存在
+   * @param enabled - 是否开启日志
    */
   static initialize(logDir: string, enabled: boolean): void {
     this.enabled = enabled;
@@ -52,29 +42,24 @@ export class Logger {
       : 0;
   }
 
-  /**
-   * Enable or disable logging at runtime.
-   * @param enabled - Whether logging should be enabled
-   */
   static setEnabled(enabled: boolean): void {
     this.enabled = enabled;
   }
 
   /**
-   * Inject session managers reference for name lookup.
-   * Called after sessionManagers are initialized in http-server.ts.
-   * @param sessionManagers - Map of agentId to SessionManager
+   * 注入 session managers，日志补会话标题时用它查找。
+   * http-server.ts 初始化完 sessionManagers 后调用。
+   * @param sessionManagers - agentId 到 SessionManager 的映射
    */
   static setSessionManagers(sessionManagers: SessionManagersMap): void {
     this.sessionManagers = sessionManagers;
   }
 
   /**
-   * Write a log entry to the log file.
-   * @param category - Log category (e.g., 'HTTP', 'SERVER', 'LLM')
-   * @param message - Log message
-   * @param data - Optional additional data to log. If contains agentId or sessionId,
-   *               will auto-enrich with agent name and session title.
+   * 写一条日志到日志文件。
+   * @param category - 日志分类，如 HTTP、SERVER、LLM
+   * @param message - 日志消息
+   * @param data - 可选的附加数据，带 agentId 或 sessionId 时自动补上 Agent 名与会话标题
    */
   static log(category: string, message: string, data?: unknown): void {
     if (!this.enabled) return;
@@ -82,8 +67,7 @@ export class Logger {
   }
 
   /**
-   * 记录不管日志开关都要留下的失败。
-   * 环境安装和商城下载这类关键动作失败时用它，开关关着也要留下排查的依据。
+   * 记录不管日志开关都要留下的失败，环境安装和商城下载这类关键动作失败时用它。
    */
   static critical(category: string, message: string, data?: unknown): void {
     this.write(category, message, data);
@@ -166,9 +150,8 @@ export class Logger {
   }
 
   /**
-   * Enrich log data with human-readable names for agentId and sessionId.
-   * @param data - Original log data
-   * @returns Enriched data with agentName and sessionTitle fields added
+   * @param data - 原始日志数据
+   * @returns 补了 agentName 与 sessionTitle 字段后的数据
    */
   private static enrichData(data: unknown): unknown {
     if (!data || typeof data !== 'object' || Array.isArray(data)) {

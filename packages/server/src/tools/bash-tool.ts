@@ -32,9 +32,7 @@ type BashOutputResult = ToolResultWithMeta<{
   bash_id?: string | null;
 }>;
 
-/**
- * Format stdout/stderr/metadata into a single content string.
- */
+/** 把 stdout、stderr 与元数据拼成一段 content 文本。 */
 function formatBashContent(result: BashOutputResult): string {
   let output = '';
   if (result.stdout) {
@@ -66,25 +64,18 @@ class BackgroundShell {
     public readonly process: ChildProcessWithoutNullStreams
   ) {}
 
-  /**
-   * Append a new output line to the buffer.
-   */
   addOutput(chunk: string): void {
     this.outputLines.push(chunk);
   }
 
-  /**
-   * Split buffered output into complete lines.
-   */
+  /** 把缓冲区里的输出切成完整行。 */
   flushBuffer(buffer: string): string[] {
     const lines = buffer.split('\n');
     const completeLines = lines.slice(0, -1);
     return completeLines;
   }
 
-  /**
-   * Track stdout/stderr stream chunks and extract full lines.
-   */
+  /** 把 stdout 或 stderr 的数据块累进缓冲区，取出其中的完整行。 */
   handleStreamData(data: Buffer, isStdout: boolean): void {
     const text = data.toString('utf8');
     if (isStdout) {
@@ -100,9 +91,7 @@ class BackgroundShell {
     }
   }
 
-  /**
-   * Flush any remaining buffered data when the process exits.
-   */
+  /** 进程退出时把缓冲区里剩余的数据补进输出。 */
   finalizeBuffers(): void {
     if (this.stdoutBuffer) {
       this.addOutput(this.stdoutBuffer);
@@ -114,9 +103,7 @@ class BackgroundShell {
     }
   }
 
-  /**
-   * Return new output lines since the last read, optionally regex-filtered.
-   */
+  /** 返回上次读取之后的新输出行，可按正则过滤。 */
   getNewOutput(filterPattern?: string): string[] {
     const newLines = this.outputLines.slice(this.lastReadIndex);
     this.lastReadIndex = this.outputLines.length;
@@ -133,9 +120,6 @@ class BackgroundShell {
     }
   }
 
-  /**
-   * Update process status based on exit code.
-   */
   updateStatus(exitCode: number | null): void {
     if (exitCode === null) {
       this.status = 'running';
@@ -148,9 +132,7 @@ class BackgroundShell {
     this.status = exitCode === 0 ? 'completed' : 'failed';
   }
 
-  /**
-   * Terminate the process with a graceful timeout fallback.
-   */
+  /** 终止进程，超时仍未退出则强杀。 */
   async terminate(): Promise<void> {
     if (!this.process.killed) {
       this.process.kill('SIGTERM');
@@ -174,37 +156,23 @@ class BackgroundShell {
 class BackgroundShellManager {
   private static shells: Map<string, BackgroundShell> = new Map();
 
-  /**
-   * Register a background shell.
-   */
   static add(shell: BackgroundShell): void {
     this.shells.set(shell.bashId, shell);
   }
 
-  /**
-   * Retrieve a background shell by id.
-   */
   static get(bashId: string): BackgroundShell | undefined {
     return this.shells.get(bashId);
   }
 
-  /**
-   * List all active background ids.
-   */
   static getAvailableIds(): string[] {
     return Array.from(this.shells.keys());
   }
 
-  /**
-   * Remove a background shell from tracking.
-   */
   static remove(bashId: string): void {
     this.shells.delete(bashId);
   }
 
-  /**
-   * Terminate a background shell and remove it from tracking.
-   */
+  /** 终止指定的后台 shell，并把它从跟踪表移除。 */
   static async terminate(bashId: string): Promise<BackgroundShell> {
     const shell = this.shells.get(bashId);
     if (!shell) {
@@ -216,9 +184,7 @@ class BackgroundShellManager {
   }
 }
 
-/**
- * Normalize BashOutputResult and auto-generate content.
- */
+/** 把结果字段补齐成 BashOutputResult，并自动生成 content。 */
 function buildResult(
   base: Omit<BashOutputResult, 'content'> & { content?: string }
 ): BashOutputResult {
@@ -284,9 +250,7 @@ export class BashTool implements Tool<BashInput, BashOutputResult> {
     required: ['command'],
   };
 
-  /**
-   * Execute a shell command in foreground or background.
-   */
+  /** 前台或后台执行一条 shell 命令。 */
   async execute(params: BashInput): Promise<BashOutputResult> {
     const timeout = Math.min(Math.max(params.timeout ?? 120, 1), 600);
     const runInBackground = params.run_in_background ?? false;
@@ -349,7 +313,7 @@ export class BashTool implements Tool<BashInput, BashOutputResult> {
 
   /**
    * 前台执行命令，等待完成并返回全部输出。
-   * 手动管理 maxBuffer（10MB）和超时检测。
+   * 输出上限 10MB 与超时检测都是手动管理的。
    */
   private async executeForeground(
     params: BashInput,
@@ -485,9 +449,7 @@ export class BashOutputTool implements Tool<BashOutputInput, BashOutputResult> {
     required: ['bash_id'],
   };
 
-  /**
-   * Fetch incremental output from a background shell.
-   */
+  /** 取后台 shell 自上次读取以来的增量输出。 */
   async execute(params: BashOutputInput): Promise<BashOutputResult> {
     const shell = BackgroundShellManager.get(params.bash_id);
     if (!shell) {
@@ -539,9 +501,7 @@ export class BashKillTool implements Tool<BashKillInput, BashOutputResult> {
     required: ['bash_id'],
   };
 
-  /**
-   * Terminate a background shell process.
-   */
+  /** 终止一个后台 shell 进程。 */
   async execute(params: BashKillInput): Promise<BashOutputResult> {
     const shell = BackgroundShellManager.get(params.bash_id);
     const remainingLines = shell ? shell.getNewOutput() : [];

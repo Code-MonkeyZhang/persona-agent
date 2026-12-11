@@ -1,6 +1,4 @@
-/**
- * @fileoverview Type definitions for Agent configuration.
- */
+/** @fileoverview Agent 配置的类型定义。 */
 
 import type { Model, Api } from '@earendil-works/pi-ai';
 import type { Tool } from '../tools/index.js';
@@ -17,10 +15,7 @@ export {
   type AgentConfigUpdate,
 } from '@persona/shared';
 
-/**
- * system prompt 的分段结构，占用面板分段估算用。
- * core 是系统与人格段，skills 归工具与技能段，不填时消费方按整串处理。
- */
+/** system prompt 的分段结构，占用面板分段估算用，不填时消费方按整串处理。 */
 export interface SystemPromptSegments {
   /** 人格基底加 Environment 加叙述说明加常驻记忆板块 */
   core: string;
@@ -37,20 +32,20 @@ export interface UsageReport {
   anchorSeq: number;
 }
 
-/** Runtime configuration for AgentCore */
+/** AgentCore 的运行时配置。 */
 export interface AgentRunConfig {
   provider: string;
   modelId: string;
   model: Model<Api>;
   apiKey: string;
   systemPrompt: string;
-  /** system prompt 的分段快照，占用分段估算用，可选保证渐进兼容 */
+  /** 分段快照，可选保证渐进兼容 */
   systemSegments?: SystemPromptSegments;
   maxSteps: number;
   tools: Tool[];
   agentId?: string;
   sessionId?: string;
-  /** 需要注入 agentId/sessionId 的工具名集合（来自 agentApp MCP Server） */
+  /** 需要注入 agentId/sessionId 的工具名集合，来自 agentApp MCP Server */
   agentAppToolNames?: Set<string>;
   /** 步骤间隙取待注入消息的回调，忙时插话由 chat-service 接线 */
   takePendingInputs?: () => PendingInput[];

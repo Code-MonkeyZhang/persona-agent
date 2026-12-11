@@ -10,14 +10,10 @@ import type { MemoryEntry } from '@persona/shared';
 import type { Message } from '../../schema/index.js';
 import { messageContentText } from './token-estimate.js';
 
-/** 词内字符判定用的字符集，小写字母数字下划线，与 grep 整词语义一致 */
+/** 与 grep 整词语义一致 */
 const WORD_CHARS = /[a-z0-9_]/;
 
-/**
- * 判断某位置的邻字符是否属于词内字符。
- *
- * 中文不属于词内字符，天然处处边界，等效包含匹配。
- */
+/** 中文不属于词内字符，天然处处边界，等效包含匹配。 */
 function isWordChar(ch: string | undefined): boolean {
   return ch !== undefined && WORD_CHARS.test(ch);
 }
@@ -62,12 +58,7 @@ function boundaryAfter(haystack: string, end: number): boolean {
   return false;
 }
 
-/**
- * 单条触发词的命中判定。
- *
- * 含空格的短语直接包含匹配不做边界判断，单词走整词边界判断。
- * 调用方保证传入的 key 与扫描文本都已转小写。
- */
+/** 调用方保证传入的 key 与扫描文本都已转小写。 */
 function keyHits(key: string, scanText: string): boolean {
   return key.includes(' ') ? scanText.includes(key) : matchWord(scanText, key);
 }
@@ -102,10 +93,7 @@ export function buildScanText(messages: Message[]): string {
 }
 
 /**
- * 命中判定，返回命中条目。
- *
  * 大小写全程不敏感，双方转小写再比；命中全量返回无上限。
- * 传入条目应已按编号升序，filter 保序，输出顺序即注入顺序。
  *
  * @param entries - 候选的触发启用条目，编号升序
  * @param scanText - buildScanText 产出的扫描文本

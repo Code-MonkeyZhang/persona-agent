@@ -39,7 +39,7 @@ const BUBBLE_ROSTER = BUBBLE_NAMES.map(
   (name) => `${name} ${BUBBLE_CN[name]}`
 ).join(' · ');
 
-/** 工具说明的定稿原文，两份名单在构造时拼在末尾 */
+/** 工具说明原文，两份名单在构造时拼在末尾 */
 const INSTRUCTIONS = `切换陪伴立绘的表情，并可以同时播放身体动作和情绪气泡，让角色的情绪变化有可见的演出。
 
 什么时候调用：
@@ -60,7 +60,6 @@ const INSTRUCTIONS = `切换陪伴立绘的表情，并可以同时播放身体�
 /**
  * 从文件系统读取指定 Agent 所有可用的表情名称。
  *
- * @param agentId - Agent 唯一标识
  * @returns 表情名称数组，目录不存在时返回空数组
  */
 function getAvailablePoses(agentId: string): string[] {
@@ -79,8 +78,6 @@ function getAvailablePoses(agentId: string): string[] {
  *
  * 初始化时读取该 Agent 目录下的所有表情文件，与 shared 的气泡名单一起拼进 description，
  * 使 LLM 在工具列表里就能看到完整说明书与两份名单。
- * 执行时校验三个参数并给出道出实际演出的回话，与 session 当前表情的同名比对只影响回话文案。
- * 持久化与演出广播由 chat-service 负责。
  */
 export class ShowPoseTool implements Tool<ShowPoseInput> {
   public name = 'show_pose';
@@ -108,11 +105,8 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
   };
 
   /**
-   * 创建 ShowPoseTool 实例。
-   *
    * @param agentId - 关联的 Agent 唯一标识，用于读取可用表情列表
    * @param sessionManager - Session 管理器，用于读取当前表情做同名比对
-   * @param sessionId - 当前 Session 标识
    */
   constructor(
     private agentId: string,
@@ -191,8 +185,6 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
    * 拼装成功回话，道出本次实际发生的全部演出。
    *
    * @param pose - 已校验的立绘表情名，缺省代表本次不换脸
-   * @param motion - 已校验的动作名
-   * @param bubble - 已校验的气泡名
    * @returns 回话文本
    */
   private reply(
@@ -242,12 +234,7 @@ export class GetCurrentPoseTool implements Tool<GetCurrentPoseInput> {
     properties: {},
   };
 
-  /**
-   * 创建 GetCurrentPoseTool 实例。
-   *
-   * @param sessionManager - Session 管理器，用于读取 session 元数据
-   * @param sessionId - 当前 Session 标识
-   */
+  /** @param sessionManager - Session 管理器，用于读取 session 元数据 */
   constructor(
     private sessionManager: SessionManager,
     private sessionId: string
@@ -255,8 +242,6 @@ export class GetCurrentPoseTool implements Tool<GetCurrentPoseInput> {
 
   /**
    * 执行表情查询。
-   *
-   * 从 session 元数据读取 currentPose，无记录时 fallback 到 'default'。
    *
    * @param _params - 无实际参数
    * @returns 操作结果，成功时 content 包含当前表情名称

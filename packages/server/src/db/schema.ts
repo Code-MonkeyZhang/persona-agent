@@ -1,11 +1,7 @@
 /**
  * @fileoverview SQLite 建库 DDL 与版本常量。
  *
- * 首批表覆盖 V3 规划中要落库的结构化数据。messages_fts 随搜索功能
- * 分支建，记忆相关表随记忆重构设计，都不在本文件范围。
- *
- * 与设计文档的一处偏差：sessions.model 允许 NULL。updateModel 接受
- * undefined，落库为 NULL，读回还原为 undefined。
+ * 与设计文档的一处偏差：sessions.model 允许 NULL，updateModel 接受 undefined，落库为 NULL，读回还原为 undefined。
  */
 
 /** 当前 schema 版本，写进 PRAGMA user_version，只前进不回退。 */

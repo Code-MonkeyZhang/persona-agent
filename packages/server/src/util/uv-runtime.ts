@@ -1,9 +1,7 @@
 /**
  * @fileoverview uv 运行时管理：检测、依赖预装。
  *
- * detectUv 检测 uv 是否可用，查应用内安装或系统 PATH，并且要求它找得到 Python。
- * 一键安装在 uv-installer 里，装完调用 invalidateUvCache 让下一次检测重新查。
- * syncDeps 在 MCP 目录跑 uv sync 预装依赖，避免首次连接超时。
+ * 一键安装在 uv-installer 里，syncDeps 预装依赖避免 MCP 首次连接超时。
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -14,9 +12,7 @@ import { getUvBinPath } from './paths.js';
 import { Logger } from './logger.js';
 import { errorMessage } from './errors.js';
 
-/** uv sync 依赖预装的超时，单位毫秒 */
 const SYNC_TIMEOUT_MS = 300_000;
-/** 检测用的 uv 命令最多等多久，单位毫秒 */
 const PROBE_TIMEOUT_MS = 5_000;
 /**
  * 运行环境固定的 Python 版本，环境安装装的是它，就绪判定找的是它，uv sync 缺省也用它。
@@ -27,10 +23,7 @@ const PROBE_TIMEOUT_MS = 5_000;
  */
 export const RUNTIME_PYTHON_VERSION = '3.12';
 
-// ---------------------------------------------------------------------------
-// detectUv — 模块级缓存，照 git-bash-detector 模式
-// ---------------------------------------------------------------------------
-
+/** detectUv 的结果缓存，做法照 git-bash-detector */
 let cached: Promise<UvStatus> | undefined;
 
 /** 清除检测缓存，环境安装成功后调用。 */
@@ -134,13 +127,9 @@ async function tryGetVersion(bin: string): Promise<string | null> {
 
 /**
  * 构造 uv sync 的参数。
- *
- * 目录里有 .python-version 时 uv 原生按它选解释器，尊重 MCP 作者自己的
- * 版本选择；没有时追加 --python 默认版本，防止 uv 挑到刚发布、生态还没
- * 提供 wheel 的解释器后回退源码编译。
- *
+ * 目录里有 .python-version 时 uv 原生按它选解释器，尊重 MCP 作者自己的版本选择，
+ * 没有时追加 --python 默认版本，防止 uv 挑到刚发布、生态还没提供 wheel 的解释器后回退源码编译。
  * @param mcpDir MCP 项目目录
- * @returns uv sync 的完整参数
  */
 export function buildSyncArgs(mcpDir: string): string[] {
   if (fs.existsSync(path.join(mcpDir, '.python-version'))) {
@@ -171,18 +160,10 @@ export async function syncDeps(mcpDir: string): Promise<void> {
   Logger.log('UV', `uv sync completed for ${mcpDir}`);
 }
 
-// ---------------------------------------------------------------------------
-// spawnAndCollect — 通用进程启动与输出收集
-// ---------------------------------------------------------------------------
-
 /**
  * spawn 一个进程，同时收集 stdout 和 stderr，等待退出。
  *
- * @param bin 可执行文件路径
- * @param args 参数数组
  * @param opts.timeoutMs 超时毫秒，超时后 kill 进程并 reject
- * @param opts.cwd 工作目录，可选
- * @returns 退出码、stdout、stderr
  * @throws spawn 失败或超时时抛出
  */
 export function spawnAndCollect(

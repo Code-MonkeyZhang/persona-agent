@@ -14,7 +14,6 @@ import { getDb } from '../db/index.js';
 import { Logger } from '../util/logger.js';
 import { errorMessage } from '../util/errors.js';
 
-/** 变更事件分发器，进程内单例。 */
 export const sessionChangeEmitter = new EventEmitter();
 
 /** 事务提交成功后调用，把变更事件分发给订阅方。 */
@@ -61,12 +60,9 @@ let registryChanged = false;
 
 /**
  * 广播一次 tools_invalidated 事件。
- *
- * 工具分配落盘带 agentId 归属，防抖窗口内收集成数组随 data 发出，
- * 供消费端按 Agent 圈定刷新范围。注册表条目变化分不出归属，不带
- * 参数并把事件升级为全局，data 留空表示刷全部，归属与全局在同一
- * 窗口撞车时全局优先，宁多刷不漏刷。客户端不消费 data，整份重拉
- * 工具注册表的行为不变。定时器不阻塞进程退出。
+ * 工具分配落盘带 agentId 归属，防抖窗口内收集成数组随 data 发出，供消费端按 Agent 圈定刷新范围。
+ * 注册表条目变化分不出归属，不带参数并把事件升级为全局，data 留空表示刷全部，归属与全局在同一窗口撞车时全局优先，宁多刷不漏刷。
+ * 客户端不消费 data，整份重拉工具注册表的行为不变，定时器不阻塞进程退出。
  */
 export function emitToolsInvalidated(scope?: { agentId: string }): void {
   if (scope) {

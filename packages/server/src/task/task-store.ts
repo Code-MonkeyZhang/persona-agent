@@ -23,7 +23,6 @@ import { insertChangeRow, emitSessionChange } from '../session/changes.js';
 import { Logger } from '../util/logger.js';
 import { firstRunAt } from './task-schedule.js';
 
-/** scheduled_tasks 表一行 */
 interface TaskRow {
   id: number;
   agent_id: string;
@@ -38,28 +37,23 @@ interface TaskRow {
   updated_at: number;
 }
 
-/** 状态与下一次的推进结果，只有 active 的行带下一次 */
 interface TaskState {
   status: TaskStatus;
   nextRunAt: number | null;
 }
 
-/** 新建一行 */
 const INSERT_TASK = `INSERT INTO scheduled_tasks
   (agent_id, status, next_run_at, name, prompt, model, target, schedule, created_at, updated_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-/** 改排程与内容 */
 const UPDATE_CONTENT = `UPDATE scheduled_tasks
   SET name = ?, prompt = ?, model = ?, target = ?, schedule = ?,
       status = ?, next_run_at = ?, updated_at = ?
   WHERE id = ?`;
 
-/** 改状态与下一次，几处推进状态的地方共用 */
 const UPDATE_STATE =
   'UPDATE scheduled_tasks SET status = ?, next_run_at = ?, updated_at = ? WHERE id = ?';
 
-/** 行转接口对象，三个 JSON 列在这里解析 */
 function toTask(row: TaskRow): TaskItem {
   return {
     id: row.id,
@@ -74,7 +68,6 @@ function toTask(row: TaskRow): TaskItem {
   };
 }
 
-/** 某个 Agent 当前的整份列表，按 id 升序 */
 function readAgentTasks(db: Database, agentId: string): TaskItem[] {
   return db
     .query<
@@ -85,7 +78,6 @@ function readAgentTasks(db: Database, agentId: string): TaskItem[] {
     .map(toTask);
 }
 
-/** 按 id 读一行，事务内的写方法用它拿当前值和写完后的回读 */
 function readTask(db: Database, id: number): TaskItem | null {
   const row = db
     .query<TaskRow, [number]>('SELECT * FROM scheduled_tasks WHERE id = ?')
@@ -93,14 +85,12 @@ function readTask(db: Database, id: number): TaskItem | null {
   return row ? toTask(row) : null;
 }
 
-/** 事务内登记该 Agent 的整份列表，返回待分发的变更 */
 function registerTasks(db: Database, agentId: string): SessionChange {
   const tasks = readAgentTasks(db, agentId);
   return insertChangeRow(db, 'tasks_updated', null, { agentId, tasks });
 }
 
 /**
- * 任务表写入的唯一出口。
  * write 在事务内写表并返回改动后的那一行，返回 null 表示这次没有改动任何行，不登记也不打日志。
  * 到点认领的条件不成立时就是这种情况。
  */
@@ -125,10 +115,6 @@ function writeTasks(
   return task;
 }
 
-/**
- * 按算出来的下一次推进状态。
- * 算不出下一次就结束，否则保持原来的启用或暂停，暂停的行不带下一次。
- */
 function advance(current: TaskStatus, next: number | null): TaskState {
   if (next === null) return { status: 'finished', nextRunAt: null };
   return current === 'paused'
@@ -136,12 +122,11 @@ function advance(current: TaskStatus, next: number | null): TaskState {
     : { status: 'active', nextRunAt: next };
 }
 
-/** 该 Agent 的全部任务，按 id 升序 */
 export function listTasks(agentId: string): TaskItem[] {
   return readAgentTasks(getDb(), agentId);
 }
 
-/** 全部 Agent 的任务，按 agent_id 和 id 排序，同步快照用 */
+/** 全部 Agent 的任务，同步快照用。 */
 export function listAllTasks(): TaskItem[] {
   return getDb()
     .query<TaskRow, []>('SELECT * FROM scheduled_tasks ORDER BY agent_id, id')
@@ -149,12 +134,10 @@ export function listAllTasks(): TaskItem[] {
     .map(toTask);
 }
 
-/** 按 id 取一个任务 */
 export function getTask(id: number): TaskItem | null {
   return readTask(getDb(), id);
 }
 
-/** 已到点等着认领的任务 */
 export function listDueTasks(now: number): TaskItem[] {
   return getDb()
     .query<
@@ -208,7 +191,6 @@ export function createTask(
 }
 
 /**
- * 修改排程与内容。
  * 暂停的保持暂停，改到没有下一次就结束，已结束的任务改成未来的时间会重新启用。
  */
 export function updateTask(
@@ -258,7 +240,6 @@ export function setTaskEnabled(
 }
 
 /**
- * 到点认领。
  * 带旧值的条件更新保证同一个时刻只被认领一次，条件不成立返回 null，调用方据此知道这一次不归自己。
  * 重复的任务推进到下一次，算不出来就结束。
  * 一次性的任务只把下一次置空，状态留给 recordRun 收尾，中间进程崩了由启动巡检置为暂停。
@@ -283,7 +264,7 @@ export function markFired(
 }
 
 /**
- * 一轮结束的收尾。任务不记失败，不看这一轮成没成。
+ * 一轮结束的收尾。
  * 一次性任务不管进来时是 active 还是 paused，跑过一次就结束。
  * 重复的任务什么都不动，它的下一次在认领时已经推进。
  */
@@ -302,7 +283,6 @@ export function recordRun(id: number): TaskItem | null {
   });
 }
 
-/** 删一个任务，返回删掉之前的那一行 */
 export function deleteTask(id: number): TaskItem | null {
   return writeTasks('Task deleted', (db) => {
     const current = readTask(db, id);
@@ -312,7 +292,9 @@ export function deleteTask(id: number): TaskItem | null {
   });
 }
 
-/** Agent 被删时清掉它的全部任务。只有真删掉了行才登记一次变更，没有任务的 Agent 不给变更流塞空事件 */
+/**
+ * Agent 被删时调用。只有真删掉了行才登记一次变更，没有任务的 Agent 不给变更流塞空事件。
+ */
 export function deleteAgentTasks(agentId: string): void {
   const db = getDb();
   const { event, count } = db.transaction(() => {
@@ -352,7 +334,6 @@ export function sweepMissedTasks(now: Date): {
     .all(ts)
     .map(toTask);
   for (const task of stale) {
-    // 一次性任务没有可推进的下一次，只能暂停等用户补做
     const once = task.schedule.kind === 'once';
     const state: TaskState = once
       ? { status: 'paused', nextRunAt: null }

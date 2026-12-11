@@ -1,7 +1,7 @@
 /**
- * Marketplace 仓库的 GitHub 地址配置。
+ * @fileoverview Marketplace 仓库的 GitHub 地址配置。
  * 集中在这里，以后想换镜像只改这一处。
- * 文件下载走 raw.githubusercontent.com（Fastly CDN），文件树发现走 GitHub Trees API。
+ * 文件下载走 raw.githubusercontent.com 的 Fastly CDN，文件树发现走 GitHub Trees API。
  */
 
 export const REPO_OWNER = 'Code-MonkeyZhang';
@@ -20,12 +20,10 @@ export function manifestUrl(): string {
   return cdnUrl('skills', 'index.json');
 }
 
-/** MCP 清单的 GitHub raw 地址 */
 export function mcpManifestUrl(): string {
   return cdnUrl('mcp', 'index.json');
 }
 
-/** Agent 清单的 GitHub raw 地址 */
 export function agentManifestUrl(): string {
   return cdnUrl('agents', 'index.json');
 }
