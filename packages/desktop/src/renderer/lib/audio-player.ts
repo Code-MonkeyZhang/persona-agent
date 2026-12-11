@@ -1,7 +1,4 @@
-/**
- * @file lib/audio-player.ts
- * @description 替换式音频播放器，新音频到来时停掉当前播放并立即播放新的
- */
+/** @fileoverview 替换式音频播放器，新音频到来时停掉当前播放并立即播放新的 */
 
 /** 播放器生命周期回调，语音模块用它驱动动画段切换与播放失败提示 */
 export interface AudioPlayerCallbacks {
@@ -17,15 +14,11 @@ class AudioPlayer {
   /** 当前这段音频的结束通知，stop 停掉它时兑现还在等待的调用方 */
   private finishCurrent: (() => void) | null = null;
 
-  /**
-   * 注册生命周期回调，整体替换。
-   */
   setPlaybackCallbacks(callbacks: AudioPlayerCallbacks): void {
     this.callbacks = callbacks;
   }
 
   /**
-   * 播放音频，自动停掉当前正在播放的音频
    * @param audio - MP3 格式的音频数据
    * @returns 这段音频播完、播放失败或被替换时兑现，试听用它把播放状态对齐到真实播放
    */

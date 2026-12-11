@@ -1,8 +1,6 @@
 /**
- * @file src/renderer/components/tools/toolRows.tsx
- * @description 工具页左栏的卡片行组件
- * 卡片结构照技能行走语言，行首图标盒、两行文本、选中底色加左侧 primary 竖条，行尾动作不触发选中
- * 第一行是名字，副行内置随开关显功能数或已关闭，外部是状态点加状态文字
+ * @fileoverview 工具页左栏的卡片行组件。
+ * 卡片结构照技能行走语言，行首图标盒、两行文本、选中底色加左侧 primary 竖条，行尾动作不触发选中。
  */
 
 import type { ReactNode } from 'react';
@@ -41,10 +39,8 @@ export const BUILTIN_ICONS: Record<string, LucideIcon> = {
   [TASK_ID]: AlarmClock,
 };
 
-/** 内置条目兜底图标，映射缺项时兜底 */
 export const BUILTIN_ICON_FALLBACK: LucideIcon = Wrench;
 
-/** 外部工具与 MCP 服务的兜底图标，App 用 App 图标，普通服务用扳手 */
 export function externalFallbackIcon(app: boolean): LucideIcon {
   return app ? AppWindow : Wrench;
 }

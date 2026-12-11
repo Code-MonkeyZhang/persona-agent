@@ -1,10 +1,4 @@
-/**
- * @file src/renderer/components/mcp/McpDetailPanel.tsx
- * @description MCP 服务详情面板，工具页与设置页 MCP 管理共用
- * 头部为介绍，段落为连接状态、工具表格与文档
- * 状态只在连接状态行出现，OAuth 的授权按钮随状态行走，错误红字并入状态行
- * McpDetailConnector 把面板接到 mcpStore，两个页面各传一个 id
- */
+/** @fileoverview MCP 服务详情面板，工具页与设置页 MCP 管理共用 */
 
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, RotateCw } from 'lucide-react';
@@ -28,10 +22,6 @@ import { useCurrentDevice } from '../../stores/connectionStore';
 import { useMcpStore } from '../../stores/mcpStore';
 import { ActionButton } from '../ui/ActionButton';
 
-/**
- * 按展示状态取区块占位文案的 i18n 键。
- * 连接成功时返回 null，区块直接渲染真实内容。
- */
 function sectionHintKey(
   status: McpServerInfo['status'],
   needsAuthKey: string,
@@ -42,10 +32,9 @@ function sectionHintKey(
   return unavailableKey;
 }
 
-/** 描述预览的字数上限，超出部分省略号收尾，全文靠悬停提示查看 */
 const DESC_PREVIEW_CHARS = 150;
 
-/** 按字数截断描述，展开写法按码点切，避免截断处劈开表情符号，缺失时回空串 */
+/** 截断按码点切分，避免截断处劈开表情符号 */
 function previewOf(text: string | undefined): string {
   if (!text) return '';
   const chars = [...text];
@@ -54,11 +43,9 @@ function previewOf(text: string | undefined): string {
     : text;
 }
 
-/** 状态行小按钮的公共样式，授权与重试按钮共用 */
 const STATUS_ACTION_CLASS =
   'ml-2 h-6 gap-1 rounded-lg border-border bg-white px-2 text-caption text-muted-foreground hover:border-muted-foreground hover:bg-transparent hover:text-foreground';
 
-/** 工具表格，固定布局两列按比例分宽同步收缩，功能名连字符处折行放不下时任意断开，描述列按字数截断悬停看全文 */
 export function ToolTable({ tools }: { tools: McpToolInfo[] }) {
   const { t } = useTranslation();
   return (
@@ -103,10 +90,8 @@ interface McpDetailPanelProps {
   server: McpServerInfo;
   authorizing?: boolean;
   onAuthorize?: () => void;
-  /** 连接失败后的重连动作，状态行的重试按钮调用 */
   onRetry?: () => void;
   retrying?: boolean;
-  /** 传入时详情底部显示卸载按钮 */
   onUninstall?: () => void;
 }
 
@@ -135,7 +120,6 @@ export function McpDetailPanel({
 
   return (
     <DetailShell>
-      {/* 介绍段，图标、名字、简介与作者 */}
       <IntroHead
         icon={
           <LogoWithFallback
@@ -152,7 +136,6 @@ export function McpDetailPanel({
         author={server.author}
       />
 
-      {/* 连接状态段，类型、地址与当前状态，错误红字并入状态行第二行 */}
       <DetailSection title={t('mcpPool.sectionConnection')}>
         <DetailTable>
           <DetailRow label={t('mcpPool.fieldType')}>
@@ -207,7 +190,6 @@ export function McpDetailPanel({
         </DetailTable>
       </DetailSection>
 
-      {/* 工具段，两列表格，名称等宽，描述多行换行 */}
       <DetailSection title={t('mcpPool.sectionTools')}>
         {toolsHint ? (
           <SectionHint text={t(toolsHint)} />
@@ -218,7 +200,6 @@ export function McpDetailPanel({
         )}
       </DetailSection>
 
-      {/* 文档段，握手 instructions 按 markdown 渲染 */}
       <DetailSection title={t('mcpPool.sectionDocs')}>
         {docsHint ? (
           <SectionHint text={t(docsHint)} />

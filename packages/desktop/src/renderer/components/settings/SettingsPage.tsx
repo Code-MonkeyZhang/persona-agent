@@ -1,8 +1,6 @@
 /**
- * @file src/renderer/components/settings/SettingsPage.tsx
- * @description 设置中心页面组件，嵌入主窗口右侧内容区域
+ * @fileoverview 设置中心页面组件，嵌入主窗口右侧内容区域
  * 包含通用设置、聊天设置、模型供应商、MCP 服务、Skills 和语音服务六个标签页
- * 使用浅灰背景 + 白色卡片 + 左侧圆角 Tab 的 Demo 视觉风格
  */
 
 import React, { useEffect } from 'react';
@@ -73,10 +71,6 @@ const tabs: {
   },
 ];
 
-/**
- * 设置中心页面组件，嵌入主窗口右侧内容区域
- * 提供通用设置、聊天设置、模型供应商、MCP 服务、Skills 和语音服务六个标签页的切换和内容展示
- */
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { loading, error, loadConfig } = useConfigStore();
@@ -91,9 +85,6 @@ export const SettingsPage: React.FC = () => {
     loadConfig();
   }, [loadConfig]);
 
-  /**
-   * 保存所有待写入的 Provider 配置后切回聊天视图
-   */
   const handleClose = async () => {
     await saveAllPending();
     setView('chat');

@@ -1,16 +1,7 @@
 /**
- * @file src/renderer/components/chat/InputBox.tsx
- * @description 聊天输入框组件 - 负责用户消息的输入、编辑和发送
- *
- * 包含以下功能：
- * - 多行文本输入，自动根据内容调整高度
- * - 按 Enter 发送消息，Shift+Enter 换行，发送被否决时正文保留
- * - 附件入口三条：加号选择器、聊天区拖放、文件粘贴，全部汇到 addFiles 共用上限与过滤
- * - 附件草稿条：图片缩略图与文件卡同高混排，发送期转圈蒙层、失败红卡单项重试
- * - 附件在发送动作里先压缩再统一起传，全部成功才进消息，空正文仅附件是合法消息
- * - 当前模型不支持图片时草稿含图亮黄色横幅，只提示不拦截发送
- * - 底部工具栏：添加附件按钮、工作目录选择器、模型选择器、发送按钮
- * - 断开与重连期间禁用输入与发送，占位文案随状态切换
+ * @fileoverview 聊天输入框组件，负责用户消息的输入、编辑和发送。
+ * 附件入口有加号选择器、聊天区拖放和文件粘贴三条，全部汇到 addFiles 共用上限与过滤。
+ * 空正文仅附件也是合法消息。
  */
 
 import React, {
@@ -46,9 +37,6 @@ import { toast } from '../../stores/toastStore';
 import { logger } from '../../lib/logger';
 import { Button } from '../ui/Button';
 
-/**
- * InputBox 组件的属性接口
- */
 interface InputBoxProps {
   onSend: (message: string, attachments: UIAttachment[]) => void;
   onAbort?: () => void;
@@ -243,7 +231,6 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     })();
     const hasImageDraft = attachments.items.some((i) => i.kind === 'image');
 
-    /** 聊天区拖放的注入口，App 的 useChatDrop 松手后调到这里，与加号和粘贴同一条 addFiles */
     useImperativeHandle(
       ref,
       () => ({
@@ -312,7 +299,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       <div className="px-4 pb-4">
         {/* 输入框容器：常驻激活态，白底加淡描边，不随焦点切换 */}
         <div className="relative flex flex-col rounded-[24px] ring-1 ring-foreground/20 bg-background shadow-none">
-          {/* 非视觉模型遇图片草稿的黄色横幅，只提示不拦截，替换发生在请求侧 */}
+          {/* 非视觉模型遇图片草稿的黄色横幅，替换发生在请求侧 */}
           {modelNoVision && hasImageDraft && (
             <div className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-caption text-amber-800">
               <EyeOff className="h-4 w-4 shrink-0" />
@@ -345,7 +332,6 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             </div>
           )}
 
-          {/* 文本输入区域 */}
           <div
             className={cn(
               'px-3 pb-1',
@@ -372,9 +358,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
           {/* 底部工具栏：左侧为功能按钮，右侧为发送按钮 */}
           <div className="flex items-center justify-between px-2 pb-2 pt-1">
-            {/* 左侧工具按钮组 */}
             <div className="flex items-center gap-1">
-              {/* 添加附件按钮 */}
               <Button
                 onClick={() => fileInputRef.current?.click()}
                 title={t('inputBox.addAttachment')}
@@ -394,14 +378,12 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   e.target.value = '';
                 }}
               />
-              {/* 工作目录选择器 */}
               <WorkspaceSelector
                 value={workspacePath}
                 onChange={onWorkspaceChange}
                 disabled={false}
                 compact
               />
-              {/* 模型选择器 */}
               <ModelSelector
                 providers={providers}
                 modelId={currentModelId}

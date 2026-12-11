@@ -1,9 +1,6 @@
 /**
- * @file renderer/stores/chatStore.ts
- * @description 聊天状态管理 - 负责消息发送、WebSocket 消息接收分发与聊天状态维护
- *
- * 采用 per-session state map 隔离不同 session 的消息和加载状态，
- * 切换 session 时只更新 currentSessionId 指针，不再替换整个消息数组。
+ * @fileoverview 聊天状态管理，负责消息发送、WebSocket 消息接收分发与聊天状态维护。
+ * 采用 per-session state map 隔离不同 session 的消息和加载状态，切换 session 时只更新 currentSessionId 指针，消息数组按 session 各自独立。
  */
 
 import { create } from 'zustand';
@@ -43,7 +40,7 @@ import { usePerformanceStore } from './performanceStore';
 import { useVoiceStore } from './voiceStore';
 import { useProviderStore } from './providerStore';
 
-/** 缓存变更驱动界面刷新的去抖间隔，主窗口和小窗共用一个数，把连续的写合并成一次重载 */
+/** 缓存变更驱动界面刷新的去抖间隔，主窗口和小窗共用一个数 */
 export const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
 /**
@@ -55,7 +52,6 @@ export const CACHE_REFRESH_DEBOUNCE_MS = 300;
 function cycleToThoughts(msg: StepCompleteMessage): Thought[] {
   const thoughts: Thought[] = [];
 
-  // Add thinking
   if (msg.thinking) {
     thoughts.push({
       id: crypto.randomUUID(),
@@ -65,7 +61,6 @@ function cycleToThoughts(msg: StepCompleteMessage): Thought[] {
     });
   }
 
-  // Add intermediate text content
   if (msg.content) {
     thoughts.push({
       id: crypto.randomUUID(),
@@ -75,7 +70,6 @@ function cycleToThoughts(msg: StepCompleteMessage): Thought[] {
     });
   }
 
-  // Add tool_use with results
   msg.toolCalls?.forEach((tc) => {
     const result = msg.toolResults?.find((r) => r.toolCallId === tc.id);
     thoughts.push({
@@ -101,11 +95,10 @@ function cycleToThoughts(msg: StepCompleteMessage): Thought[] {
 
 /**
  * 把 step_complete 的思考步骤合并进实时时间线。
- * 本步的思考段与解说文本插到未闭合工具步之前还原先思考后执行的叙述顺序，
- * 未闭合工具步与本次 tool_use 按出现顺序一一配对，agent 串行执行保证顺序一致，
- * 闭合时补全输入输出与失败态，tool_started 漏收的 tool_use 补一条已完成步，
- * 配对不上的未闭合步按孤儿收尾避免呼吸行悬挂，文字步带 text 标记落行，
- * 渲染时按后面跟不跟工具分中间解说行与回复内容行，合并即步落行，replying 复位。
+ * 本步思考段与解说文本插到未闭合工具步之前，还原先思考后执行的顺序。
+ * 未闭合工具步与本次 tool_use 按出现顺序一一配对，agent 串行执行保证顺序一致，闭合时补全输入输出与失败态。
+ * tool_started 漏收的 tool_use 补一条已完成步，配对不上的未闭合步按孤儿收尾，避免呼吸行悬挂。
+ * 文字步带 text 标记落行，渲染按后面跟不跟工具分解说行与回复行，合并即步落行，replying 复位。
  * @param liveRun - 当前实时状态，null 时惰性创建
  * @param thoughts - cycleToThoughts 的产物
  * @returns 合并后的实时状态
@@ -175,11 +168,8 @@ function mergeStepIntoLiveRun(
 }
 
 /**
- * 把轮次缓冲组装成一条助手消息，可能为空。
- *
- * turn_complete 正常组装与 aborted / error 的半截冲刷共用。
- * - 最终回答的 content 同时存在于缓冲与最后一条 text thought，
- *   组装时移除该 thought 避免重复展示
+ * 把轮次缓冲组装成一条助手消息，可能为空，turn_complete 正常组装与 aborted、error 的半截冲刷共用。
+ * - 最终回答的 content 同时存在于缓冲与最后一条 text thought，组装时移除该 thought 避免重复展示
  * - aborted 为 true 时打中止标记，保留已到达的部分内容
  * - 缓冲全空时返回空数组，不产空泡
  * @param state - 目标 session 的聊天状态
@@ -219,9 +209,8 @@ function emptyPending(): Pick<
 
 /**
  * 将 session 切到生成态。
- * 用于用户发消息以及 App 通知/恢复订阅触发的外部回合——
- * isLoading 置位后，步骤事件进轮次缓冲，turn_complete 到达时组装整轮气泡，
- * liveRun 同步开空时间线供顶栏时间线驱动。
+ * 用户发消息与 App 通知、恢复订阅触发的外部回合都走这里。
+ * isLoading 置位后步骤事件进轮次缓冲，turn_complete 到达时组装整轮气泡，liveRun 同步开空时间线供顶栏时间线驱动。
  */
 function withLoadingState(sessionState: SessionChatState): SessionChatState {
   return {
@@ -279,7 +268,6 @@ function resolveTurnModel(
   );
 }
 
-/** 单个 session 的聊天状态 */
 interface SessionChatState {
   messages: UIMessage[];
   isLoading: boolean;
@@ -326,8 +314,7 @@ interface ChatStore {
   agentId: string | null;
   wsClient: WebSocketClient | null;
   /**
-   * 运行中会话的全局集合，run_started 与 run_ended 广播维护，
-   * runs_snapshot 整体替换，信号位运行腿与本机 isLoading 取或。
+   * 运行中会话的全局集合，从 runningOwners 推导，信号位运行腿与本机 isLoading 取或。
    */
   runningSessions: string[];
   /**
@@ -339,7 +326,6 @@ interface ChatStore {
   runningAgents: string[];
   /** 占用快照，context_usage 事件写入，订阅补推与会话切换后自愈校准 */
   usageSnapshots: Map<string, UsageSnapshot>;
-  /** 压缩运行态，压缩行与小壳与顶条三处同源读它 */
   compressionStates: Map<string, CompressionRuntimeState>;
   /** 压缩记录清单，meta 变更流幂等覆盖，时间线压缩行的唯一数据源 */
   compressionLogs: Map<string, CompressionRecord[]>;
@@ -357,7 +343,7 @@ interface ChatStore {
   ) => Promise<void>;
   abortGeneration: (sessionId?: string) => void;
   subscribeSession: (sessionId: string) => void;
-  /** 读缓存重载指定会话的消息，生成中的会话不应调用 */
+  /** 生成中的会话不应调用 */
   refreshSessionMessages: (sessionId: string) => Promise<void>;
   handleWsMessage: (msg: ServerMessage) => void;
   setConnectionStatus: (status: ConnectionStatus) => void;
@@ -488,7 +474,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
         return;
       }
 
-      /** 消息载荷：附件为空保持纯字符串，带附件组装为块数组 */
       const payload = toContentBlocks(content, attachments);
       /** 乐观消息携带附件，objectURL 地址所有权随消息移交 */
       const messageExtra = attachments.length > 0 ? { attachments } : undefined;
@@ -546,7 +531,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
       }
 
       // 发起新回合前的两项本地预检。忙时插话进的是正在跑的回合，模型在回合开始时已经固化，不走这里
-      /** 会话与角色都没有模型时发不出回合，角色照模板建出来又跳过了模型页就是这种情况 */
       const turnModel = resolveTurnModel(agentId, sessionId);
       if (!turnModel) {
         logger.warn('Turn rejected, no model for the turn', {
@@ -613,7 +597,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
         attachments: attachments.length,
       });
 
-      // 同步更新会话预览
       useSessionStore
         .getState()
         .updateSessionPreview(sessionId, buildPreviewText(previewText));
@@ -691,7 +674,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
                 liveRun: { steps: [] },
               });
             }
-            // 顶条闸门：模型新一轮运行吊销压缩落定显示，成功失败一并清空，让位后不复活
+            // 顶条闸门：新一轮运行吊销上一轮的压缩落定显示，成功失败一并清空
             const compStates = new Map(state.compressionStates);
             const comp = compStates.get(sessionId);
             if (comp?.lastLanded || comp?.phase === 'failed') {
@@ -985,7 +968,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
               timelineSteps: mergedLiveRun.steps.length,
             });
 
-            // 同步更新会话预览
             useSessionStore
               .getState()
               .updateSessionPreview(
@@ -1162,7 +1144,7 @@ export const useChatStore = create<ChatStore>((set, get) => {
             ) {
               return {};
             }
-            // 终态失败落 failed 相位带时间戳与原因码，顶条读它亮红字，小壳读时间戳亮三秒红色感叹号
+            // 终态失败落 failed 相位，带时间戳与原因码，顶条读它亮红字
             states.set(msg.sessionId, {
               recordId: msg.recordId,
               phase: 'failed',
@@ -1259,7 +1241,6 @@ export const useChatStore = create<ChatStore>((set, get) => {
             const newStates = new Map(state.sessionStates);
             const sessionState = newStates.get(sessionId);
             if (sessionState) {
-              // 缓冲冲刷成带中止标记的半截气泡，保留部分内容
               newStates.set(sessionId, {
                 ...sessionState,
                 messages: [

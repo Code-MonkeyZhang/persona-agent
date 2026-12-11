@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/PoseImageCardList.tsx
- * @description 立绘图片卡片列表，支持添加、删除、重命名和放大预览
- */
+/** @fileoverview 立绘图片卡片列表，支持添加、删除、重命名和放大预览 */
 
 import React, { useState } from 'react';
 import { PenLine } from 'lucide-react';
@@ -23,8 +20,8 @@ interface PoseImageCardListProps {
 }
 
 /**
- * 立绘卡片列表：自持重命名与放大预览状态，
- * 增删改通过回调上抛，文件读取在本组件内完成后上抛。
+ * 自持重命名与放大预览的状态，增删改通过回调上抛，
+ * 文件由 ImageAddTile 读成 dataURL 后再交给 onAdd。
  */
 export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
   images,

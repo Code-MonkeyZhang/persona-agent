@@ -57,7 +57,6 @@ export function ToolListPanel({
 
   return (
     <SidePanelShell width="w-[260px]" contentClassName="pt-2">
-      {/* 内置工具组，常驻置顶，每行一枚开关 */}
       <CollapsibleGroup
         label={t('tools.builtinGroup')}
         count={builtinItems.length}
@@ -81,7 +80,6 @@ export function ToolListPanel({
         ))}
       </CollapsibleGroup>
 
-      {/* 已分配工具分组，挂载的外部工具减号解绑 */}
       <AssignGroup
         label={t('tools.assigned')}
         count={assignedItems.length}

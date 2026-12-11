@@ -1,6 +1,5 @@
 /**
- * @file shared/api.ts
- * @description 跨进程共享的 IPC 数据类型定义,主进程、预加载脚本、渲染层三方引用同一份类型
+ * @fileoverview 跨进程共享的 IPC 数据类型定义，主进程、预加载脚本、渲染层三方引用同一份类型
  */
 
 import type {
@@ -13,20 +12,17 @@ import type {
 } from '@persona/shared';
 import type { MiniScale } from './mini-window';
 
-/** 文件夹选择对话框配置 */
 export interface SelectFolderOptions {
   title?: string;
   defaultPath?: string;
 }
 
-/** proxyFetch 请求参数 */
 export interface ProxyFetchOptions {
   method: string;
   headers: Record<string, string>;
   body?: string;
 }
 
-/** proxyFetch 响应 */
 interface ProxyFetchResponse {
   ok: boolean;
   status: number;
@@ -71,13 +67,11 @@ export interface ConnectionSnapshot {
   local: HostConnection;
 }
 
-/** switchHost 失败的机器可读错误码 */
 export type SwitchErrorCode =
   | 'unreachable'
   | 'handshake_failed'
   | 'identity_mismatch';
 
-/** switchHost 的结果 */
 export type SwitchResult = { ok: true } | { ok: false; error: SwitchErrorCode };
 
 /** 设备清单条目，主进程 devices.json 的单条形状 */
@@ -114,7 +108,6 @@ export interface WindowAPI {
     hostId: string;
     address: string | null;
   }) => Promise<SwitchResult>;
-  /** 连接变更推送，返回退订函数 */
   onConnectionChanged: (
     callback: (snapshot: ConnectionSnapshot) => void
   ) => () => void;
@@ -151,7 +144,9 @@ export interface WindowAPI {
     dragStart: (screenX: number, screenY: number) => void;
     dragMove: (screenX: number, screenY: number) => void;
     dragEnd: () => void;
-    /** 把主窗口唤到前面，小窗右键菜单里的显示主窗口 用。主窗口真关了就建，藏进托盘的就唤回 */
+    /**
+     * 把主窗口唤到前面，小窗右键菜单里的显示主窗口用。主窗口真关了就建，藏进托盘的就唤回
+     */
     showMain: () => Promise<void>;
   };
   /** 小窗的开关、状态、悬停显示、小窗置顶与缩放档位，实现在主进程 mini-window */
@@ -187,7 +182,6 @@ export interface WindowAPI {
     downloadUpdate: () => Promise<void>;
     installUpdate: () => Promise<void>;
     ignoreUpdate: () => Promise<void>;
-    /** 状态变化推送，返回退订函数 */
     onStatusChange: (callback: (status: UpdateStatus) => void) => () => void;
   };
   /** 本地缓存读写与更新订阅，实现在主进程 cache-ipc */

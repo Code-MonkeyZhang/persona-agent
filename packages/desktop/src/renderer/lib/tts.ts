@@ -1,6 +1,5 @@
 /**
- * @file lib/tts.ts
- * @description MiniMax TTS API 封装，通过 Electron proxyFetch 调用语音合成接口
+ * @fileoverview MiniMax TTS API 封装，通过 Electron proxyFetch 调用语音合成接口
  * 网络没应答与密钥无效是两类失败，前者抛 TtsNetworkError，后者抛普通 Error，引导按这个区分红字与表情
  */
 
@@ -35,11 +34,6 @@ export function isTtsNetworkError(err: unknown): boolean {
   return err instanceof TtsNetworkError;
 }
 
-/**
- * 将 MiniMax 返回的 hex 编码音频解码为 ArrayBuffer
- * @param hex - hex 编码的音频字符串
- * @returns 解码后的音频 ArrayBuffer
- */
 function hexToArrayBuffer(hex: string): ArrayBuffer {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < hex.length; i += 2) {
@@ -49,12 +43,8 @@ function hexToArrayBuffer(hex: string): ArrayBuffer {
 }
 
 /**
- * 调用 MiniMax TTS 将文本合成为音频的主要函数
- * @param text - 要合成的文本
- * @param voiceId - 音色 ID
- * @param apiKey - MiniMax API Key
+ * 调用 MiniMax TTS 将文本合成为音频
  * @param model - TTS 模型 ID，默认 speech-2.8-hd
- * @param languageBoost - 语言增强参数
  * @returns MP3 格式的音频 ArrayBuffer
  */
 export async function synthesize(
@@ -107,7 +97,6 @@ export async function synthesize(
     );
   }
 
-  // 将响应体从 ArrayBuffer 解码为 JSON 文本
   const jsonText = new TextDecoder().decode(resp.body);
   logger.info(
     '[TTS] Response status:',
@@ -166,7 +155,6 @@ export async function synthesize(
 
 /**
  * 用给定 Key 试合成一段测试音频，验证 Key 可用性，不落盘任何配置。
- * @param apiKey - 待验证的 MiniMax API Key
  * @param model - 可选的 TTS 模型 ID，缺省用默认模型
  */
 export async function verifyTtsApiKey(

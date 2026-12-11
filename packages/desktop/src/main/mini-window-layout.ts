@@ -1,6 +1,5 @@
 /**
- * @file main/mini-window-layout.ts
- * @description 小窗的位置算式，全是纯函数，不碰 electron 的运行时，方便单测
+ * @fileoverview 小窗的位置算式，全是纯函数，不碰 electron 的运行时，方便单测
  */
 
 import type { Rectangle } from 'electron';

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/settings/SkillListTab.tsx
- * @description 设置页「已安装技能」面板，左列表右详情的技能管理
+ * @fileoverview 设置页「已安装技能」面板，左列表右详情的技能管理
  * 左栏平铺全部已装技能的卡片，行尾无动作，卸载在详情里完成
  */
 
@@ -55,7 +54,6 @@ export const SkillListTab: React.FC = () => {
       isLoading={isLoading}
       error={error}
       onRetry={loadSkillManage}
-      /* 左栏，技能卡片平铺，滚动条隐藏并带上下边缘渐隐 */
       left={
         <SidePanelShell
           width="w-64"
@@ -83,7 +81,7 @@ export const SkillListTab: React.FC = () => {
           )}
         </SidePanelShell>
       }
-      /* 右栏，共享详情，key 切换时重挂载以复位全屏阅读与确认态 */
+      /* key 切换时重挂载，复位全屏阅读与确认态 */
       detail={
         selected ? (
           <SkillDetailPanel

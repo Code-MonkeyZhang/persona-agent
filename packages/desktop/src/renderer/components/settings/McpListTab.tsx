@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/settings/McpListTab.tsx
- * @description 设置页「已安装工具」面板，左列表右详情的 MCP 管理
+ * @fileoverview 设置页「已安装工具」面板，左列表右详情的 MCP 管理
  * 左栏平铺全部已装服务与 Agent App 的卡片，行尾无动作，授权与卸载在详情里完成
  */
 

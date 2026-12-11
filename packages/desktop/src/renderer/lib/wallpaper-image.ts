@@ -1,20 +1,14 @@
 /**
- * @file lib/wallpaper-image.ts
- * @description 壁纸上传管线。
- * 选图后转成 JPEG Blob，主图最大宽 1080 且短边不低于 720，
- * 缩略图长边 480，两者交给服务端按内容哈希落盘。
+ * @fileoverview 壁纸上传管线，选图后转成 JPEG Blob，主图与缩略图交给服务端按内容哈希落盘。
  */
 
-/** 主图最大宽度 */
 const MAX_WIDTH = 1080;
 
 /** 服务端要求的主图短边下限 */
 const MIN_SHORT_SIDE = 720;
 
-/** 缩略图长边上限 */
 const THUMB_LONG_SIDE = 480;
 
-/** JPEG 有损压缩质量 */
 const JPEG_QUALITY = 0.85;
 
 function readAsDataUrl(file: File): Promise<string> {
@@ -35,7 +29,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** canvas 转 JPEG Blob，编码失败拒绝 */
 function canvasToBlob(
   canvas: HTMLCanvasElement,
   quality: number
@@ -49,7 +42,6 @@ function canvasToBlob(
   });
 }
 
-/** 按缩放比把原图绘制到新 canvas */
 function drawScaled(img: HTMLImageElement, scale: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * scale);
@@ -58,14 +50,12 @@ function drawScaled(img: HTMLImageElement, scale: number): HTMLCanvasElement {
   return canvas;
 }
 
-/** 上传管线产出的两个 JPEG Blob */
 export interface WallpaperImagePair {
   image: Blob;
   thumb: Blob;
 }
 
 /**
- * 完整上传管线：读文件、解码、产出主图与缩略图。
  * 主图先按最大宽 1080 缩放，缩后短边不足 720 且原图达标时改按短边 720 缩放，
  * 原图短边本身不足 720 时不放大，交服务端校验给出明确报错。
  */

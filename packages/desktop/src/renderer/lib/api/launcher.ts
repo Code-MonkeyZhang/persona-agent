@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/launcher.ts
- * @description 小手机桌面接口 - 应用排列与壁纸的读写
- */
+/** @fileoverview 小手机桌面接口，应用排列与壁纸的读写 */
 
 import type {
   LauncherOrderDoc,

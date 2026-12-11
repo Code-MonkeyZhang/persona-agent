@@ -1,8 +1,7 @@
 /**
- * @file 会话时间线的行语言底座与顶栏时间线组件
+ * @fileoverview 会话时间线的行语言底座与顶栏时间线组件
  * 行语言在桌面端只此一处定义，消息内思考过程与顶栏时间线都从这里取口径
- * 时间线三档浮在消息区上方不占布局，消息区高度恒定，行数据从消息流加运行缓冲推导不新增存储
- * 档位偏好经 localStorage 跨启动记忆，只记 line 与 hair 两态，中止的轮次不落盘，时间线上它没有发生过
+ * 时间线三档浮在消息区上方不占布局，消息区高度恒定，行数据从消息流加运行缓冲推导不新增存储，中止的轮次不落盘，时间线上它没有发生过
  */
 
 import type { UIMessage } from '../../types/chat';
@@ -17,6 +16,7 @@ import { TimelineRow } from './LiveStripRows';
 import { Dots, liveRunLabel, phaseIcon } from './LiveStripModel';
 import { logger } from '../../lib/logger';
 
+/** 展开区时间线的高度上限，超出内部滚动 */
 const PANEL_MAX_H = 288;
 
 /** messages 选择器的稳定空数组，避免每次快照新建引用触发多余渲染 */
@@ -25,6 +25,7 @@ const EMPTY_MESSAGES: UIMessage[] = [];
 /** 压缩记录选择器的稳定空数组，同 EMPTY_MESSAGES 的约定 */
 const EMPTY_RECORDS: CompressionRecord[] = [];
 
+/** 顶条三档，line 留一行，open 完全展开，hair 完全收起只剩发丝线 */
 type StripMode = 'line' | 'open' | 'hair';
 
 /** 档位偏好的持久化键，与 agentStore 的 LAST_AGENT_KEY 同走 localStorage 直读直写 */
@@ -62,12 +63,9 @@ const ListBottomPad = () => <div className="h-5" />;
 
 /**
  * 顶栏会话时间线，挂在 Header 下方浮在消息区上方，常驻不退场
- * 收起一行，运行中图标位随相位换身份图标加一句动向，圆点紧跟动向文字右侧
+ * 收起一行，运行中图标位随相位换身份图标加一句动向
  * 空闲从消息流现算本轮摘要，成功绿对勾加执行了 N 个步骤，失败轮对勾消失整句红字
- * 模型运行态优先于压缩反馈，压缩相位显示中不被本轮失败抢占
  * 点条本体完全展开，展开区是整个会话的过程记录，右缘箭头收到发丝线档
- * 时间线列表用 Virtuoso 虚拟化，长会话只渲染可视行，贴底跟随由 followOutput 承担
- * 展开区高度取内容实测高与上限的较小值，内容少自动收矮，超过上限内部滚动
  */
 export function LiveStrip() {
   const { t } = useTranslation();
@@ -224,9 +222,7 @@ export function LiveStrip() {
  * 运行态胶囊即轨道，淡蓝底内有一条渐变光带循环扫动表达仍在运行
  * 空闲态同一胶囊换灰色静止，一眼是个能点的控件，两态不变尺寸
  * 热区背景透明全宽二十像素，消息从胶囊下方滚过，点按恢复留一行
- * @param label 无障碍标签
  * @param running 运行期标记，控制轨道颜色与光带
- * @param onRestore 点按恢复回调
  */
 function HairSeam({
   label,
@@ -256,5 +252,3 @@ function HairSeam({
     </button>
   );
 }
-
-/** 工具行的行数据形状，供前置位组件收窄消费 */

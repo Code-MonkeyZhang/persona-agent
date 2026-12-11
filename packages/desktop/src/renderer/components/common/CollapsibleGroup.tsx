@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/CollapsibleGroup.tsx
- * @description 通用分组折叠，radix 原语加 CSS 高度动画
+ * @fileoverview 通用分组折叠，radix 原语加 CSS 高度动画
  * 点击标题行整行切换展开收起，箭头随状态旋转，收起时计数仍可见
  */
 

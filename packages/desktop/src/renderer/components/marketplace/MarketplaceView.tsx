@@ -1,16 +1,6 @@
 /**
- * @file src/renderer/components/marketplace/MarketplaceView.tsx
- * @description 商城浏览页（顶层全屏视图）。统一承载 Agent / MCP / 应用 / Skill 四个 tab、
- * 搜索框与卡片网格。由左下角罗盘进入，是商城的唯一入口。
- *
- * 安装语义：一律入全局池，不自动分配给任何 Agent；Agent 安装即克隆并切换。
- *
- * 应用 tab 与 MCP tab 共用同一份 MCP 清单，按条目的 agentApp 标记分桶：
- * 应用 tab 只显示 agentApp 商品，MCP tab 不再显示。
- *
- * 布局（见 ui-design/UI决策.md「商城页面布局与头部」）：
- * - 返回键钉窗口左上边缘；固定页面头（标题 + 副标题 + Tab/搜索）不随卡片滚动；
- * - 标题与图标随当前 tab 变；四个 tab 共用同一套响应式网格。
+ * @fileoverview 商城浏览页，顶层全屏视图，统一承载 Agent / MCP / 应用 / Skill 四个 tab、搜索框与卡片网格，由左下角罗盘进入。
+ * 安装一律入全局池，不自动分配给任何 Agent，Agent 安装即克隆并切换。
  */
 import React, { useEffect, useState } from 'react';
 import {
@@ -49,7 +39,6 @@ export const MarketplaceView: React.FC = () => {
   const [tab, setTab] = useState<Tab>('agent');
   const [query, setQuery] = useState('');
 
-  // 切到某 tab 时按需拉取该类的清单与已装态；应用 tab 与 MCP 共用清单
   useEffect(() => {
     if (tab === 'agent') s.loadAgentMarketplace();
     else if (tab === 'mcp' || tab === 'app') s.loadMcpMarketplace();
@@ -65,10 +54,8 @@ export const MarketplaceView: React.FC = () => {
         <BackButton onClick={() => setView('chat')} />
       </div>
 
-      {/* 固定页面头：标题 + 副标题 + Tab/搜索，共用居中列，不随卡片滚动 */}
       <div className="shrink-0 border-b border-border bg-muted">
         <div className={cn('mx-auto px-6 pt-4 pb-4', MAX_W)}>
-          {/* 标题行：当前 tab 图标 + 名称 */}
           <div className="flex items-center gap-3">
             <active.Icon className="w-8 h-8 text-primary" />
             <h1 className="text-title-display font-bold text-foreground leading-none">
@@ -76,12 +63,10 @@ export const MarketplaceView: React.FC = () => {
             </h1>
           </div>
 
-          {/* 副标题（每 tab 一句描述性文案） */}
           <p className="text-body text-muted-foreground mt-5">
             {t(`marketplace.subtitle.${tab}`)}
           </p>
 
-          {/* Tab + 搜索同一行 */}
           <div className="mt-4 flex items-center gap-3">
             <div className="inline-flex items-center gap-0.5 bg-background border border-border rounded-xl p-1">
               {TABS.map((tabItem) => (
@@ -112,7 +97,6 @@ export const MarketplaceView: React.FC = () => {
         </div>
       </div>
 
-      {/* 卡片网格，仅此区域滚动 */}
       <div className="flex-1 overflow-y-auto min-h-0">
         <div className={cn('mx-auto px-6 py-6', MAX_W)}>
           {tab === 'agent' && (
@@ -194,7 +178,6 @@ export const MarketplaceView: React.FC = () => {
   );
 };
 
-/** 按搜索词过滤（匹配名字或简介），空词返回全部 */
 function matchQuery<T extends { name: string; description: string }>(
   entries: T[],
   query: string
@@ -208,10 +191,7 @@ function matchQuery<T extends { name: string; description: string }>(
   );
 }
 
-/**
- * 统一卡片网格（四个 tab 共用同一套响应式规则），处理空态与渲染。
- * 每张卡封顶 240px、网格内居中。四类条目都带可选 logoUrl，由卡片自己读取渲染。
- */
+/** 四类条目的 logoUrl 由卡片自己读取渲染 */
 function CardGrid<T extends CardItem>({
   entries,
   isInstalled,

@@ -3,7 +3,7 @@
  *
  * 清单是客户端自有状态，记录连过的主机与本机内置条目。
  * 条目的 hostId 一律是握手返回的真实主机号，本机条目靠 local 标记区分。
- * 写入走临时文件加 rename，主进程单侧持有，HostManager 之外不经手。
+ * 清单由主进程单侧持有，HostManager 之外不经手。
  */
 
 import * as fs from 'node:fs';
@@ -25,18 +25,15 @@ export function emptyRegistry(): DeviceRegistryData {
   return { currentHostId: '', devices: [] };
 }
 
-/**
- * 设备清单的读写。
- * 读路径做形状归一，文件缺失或 JSON 损坏时回退空清单，
- * 让调用方拿到的永远是可用的清单。
- */
 export class DeviceRegistry {
   constructor(
     private readonly filePath: string,
     private readonly log: (message: string) => void = () => {}
   ) {}
 
-  /** 读清单，异常形状回退空清单，同主机号的重复条目只留第一条 */
+  /**
+   * 读清单，文件缺失、JSON 损坏或形状异常时回退空清单，同主机号的重复条目只留第一条
+   */
   load(): DeviceRegistryData {
     let raw: string;
     try {
@@ -62,8 +59,8 @@ export class DeviceRegistry {
     for (const device of data.devices) {
       device.local = device.local === true;
     }
-    // 主机号是条目的唯一身份，同主机号的条目只留第一条
-    // 旧版兼容处理留下过这样的重复，收掉的结果在下一次保存时落盘
+    // 主机号是条目的唯一身份
+    // 旧版兼容处理留下过同主机号的重复条目，收掉的结果在下一次保存时落盘
     const seen = new Set<string>();
     data.devices = data.devices.filter((device) => {
       if (seen.has(device.hostId)) {
@@ -96,7 +93,6 @@ export class DeviceRegistry {
       return null;
     }
     // 旧版本在新版本之后运行过时会把字面量主机号的旧条目补回清单最前面
-    // 带标记的本机条目已经在时它只是同一台机器的重复
     if (legacy) {
       data.devices = data.devices.filter((d) => d !== legacy);
       this.save(data);

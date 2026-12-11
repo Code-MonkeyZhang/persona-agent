@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/Markdown.tsx
- * @description Markdown 渲染组件，基于 react-markdown 封装自定义渲染器，内含私有的 CodeBlock 与 PlainCodeBlock 两个子组件，按 variant 选
+ * @fileoverview Markdown 渲染组件，基于 react-markdown 封装自定义渲染器，内含私有的 CodeBlock 与 PlainCodeBlock 两个子组件，按 variant 选
  */
 
 import { useMemo, useState, useEffect, type ReactNode } from 'react';
@@ -39,10 +38,7 @@ interface CodeBlockProps {
   highlightElement: ReactNode;
 }
 
-/**
- * 代码块展示组件，包含 header bar、代码体、折叠/展开逻辑。
- * 超过 COLLAPSE_THRESHOLD 行时默认折叠，折叠时显示渐变遮罩和"展开全部 N 行"按钮。
- */
+/** 代码块展示组件，折叠时显示渐变遮罩和展开全部 N 行按钮。 */
 function CodeBlock({ lang, code, highlightElement }: CodeBlockProps) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
@@ -164,12 +160,12 @@ function getTextContent(children: ReactNode): string {
 interface MarkdownProps {
   content: string;
   className?: string;
-  /** default 是主窗口现在的样子。mini 是小窗气泡里的样子，不折叠，长行折行，没有语言名和行号 */
+  /** default 用在主窗口，mini 用在小窗气泡 */
   variant?: 'default' | 'mini';
 }
 
 /**
- * Markdown 渲染组件，自动识别围栏代码块并交给 CodeBlock 渲染，
+ * Markdown 渲染组件，自动识别围栏代码块并交给 CodeBlock 或 PlainCodeBlock 渲染，
  * 内联代码使用 .inline-code 样式，链接强制新窗口打开，表格外层加横向滚动容器
  */
 export function Markdown({

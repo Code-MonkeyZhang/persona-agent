@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/WorkspaceSelector.tsx
- * @description 工作空间目录选择器，支持通过系统对话框选取或清除路径
- */
+/** @fileoverview 工作空间目录选择器，支持通过系统对话框选取或清除路径 */
 
 import React from 'react';
 import { FolderOpen, X } from 'lucide-react';
@@ -28,9 +25,6 @@ function getFolderName(path: string | undefined): string {
   return parts[parts.length - 1] || path;
 }
 
-/**
- * 工作空间选择器组件，支持通过系统文件夹对话框选取或清除工作目录
- */
 export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
   value,
   onChange,
@@ -40,9 +34,6 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
 }) => {
   const { t } = useTranslation();
   const resolvedPlaceholder = placeholder || t('workspace.selectWorkspace');
-  /**
-   * 打开系统文件夹选择对话框，用户确认后将路径回传给父组件
-   */
   const handleSelectFolder = async () => {
     if (disabled) return;
 
@@ -60,10 +51,6 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
     }
   };
 
-  /**
-   * 清除已选工作空间路径
-   * @param e 鼠标点击事件
-   */
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     onChange(undefined);

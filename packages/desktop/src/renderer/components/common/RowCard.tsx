@@ -1,13 +1,12 @@
 /**
- * @file src/renderer/components/common/RowCard.tsx
- * @description 列表详情类页面的行壳，选中时左缘亮 primary 竖条并带底色
+ * @fileoverview 列表详情类页面的行壳，选中时左缘亮 primary 竖条并带底色
  * 行首图标盒、名字行与行尾动作槽在这里，副行由调用方传入，技能行与工具行共用
  */
 
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
-/** 选中态指示条与行底色的公共类名 */
+/** 每一行都有的基础类名，选中底色与停用置灰按状态追加 */
 const ROW_BASE =
   'group relative w-full flex items-start gap-2.5 px-3 py-2 rounded-lg cursor-pointer transition-colors text-left';
 
@@ -16,9 +15,7 @@ interface RowCardProps {
   /** 停用置灰，行整体降低不透明度 */
   dimmed?: boolean;
   onClick: () => void;
-  /** 行首图标盒节点 */
   leading: ReactNode;
-  /** 第一行的名字 */
   title: string;
   /** 副行节点，两行文字的样式由调用方给 */
   sub: ReactNode;

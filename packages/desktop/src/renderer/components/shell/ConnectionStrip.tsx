@@ -1,9 +1,7 @@
 /**
- * @file 会话侧栏的连接状态横条，手机端 ConnectionBanner 的桌面移植
- * 所有设备统一走连接状态机，本机只是握手更短，挂载即在线不重播绿闪
- * 全幅直角条不常驻，busy 浅底转圈，ok 浅绿底配勾，bad 实底红配白字点按重连
- * 进场淡入落位分档重播，出场压高收起，绿闪播完或状态回落即整体撤除
- * 连接好坏的常态由左下角设备图标承载，改地址不在横条里做走设备管理
+ * @fileoverview 会话侧栏的连接状态横条，手机端 ConnectionBanner 的桌面移植
+ * @description 所有设备统一走连接状态机，本机只是握手更短。横条不常驻，busy 浅底转圈，ok 浅绿底配勾，bad 实底红配白字点按重连，进场淡入落位，出场压高收起。
+ * 连接好坏的常态由左下角设备图标承载，改地址不在横条里做，走设备管理。
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
@@ -30,7 +28,6 @@ const stripSkin: Record<'ok' | 'busy' | 'bad', string> = {
   bad: 'bg-destructive text-primary-foreground cursor-pointer hover:bg-destructive/90',
 };
 
-/** 三档的引导图标，busy 档额外加转圈 */
 const stripIcon = { ok: Check, busy: Loader2, bad: WifiOff };
 
 /** busy 三态的状态文案键，逐字对齐手机横幅 */

@@ -1,6 +1,5 @@
 /**
- * @file stores/providerStore.ts
- * @description LLM 供应商凭证状态管理，支持加载、保存、验证和批量提交 API Key
+ * @fileoverview LLM 供应商凭证状态管理，支持加载、保存、验证和批量提交 API Key
  */
 
 import { create } from 'zustand';
@@ -135,10 +134,6 @@ export const useProviderStore = create<ProviderStore>((set, get) => ({
     set({ pendingCredentials: pending });
   },
 
-  /**
-   * 清除指定供应商的待提交缓存
-   * @param provider - 供应商标识
-   */
   clearPendingCredential: (provider: string) => {
     const pending = new Map(get().pendingCredentials);
     pending.delete(provider);

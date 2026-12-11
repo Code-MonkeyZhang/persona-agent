@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/AssignGroup.tsx
- * @description 可分配条目的折叠分组，空组显示提示，有条目时渲染行
+ * @fileoverview 可分配条目的折叠分组，空组显示提示，有条目时渲染行
  * 技能页与工具页的已分配组、未分配组共用
  */
 

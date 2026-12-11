@@ -1,9 +1,6 @@
 /**
- * @file src/renderer/components/settings/VersionUpdateCard.tsx
- * @description 版本与更新卡片
- * - 卡片自己不记任何状态，全部读 updateStore，和右下角的更新卡片画的是同一份
- * - 发现新版本和下载完成两行的版本号后面带「查看详情」，打开这个版本的 Release 页面
- * - 出错的标题按检查、下载、安装分开写，下面是真正的原因，重试做的是出错的那一步
+ * @fileoverview 版本与更新卡片，自己不记状态，全部读 updateStore，和右下角的更新卡片画的是同一份
+ * - 出错行的标题按检查下载安装分开，下面是真正的原因，重试做的是出错的那一步
  * - 「忽略」只在右下角的卡片上，这张卡片不加
  */
 
@@ -21,16 +18,13 @@ import { useCurrentDevice } from '../../stores/connectionStore';
 import { useUpdateStore } from '../../stores/updateStore';
 import type { UpdateStep } from '@shared/api';
 
-/** 出错标题按错在哪一步分开写 */
 const ERROR_TITLE_KEY: Record<UpdateStep, string> = {
   check: 'config.updateError',
   download: 'config.updateDownloadFailed',
   install: 'config.updateInstallFailed',
 };
 
-/**
- * 版本与更新卡片，按主进程给的八种状态渲染
- */
+/** 按主进程给的八种状态渲染 */
 export const VersionUpdateCard: React.FC = () => {
   const { t } = useTranslation();
   const { remote } = useCurrentDevice();
