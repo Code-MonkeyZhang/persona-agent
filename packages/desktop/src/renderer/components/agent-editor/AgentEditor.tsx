@@ -104,8 +104,9 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
 
   /** 供应商列表到达后给新建态补上首个模型，这是默认值而非用户改动，不标记 dirty */
   const modelId = draft?.modelId;
+  const isNewAgent = draft?.agentId === null;
   useEffect(() => {
-    if (providers.length > 0 && modelId === '') {
+    if (isNewAgent && providers.length > 0 && modelId === '') {
       const firstProvider = providers[0];
       if (firstProvider && firstProvider.models.length > 0) {
         hydrateAgentDraft({
@@ -114,7 +115,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         });
       }
     }
-  }, [providers, modelId]);
+  }, [isNewAgent, providers, modelId]);
 
   const draftAgentId = draft?.agentId;
   useEffect(() => {
