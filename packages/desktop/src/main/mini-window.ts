@@ -10,6 +10,7 @@ import type { MiniScale } from '@shared/mini-window';
 import {
   clampToWorkArea,
   initialMiniBounds,
+  isOnAnyWorkArea,
   miniWindowSize,
   rescaleKeepingBottomCenter,
 } from './mini-window-layout';
@@ -274,9 +275,13 @@ export class MiniWindowController {
     this.deps.onChange(true);
   }
 
-  /** 恢复存下来的位置，完全在显示器之外时夹回工作区并记一条 */
+  /** 恢复存下来的位置，落在所有显示器之外时夹回主窗口所在的显示器并记一条 */
   private restoreBounds(bounds: Rectangle, workArea: Rectangle): Rectangle {
-    const restored = clampToWorkArea(bounds, workArea);
+    const onScreen = isOnAnyWorkArea(
+      bounds,
+      screen.getAllDisplays().map((display) => display.workArea)
+    );
+    const restored = onScreen ? bounds : clampToWorkArea(bounds, workArea);
     if (restored.x !== bounds.x || restored.y !== bounds.y) {
       log.info(
         `[mini-window] restored bounds were off screen, ` +

@@ -84,6 +84,17 @@ export function clampToWorkArea(
 }
 
 /**
+ * 窗口落在任一工作区里就算在屏幕上，露出一部分也算，判断的口径和 clampToWorkArea 一样
+ * 多显示器时逐块问一遍，都不在里面才需要夹回
+ */
+export function isOnAnyWorkArea(
+  bounds: Rectangle,
+  workAreas: Rectangle[]
+): boolean {
+  return workAreas.some((area) => clampToWorkArea(bounds, area) === bounds);
+}
+
+/**
  * 档位变了以后的新位置，底边中点留在原地，向上和左右两边长
  * 长出工作区的部分夹回来，所以底边中点只在放得下时才真的不动
  * @param size - 新档位对应的小窗大小
