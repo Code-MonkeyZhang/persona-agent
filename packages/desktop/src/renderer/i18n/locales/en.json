@@ -56,6 +56,8 @@
   "inputBox.fileOversize": "Each attachment must be under {{size}}MB",
   "inputBox.sendUploadFailed": "Attachment upload failed. Retry or remove it",
   "inputBox.retryUpload": "Retry upload",
+  "inputBox.pastedTextName": "Pasted text",
+  "inputBox.longTextChars": "{{count}} chars",
   "inputBox.modelNoVision": "This model cannot see images",
   "inputBox.contextUsage": "Context usage",
   "inputBox.compressAction": "Compact",

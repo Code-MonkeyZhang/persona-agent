@@ -56,6 +56,8 @@
   "inputBox.fileOversize": "单个附件不能超过 {{size}}MB",
   "inputBox.sendUploadFailed": "附件上传失败，请重试或删除",
   "inputBox.retryUpload": "重试上传",
+  "inputBox.pastedTextName": "粘贴文本",
+  "inputBox.longTextChars": "{{count}} 字符",
   "inputBox.modelNoVision": "当前模型不支持图片输入",
   "inputBox.contextUsage": "上下文占用",
   "inputBox.compressAction": "压缩",

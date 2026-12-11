@@ -1,34 +1,52 @@
 /**
  * @fileoverview 聊天输入框组件，负责用户消息的输入、编辑和发送。
  * 附件入口有加号选择器、聊天区拖放和文件粘贴三条，全部汇到 addFiles 共用上限与过滤。
- * 空正文仅附件也是合法消息。
+ * 过线的长文本粘贴收成草稿卡，内容内联随正文一起发送，不占附件名额。
+ * 空正文仅附件或仅长文本卡也是合法消息。
  */
 
-import React, {
+import {
   forwardRef,
   useCallback,
   useImperativeHandle,
   useRef,
+  useState,
 } from 'react';
-import { EyeOff, Loader2, Plus, RotateCw, Square } from 'lucide-react';
+import {
+  EyeOff,
+  FileText,
+  Loader2,
+  Plus,
+  RotateCw,
+  Square,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Gallery, Item } from 'react-photoswipe-gallery';
 import { cn } from '../../lib/utils';
 import { useChatInput } from '../../hooks/useChatInput';
 import { useAttachments } from '../../hooks/useAttachments';
+import { useChatPaste } from '../../hooks/useChatPaste';
+import { useLongTextDrafts } from '../../hooks/useLongTextDrafts';
 import {
   fileExtOf,
   formatFileSize,
   getAttachmentPresentation,
   previewItemProps,
-  readClipboardFiles,
   MAX_ATTACHMENTS,
   MAX_ATTACH_BYTES,
 } from '../../lib/attachments';
+import { longTextTitle, type LongTextDraft } from '../../lib/longText';
 import { ModelSelector } from '../common/ModelSelector';
 import { WorkspaceSelector } from '../common/WorkspaceSelector';
 import { ContextUsageShell } from './ContextUsageShell';
 import { HoverDeleteButton } from '../ui/HoverDeleteButton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../ui/Dialog';
 import type { ModelConfig } from '@persona/shared';
 import type { ProviderStatus } from '../../lib/api';
 import type { UIAttachment } from '../../types/chat';
@@ -177,6 +195,42 @@ function FileChip({
   );
 }
 
+/** 草稿区长文本卡：与文件卡等高同构，灰阶图标加一行标题，标题是内容开头的截断
+ *  点卡片打开全文预览，hover 出删除，卡片里的内容不改也不能还原回正文
+ *  内容内联保存不走附件链路，不占二十个附件的数量上限 */
+function LongTextChip({
+  draft,
+  onRemove,
+  onPreview,
+}: {
+  draft: LongTextDraft;
+  onRemove: (id: string) => void;
+  onPreview: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="group relative flex w-56 h-16 items-center rounded-lg border border-border bg-background pl-2 pr-3 shrink-0">
+      <button
+        type="button"
+        onClick={() => onPreview(draft.id)}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+      >
+        <span className="w-10 h-10 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+          <FileText className="w-5 h-5" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-caption font-medium">
+          {longTextTitle(draft.text, t('inputBox.pastedTextName'))}
+        </span>
+      </button>
+      <HoverDeleteButton
+        variant="light"
+        className="absolute top-0.5 right-0.5"
+        onClick={() => onRemove(draft.id)}
+      />
+    </div>
+  );
+}
+
 /**
  * 聊天输入框组件
  *
@@ -223,6 +277,12 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         ),
     });
 
+    const longTexts = useLongTextDrafts();
+    /** 正在看全文的那张卡，关掉弹窗时清空 */
+    const [previewId, setPreviewId] = useState<LongTextDraft['id'] | null>(
+      null
+    );
+
     /** 模型能力来自 providers 接口的 visionModelIds，非视觉模型对图片只做横幅提示不拦截发送 */
     const modelNoVision = (() => {
       const provider = providers.find((p) => p.id === currentProviderId);
@@ -230,6 +290,9 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       return !provider.visionModelIds.includes(currentModelId);
     })();
     const hasImageDraft = attachments.items.some((i) => i.kind === 'image');
+    /** 附件卡与长文本卡合起来有没有草稿，草稿条画不画、空正文能不能发都看它 */
+    const hasCards =
+      attachments.items.length > 0 || longTexts.drafts.length > 0;
 
     useImperativeHandle(
       ref,
@@ -243,7 +306,8 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     /** 发送流程：上传期间再点发送提示稍等，附件先压缩再统一起传，
      *  全部成功才进消息并清空草稿，有失败保留草稿与正文等用户重试或删除。
-     *  消息用 uploadAll 的返回值组装，上传落定的哈希与元数据不在旧快照里读 */
+     *  消息用 uploadAll 的返回值组装，上传落定的哈希与元数据不在旧快照里读。
+     *  长文本卡的内容接在正文后面一起发，同样在成功后才清空 */
     const handleSend = useCallback(
       async (content: string): Promise<boolean> => {
         if (attachments.isUploading) {
@@ -257,43 +321,41 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
           toast.info(t('inputBox.sendUploadFailed'));
           return false;
         }
+        const text = longTexts.mergeText(content);
         logger.info('Send delivered', {
-          textLength: content.length,
+          textLength: text.length,
           attachments: settled.length,
+          longTextCards: longTexts.drafts.length,
         });
-        onSend(content, settled);
+        onSend(text, settled);
         attachments.clear();
+        longTexts.clear();
         return true;
       },
-      [onSend, attachments, t]
+      [onSend, attachments, t, longTexts]
     );
 
     const { input, textareaRef, handleChange, handleKeyDown, send } =
       useChatInput({
         maxHeight: 200,
         onSend: handleSend,
-        allowEmptySend: () => attachments.items.length > 0,
+        allowEmptySend: () => hasCards,
       });
 
-    /** 粘贴截图与文件：从剪贴板里取出文件后与选择器共用入口，取法在 readClipboardFiles
-     *  没有文字时才 preventDefault，防文件名等脏内容进输入框；有文字走默认粘贴，图文两边都拿到 */
-    const handlePaste = useCallback(
-      (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-        const { files, hasText } = readClipboardFiles(e.clipboardData);
-        if (files.length === 0) return;
-        if (!hasText) e.preventDefault();
-        logger.info('Paste received', { files: files.length, hasText });
-        attachments.addFiles(files);
-      },
-      [attachments]
-    );
+    /** 粘贴截图与文件走附件，过线的长文本收成草稿卡，分流在 useChatPaste */
+    const handlePaste = useChatPaste({
+      onFiles: attachments.addFiles,
+      onLongText: longTexts.add,
+    });
 
     const canSend =
-      (input.trim().length > 0 || attachments.items.length > 0) &&
+      (input.trim().length > 0 || hasCards) &&
       !attachments.isUploading &&
       !attachments.hasError &&
       !disabled &&
       !connBlocked;
+
+    const preview = longTexts.drafts.find((d) => d.id === previewId) ?? null;
 
     return (
       <div className="px-4 pb-4">
@@ -307,9 +369,17 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             </div>
           )}
 
-          {/* 附件草稿条：图片缩略图与文件卡混排，图片可点开大图 */}
-          {attachments.items.length > 0 && (
+          {/* 草稿条：长文本卡排在最前，后面是图片缩略图与文件卡混排，图片可点开大图 */}
+          {hasCards && (
             <div className="flex flex-wrap gap-2 px-3 pt-3">
+              {longTexts.drafts.map((draft) => (
+                <LongTextChip
+                  key={draft.id}
+                  draft={draft}
+                  onRemove={longTexts.remove}
+                  onPreview={setPreviewId}
+                />
+              ))}
               <Gallery>
                 {attachments.items.map((item) =>
                   item.kind === 'image' ? (
@@ -332,12 +402,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             </div>
           )}
 
-          <div
-            className={cn(
-              'px-3 pb-1',
-              attachments.items.length > 0 ? 'pt-1' : 'pt-3'
-            )}
-          >
+          <div className={cn('px-3 pb-1', hasCards ? 'pt-1' : 'pt-3')}>
             <textarea
               ref={textareaRef}
               value={input}
@@ -441,6 +506,32 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             </div>
           </div>
         </div>
+
+        {/* 长文本卡的全文预览，只能看不能改，弹窗整体最高半个视口，正文区滚动 */}
+        <Dialog
+          open={previewId !== null}
+          onOpenChange={(open) => {
+            if (!open) setPreviewId(null);
+          }}
+        >
+          <DialogContent className="flex max-h-[50vh] max-w-xl flex-col">
+            <DialogHeader className="shrink-0 pr-6">
+              <DialogTitle className="truncate text-title-section font-semibold leading-none tracking-tight">
+                {preview
+                  ? longTextTitle(preview.text, t('inputBox.pastedTextName'))
+                  : ''}
+              </DialogTitle>
+              <DialogDescription className="text-content text-muted-foreground">
+                {preview
+                  ? t('inputBox.longTextChars', { count: preview.text.length })
+                  : ''}
+              </DialogDescription>
+            </DialogHeader>
+            <pre className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-muted/40 p-3 text-caption text-foreground">
+              {preview?.text}
+            </pre>
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }
