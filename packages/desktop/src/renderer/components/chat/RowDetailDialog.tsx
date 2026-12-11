@@ -140,8 +140,11 @@ export function RowDetailDialog({
   const { t } = useTranslation();
   const isTool = detail.kind === 'tool';
   const inputParsed = isTool ? tryParseJson(detail.input) : null;
-  const inputJson =
-    isTool && inputParsed ? JSON.stringify(inputParsed, null, 2) : '';
+  const inputJson = isTool
+    ? inputParsed
+      ? JSON.stringify(inputParsed, null, 2)
+      : detail.input
+    : '';
   const out = isTool ? outputPayload(detail.output) : null;
   // 失败行错误区文本，终端类输出前拼 exit 码，其余输出原样进错误区
   const errExit =
