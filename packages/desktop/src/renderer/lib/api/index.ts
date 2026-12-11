@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/api/index.ts
- * @description 接口层唯一出口 - 调用方与测试只从这里 import，内部按资源分模块，模块与 stores 和界面目录一一对应
+ * @fileoverview 接口层的唯一出口，调用方与测试只从这里 import，内部按资源分模块。
  */
 
 export {
@@ -118,7 +117,6 @@ export type { McpMarketplaceItem } from './mcp';
 export type { BashStatus } from './system';
 export type { VerifyResult } from './providers';
 
-// DTO 类型已迁移至 @persona/shared
 export type {
   McpServerInfo,
   McpToolInfo,

@@ -1,11 +1,7 @@
 /**
- * @file src/renderer/components/companion/PoseStage.tsx - 立绘舞台，陪伴界面与小窗共用
- *
- * 渲染三层。外层身体动作，中层呼吸包着内层双图层换脸，两层都在 PoseLayers 里，最外面是独立的气泡层。
- * 气泡层不挂在动作层里，立绘跳的时候气泡不动。
+ * @fileoverview 立绘舞台，陪伴界面与小窗共用，渲染三层，外层身体动作，中层呼吸包着内层双图层换脸，最外面是独立的气泡层。
  * 换脸的门控、竞态保护与回退逻辑都在 performanceStore 的引擎里，本组件只按 state 渲染，舞台 img 的加载失败也回调给引擎处置。
- * 气泡层的思考气泡由生成相位驱动，本组件订阅当前会话的实时状态与思考气泡开关推进引擎，是相位进入引擎的唯一桥接。
- * 挂载点始终渲染，图层按 showStage 条件渲染。首张脸落地之前相位就要推进到引擎，所以挂载点不能按 showStage 条件渲染。
+ * 思考气泡由生成相位驱动，本组件订阅当前会话的实时状态与思考气泡开关推进引擎，是相位进入引擎的唯一桥接，首张脸落地之前相位就要推进，所以挂载点始终渲染，只有图层按 showStage 条件渲染。
  */
 import { useLayoutEffect, useEffect, useRef } from 'react';
 import { MOTION_NAMES, type AgentConfig } from '@persona/shared';
@@ -17,7 +13,6 @@ import { useChatStore } from '../../stores/chatStore';
 import { deriveLivePhase } from '../chat/LiveStripModel';
 import { PoseLayers } from './PoseLayers';
 
-/** 动作层的类名清单，重播前整体摘掉 */
 const MOTION_CLASSES = MOTION_NAMES.map((name) => `perf-run-${name}`);
 
 interface PoseStageProps {

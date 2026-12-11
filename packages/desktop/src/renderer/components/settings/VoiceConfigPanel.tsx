@@ -1,9 +1,7 @@
 /**
- * @file src/renderer/components/settings/VoiceConfigPanel.tsx
- * @description 语音服务配置面板，管理 MiniMax TTS API Key、模型选择、语音摘要阈值和克隆音色
- * 设置页面是独立 Electron 窗口，Toast 不可见，因此使用内联 UI 反馈
- * 所有配置通过服务端 API 读写，不依赖本地 store
- * 密钥不回显，已配置状态由服务端配置驱动，验证通过即清空输入框
+ * @fileoverview 语音服务配置面板，管理 MiniMax TTS API Key、模型选择、语音摘要阈值和克隆音色。
+ * 所有配置通过服务端 API 读写，不依赖本地 store。
+ * 密钥不回显，已配置状态由服务端配置驱动，验证通过即清空输入框。
  */
 
 import React, { useEffect, useState, useRef } from 'react';
@@ -64,8 +62,8 @@ interface Feedback {
 }
 
 /**
- * 验证音频文件时长是否在 10s-5min 范围内
- * @returns 时长
+ * 读取音频文件的时长，是否落在 10 秒到 5 分钟由调用方判断。
+ * @returns 时长，单位秒
  */
 function getAudioDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -83,17 +81,11 @@ function getAudioDuration(file: File): Promise<number> {
   });
 }
 
-/**
- * 自动生成克隆音色 ID：clone- + 时间戳后 13 位，保证字母开头且 ≥8 字符
- */
+/** 克隆音色 ID 带 clone- 前缀，保证字母开头且不少于 8 个字符 */
 function generateVoiceId(): string {
   return `clone-${Date.now()}`;
 }
 
-/**
- * 语音服务配置面板，提供 MiniMax API Key 的输入、验证和保存，
- * TTS 模型选择，语音摘要阈值设置，以及克隆音色管理
- */
 export const VoiceConfigPanel: React.FC = () => {
   const { t } = useTranslation();
   const [inputKey, setInputKey] = useState('');
@@ -145,12 +137,7 @@ export const VoiceConfigPanel: React.FC = () => {
     }
   };
 
-  /**
-   * 验证并保存 API Key：
-   * - 用输入的 Key 先试合成一段测试音频
-   * - 验证通过：保存 Key 到服务端 + 清空输入框 + 显示成功提示
-   * - 验证失败：显示错误提示，不保存
-   */
+  /** 先用输入的 Key 验证，通过了才保存并清空输入框。 */
   const handleSaveKey = async () => {
     const key = inputKey.trim();
     if (!key) {
@@ -186,7 +173,7 @@ export const VoiceConfigPanel: React.FC = () => {
     }
   };
 
-  /** 输入过程中实时保存：过滤非数字 → 校正范围 → 写服务端 */
+  /** 输入过程中过滤非数字并校正范围，不写服务端 */
   const handleThresholdChange = (value: string) => {
     const digits = value.replace(/\D/g, '');
     if (digits === '') {
@@ -212,7 +199,6 @@ export const VoiceConfigPanel: React.FC = () => {
     }
   };
 
-  /** 删除克隆音色 */
   const handleDeleteVoice = async (voiceId: string) => {
     try {
       await deleteClonedVoice(voiceId);
@@ -250,7 +236,6 @@ export const VoiceConfigPanel: React.FC = () => {
     }
   };
 
-  /** 重置克隆表单状态 */
   const resetCloneForm = () => {
     setShowCloneForm(false);
     setCloneName('');
@@ -258,13 +243,7 @@ export const VoiceConfigPanel: React.FC = () => {
     setCloneFileName('');
   };
 
-  /**
-   * 提交克隆音色：
-   * - 前端自动生成 voice_id
-   * - 校验文件格式、大小、时长
-   * - 调服务端克隆接口
-   * - 刷新克隆列表
-   */
+  /** 提交克隆音色，前端先校验格式、大小和时长，通过后调克隆接口并刷新列表。 */
   const handleClone = async () => {
     if (!cloneName.trim()) {
       toast.warning(t('voice.enterVoiceName'));
@@ -313,7 +292,7 @@ export const VoiceConfigPanel: React.FC = () => {
 
   return (
     <div className="p-5 flex flex-col gap-4">
-      {/* API Key 配置：品牌头部与密钥区，密钥不回显，绿勾由服务端配置驱动 */}
+      {/* API Key 配置 */}
       <ApiKeyCard
         providerId="minimax"
         providerName="MiniMax"

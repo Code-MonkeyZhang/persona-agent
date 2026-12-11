@@ -1,17 +1,10 @@
-/**
- * @file src/renderer/components/ui/PasswordInput.tsx
- * @description 密码输入框组件，内置显示/隐藏切换按钮
- */
+/** @fileoverview 密码输入框组件，内置显示/隐藏切换按钮 */
 
 import * as React from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Input } from './Input';
 
-/**
- * 密码输入框组件，右侧内置眼睛图标切换明文/密文显示。
- * 所有标准 input 属性均可透传。
- */
 export const PasswordInput = React.forwardRef<
   HTMLInputElement,
   Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>

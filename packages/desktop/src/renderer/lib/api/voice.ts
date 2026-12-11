@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/voice.ts
- * @description 语音接口 - TTS 配置与模型、音色清单与克隆音色
- */
+/** @fileoverview 语音接口，TTS 配置与模型、音色清单与克隆音色 */
 
 import type { TtsConfig, TtsModel, VoiceOption } from '@persona/shared';
 import { request, requestJson } from './client';

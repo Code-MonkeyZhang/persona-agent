@@ -1,8 +1,6 @@
 /**
- * @file hooks/useWindowDrag.ts
- * @description 按住拖窗的 hook，按下没挪就松开算点击
+ * @fileoverview 按住拖窗的 hook，按下没挪就松开算点击
  * - 按下只认左键，记下起点的客户端坐标，在 window 上挂移动和松开的监听
- * - 按下落在按钮或者链接上不管，它们只做自己的事，不拖窗也不算点击
  * - 移动离起点不到阈值什么都不做。到了阈值才算拖，调一次 dragStart，这次和之后每次移动都调 dragMove，同一帧里的多次移动用 requestAnimationFrame 合并成一次
  * - 松开拆掉监听，拖过就 dragEnd，没拖过就调 onClick，没传就不调
  * 不用 -webkit-app-region: drag。Chromium 的拖动区域吞掉鼠标事件，按下和松开分不开，设计要的是按下没挪就松开才算点击，只能由渲染层自己判阈值，过了再交给主进程挪窗口
@@ -19,18 +17,15 @@ interface UseWindowDragOptions {
 }
 
 interface DragState {
-  /** 按下时的客户端坐标 */
   startX: number;
   startY: number;
   /** 越过阈值以后为真 */
   dragging: boolean;
   /** 这一帧里最后一次的光标位置，帧末统一发给主进程 */
   pending: { screenX: number; screenY: number } | null;
-  /** 排着的那一帧 */
   frame: number | null;
 }
 
-/** 返回一个挂在 pointerdown 上的处理器 */
 export function useWindowDrag({
   threshold,
   onClick,

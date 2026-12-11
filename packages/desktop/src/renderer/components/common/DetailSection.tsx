@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/DetailSection.tsx
- * @description 详情面板骨架，区块壳、键值行、占位文案与文档容器
- */
+/** @fileoverview 详情面板骨架，区块壳、键值行、占位文案与文档容器 */
 
 import type { ReactNode } from 'react';
 
@@ -22,7 +19,7 @@ export function DetailRow({ label, children }: DetailRowProps) {
   );
 }
 
-/** 键值信息列表，行边线由信息行自带，列表本身只是语义容器 */
+/** 键值信息列表，本身只是语义容器，不带样式 */
 export function DetailTable({ children }: { children: ReactNode }) {
   return <dl>{children}</dl>;
 }

@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/BasicInfoCard.tsx
- * @description 基本信息卡片，头像上传与名称、简介编辑
- */
+/** @fileoverview 基本信息卡片，头像上传与名称、简介编辑 */
 
 import React from 'react';
 import { Camera, PenLine } from 'lucide-react';

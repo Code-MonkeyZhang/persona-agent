@@ -1,8 +1,4 @@
-/**
- * @file src/renderer/components/landing/LandingFooter.tsx
- * @description 启动引导右区的页脚，三栏网格，步骤点落在中栏
- * 左栏是上一步，开场页没有。右栏是主按钮，提交中与身份页名字为空时禁用，提交失败时红字提示留在按钮左边
- */
+/** @fileoverview 启动引导右区的页脚，三栏网格，步骤点落在中栏 */
 
 import { ChevronLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,17 +7,15 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 
 interface LandingFooterProps {
-  /** 当前步骤的序号，决定几枚步骤点点亮 */
+  /** 决定几枚步骤点点亮 */
   stepIndex: number;
   /** 开场页没有上一步 */
   canBack: boolean;
   onBack: () => void;
   mainLabel: string;
-  /** 提交中，主按钮禁用 */
   finishing: boolean;
-  /** 身份页名字清空时主按钮禁用 */
   identityNameEmpty: boolean;
-  /** 提交部分失败，红字提示留在主按钮左边 */
+  /** 提交部分失败 */
   finishFailed: boolean;
   onMain: () => void;
 }
@@ -38,7 +32,7 @@ export function LandingFooter({
 }: LandingFooterProps) {
   const { t } = useTranslation();
   return (
-    // 页脚三栏，步骤点落在中栏，对右区居中，不被两侧按钮的宽度带偏。密钥不是翻页的条件，模型页与声音页不配置也能继续，主按钮只在提交中与身份页名字为空时禁用
+    // 步骤点对右区居中，不被两侧按钮的宽度带偏。密钥不是翻页的条件，模型页与声音页不配置也能继续
     <footer className="mt-6 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-border/60 pt-[22px]">
       {canBack && (
         <Button

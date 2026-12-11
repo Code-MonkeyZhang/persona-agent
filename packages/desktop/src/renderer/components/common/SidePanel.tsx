@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/SidePanel.tsx
- * @description 列表详情布局的左栏外壳、列头与空态占位
- */
+/** @fileoverview 列表详情布局的左栏外壳、列头与空态占位 */
 
 import type { ReactNode } from 'react';
 import { FolderOpen, type LucideIcon } from 'lucide-react';

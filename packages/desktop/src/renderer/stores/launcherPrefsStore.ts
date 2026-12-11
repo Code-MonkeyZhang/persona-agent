@@ -1,6 +1,5 @@
 /**
- * @file stores/launcherPrefsStore.ts
- * @description 小手机偏好的渲染层中枢。
+ * @fileoverview 小手机偏好的渲染层中枢。
  * 读走主进程镜像缓存，写直连服务端接口并用返回信封即时更新，
  * 服务端变更回流缓存后由 WebSocketProvider 的去抖钩子驱动刷新。
  */
@@ -32,11 +31,9 @@ interface LauncherPrefsState {
   refresh: () => Promise<void>;
   /** 提交排列文档，返回信封即时入 store，不等变更流回流 */
   submitOrder: (appOrder: (string | null)[]) => Promise<void>;
-  /** 提交壁纸当前选择 */
   setWallpaper: (currentId: string | null) => Promise<void>;
   /** 压图上传自定义壁纸并选为当前 */
   uploadWallpaper: (file: File) => Promise<void>;
-  /** 删除一条自定义壁纸 */
   removeWallpaper: (id: string) => Promise<void>;
 }
 
@@ -89,10 +86,7 @@ export const useLauncherPrefsStore = create<LauncherPrefsState>()(
       }
     },
 
-    /**
-     * 上传自定义壁纸并选为当前。
-     * 上传接口返回整份壁纸信封，取末尾新增条目作为当前选择。
-     */
+    /** 上传接口返回整份壁纸信封，取末尾新增条目作为当前选择。 */
     uploadWallpaper: async (file) => {
       try {
         const pair = await processWallpaperFile(file);

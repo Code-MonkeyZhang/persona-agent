@@ -1,12 +1,7 @@
 /**
- * @file src/renderer/components/shell/SessionSidebar.tsx
- * @description 会话列表侧边栏，展示当前 Agent 的常驻聊天入口、任务会话列表及底部资源入口。
- * 信息架构：Header → 聊天入口 → 分隔线 → 记忆/任务/工具/技能 → 分隔线 →
- * 「会话」标题行 → 平铺会话列表（钉底）。
- * 「会话」标题行右侧提供新对话按钮，走 App 的懒创建链路进入草稿态。
- * 会话列表隐藏滚动条，由 useScrollFade 的边缘渐隐提供滚动位置指示。
- * 整体宽度由外层 react-resizable-panels 控制，自身使用 w-full 跟随面板实际尺寸。
+ * @fileoverview 会话列表侧边栏，信息架构自上而下是 Header → 聊天入口 → 分隔线 → 记忆、任务、工具、技能 → 「会话」标题行 → 钉底的平铺会话列表。
  * Agent 编辑器打开期间头部改读 viewStore.agentDraft，新建态下正文四区置灰、列表只留提示。
+ * 整体宽度由外层 react-resizable-panels 控制，自身使用 w-full 跟随面板实际尺寸。
  */
 
 import React, { useEffect } from 'react';
@@ -33,7 +28,6 @@ import { ConnectionStrip } from './ConnectionStrip';
 import { AgentAvatar, type AvatarAgent } from '../common/AgentAvatar';
 import { cn } from '../../lib/utils';
 
-/** 底部资源导航项 */
 const NavItem: React.FC<{
   icon: React.ElementType;
   label: string;
@@ -67,7 +61,6 @@ interface SessionSidebarProps {
 }
 
 /**
- * 会话列表侧边栏组件。
  * 侧栏整体的收起与展开由 viewStore.sessionSidebarCollapsed 管理，开关位于 TitleBar。
  */
 export const SessionSidebar: React.FC<SessionSidebarProps> = ({
@@ -93,8 +86,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
     (s) => s.requestLeaveAgentEditor
   );
   /**
-   * 编辑期间头部改读草稿。只订阅头部用到的几个基本值，
-   * 系统提示词等其余字段的输入不会重渲染本组件。
+   * 只订阅头部用到的几个基本值，系统提示词等其余字段的输入不会重渲染本组件。
    */
   const draftAgentId = useViewStore((s) => s.agentDraft?.agentId);
   const draftName = useViewStore((s) => s.agentDraft?.name);
@@ -104,7 +96,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
     (s) => s.agentDraft?.avatarPreviewUrl
   );
   const editing = draftAgentId !== undefined;
-  /** 新建态下正文四区置灰、列表只留提示，不展示上一个 Agent 的任何内容 */
+  /** 新建态不展示上一个 Agent 的任何内容 */
   const isCreating = draftAgentId === null;
 
   const filteredSessions = isCreating
@@ -143,14 +135,12 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
     }
   };
 
-  /** 删除指定会话 */
   const handleDeleteSession = async (id: string) => {
     if (currentAgent) {
       await deleteSessionById(currentAgent.id, id);
     }
   };
 
-  /** 重命名指定会话的标题 */
   const handleRenameSession = async (id: string, title: string) => {
     if (currentAgent) {
       await updateSessionTitle(currentAgent.id, id, title);
@@ -243,7 +233,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
       {/* 连接横条全幅直角贴两沿，过程播完即压高收起 */}
       <ConnectionStrip />
 
-      {/* - 上半固定区：聊天入口 + 分隔线 + 工具 + 技能 */}
+      {/* - 上半固定区：聊天入口 + 分隔线 + 记忆 + 任务 + 工具 + 技能 */}
       <div className="px-2 shrink-0">
         {/* 聊天入口，钉顶单独渲染，新建态置灰占位 */}
         {(chatSession || isCreating) && (
@@ -283,10 +273,8 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           </div>
         )}
 
-        {/* 分隔线 */}
         <div className="mx-1 my-2 border-t border-border" />
 
-        {/* 记忆入口 */}
         <NavItem
           icon={BookHeart}
           label={t('sessionSidebar.memory')}
@@ -295,7 +283,6 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           onClick={() => navigate('memory')}
         />
 
-        {/* 任务入口 */}
         <NavItem
           icon={AlarmClock}
           label={t('sessionSidebar.tasks')}
@@ -304,7 +291,6 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           onClick={() => navigate('tasks')}
         />
 
-        {/* 工具入口 */}
         <NavItem
           icon={Wrench}
           label={t('sessionSidebar.tools')}
@@ -313,7 +299,6 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           onClick={() => navigate('tools')}
         />
 
-        {/* 技能入口 */}
         <NavItem
           icon={Sparkles}
           label={t('sessionSidebar.skills')}

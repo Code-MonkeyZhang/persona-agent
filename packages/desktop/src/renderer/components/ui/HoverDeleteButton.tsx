@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/HoverDeleteButton.tsx
- * @description 卡片悬浮删除按钮，鼠标 hover 时显示，支持图片和标签两种风格
- */
+/** @fileoverview 卡片悬浮删除按钮，鼠标 hover 时显示，支持图片和标签两种风格 */
 
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -21,10 +18,7 @@ interface HoverDeleteButtonProps {
   onClick: (e: React.MouseEvent) => void;
 }
 
-/**
- * 卡片悬浮删除按钮，固定 w-5 h-5 rounded-full 尺寸，hover 时显示 X 图标。
- * 通过 className 控制定位。
- */
+/** 尺寸固定为 w-5 h-5 rounded-full，定位通过 className 控制。 */
 export function HoverDeleteButton({
   variant = 'dark',
   className,

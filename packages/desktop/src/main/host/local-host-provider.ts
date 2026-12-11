@@ -1,6 +1,5 @@
 /**
- * @file main/host/local-host-provider.ts
- * @description 本机服务端的提供方式 - 收编找端口、拉起二进制、等待就绪、孤儿清理与优雅停止，产出本机那条连接
+ * @fileoverview 本机服务端的提供方式，收编找端口、拉起二进制、等待就绪、孤儿清理与优雅停止，产出本机那条连接
  */
 
 import { execSync, spawn } from 'child_process';
@@ -24,7 +23,6 @@ export class LocalHostProvider {
   /** 就绪后的服务端地址，waitForServer 通过前为 null */
   private serverAddress: string | null = null;
 
-  /** 取本机服务端地址，未就绪时返回 null */
   getAddress(): string | null {
     return this.serverAddress;
   }
@@ -164,8 +162,7 @@ function getBinaryPath(): string {
 }
 
 /**
- * 返回 cloudflared 二进制路径。
- * dev 模式下位于 packages/server/bin，生产模式位于 resources/bin。
+ * cloudflared 在 dev 模式下位于 packages/server/bin，生产模式位于 resources/bin。
  * 通过环境变量传递给 server 进程。
  */
 function getCloudflaredPath(): string {
@@ -176,8 +173,7 @@ function getCloudflaredPath(): string {
 }
 
 /**
- * 返回初始角色模板目录。
- * dev 模式下位于仓库 packages/server/templates，生产模式位于 resources/templates。
+ * 初始角色模板目录在 dev 模式下位于仓库 packages/server/templates，生产模式位于 resources/templates。
  * 通过环境变量传递给 server 进程，档案语言由引导提交按界面语言指定。
  */
 function getTemplatesPath(): string {
@@ -187,11 +183,6 @@ function getTemplatesPath(): string {
   return join(process.resourcesPath, 'templates');
 }
 
-/**
- * 查找可用的网络端口
- * @returns {Promise<number>} 可用端口号
- * @throws {Error} 获取端口失败时抛出错误
- */
 async function findAvailablePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -215,7 +206,6 @@ async function findAvailablePort(): Promise<number> {
 
 /**
  * 轮询 /health 端点等待后端服务启动就绪
- * @param url - 服务地址
  * @param maxAttempts - 最大重试次数
  * @throws 超时未就绪时抛出错误
  */
@@ -259,7 +249,6 @@ function killProcessTree(pid: number): void {
 /**
  * 清理上次桌面端异常退出后残留的服务器进程。
  * 只负责捞 server 本体，server 身后的 App 子进程由 server 侧的清账记录回收。
- * macOS/Linux 使用 killall，Windows 使用 taskkill。
  * 命令失败时静默忽略。
  */
 function killOrphanProcesses(): void {

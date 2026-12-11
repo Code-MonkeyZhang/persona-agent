@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/shell/SessionItem.tsx
- * @description 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作
- */
+/** @fileoverview 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作 */
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -27,9 +24,6 @@ interface MenuPosition {
   left: number;
 }
 
-/**
- * 会话列表项组件，支持选中、删除、重命名及右键菜单操作
- */
 export const SessionItem: React.FC<SessionItemProps> = ({
   session,
   isActive,
@@ -46,17 +40,14 @@ export const SessionItem: React.FC<SessionItemProps> = ({
     useInlineRename<string>((id, title) => onRename(id, title));
   const isEditing = editingKey === session.id;
 
-  // 运行腿取全局广播集合,本机 isLoading 兜底,取或覆盖跨端广播与本地乐观两种来源
+  // 运行判定来源有两个，跨端广播集合与本机 isLoading，任一为真即在跑
   const isRunning = useChatStore(
     (s) =>
       s.runningSessions.includes(session.id) ||
       (s.sessionStates.get(session.id)?.isLoading ?? false)
   );
 
-  /**
-   * 打开右键菜单，根据屏幕空间自动调整菜单位置
-   * @param e - 鼠标事件
-   */
+  /** 打开右键菜单，根据屏幕空间自动调整菜单位置 */
   const handleMenuClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -70,10 +61,6 @@ export const SessionItem: React.FC<SessionItemProps> = ({
     setMenuOpen(true);
   };
 
-  /**
-   * 从菜单进入重命名模式
-   * @param e - 鼠标事件
-   */
   const handleMenuRename = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMenuOpen(false);
@@ -108,7 +95,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         )}
         onClick={() => !isEditing && onSelect(session.id)}
       >
-        {/* 运行与未读收敛到行首缩进区同一个信号位,标题位置恒定不移 */}
+        {/* 运行与未读收敛到行首同一个信号位，标题位置恒定不移 */}
         <SignalSlot
           running={isRunning}
           unread={Boolean(session.hasUnread) && !isActive}

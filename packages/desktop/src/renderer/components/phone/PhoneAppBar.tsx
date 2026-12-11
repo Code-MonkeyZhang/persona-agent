@@ -1,8 +1,6 @@
 /**
- * @file components/phone/PhoneAppBar.tsx
- * @description 小手机应用内实体顶栏，PhoneAppView 与 PhoneSettingsView 共用。
- * 单颗深底圆钮承载返回，中间白瓷药丸装迷你图标与标题并保持居中，
- * footer 槽位挂加载进度线或失败红条，规格对齐手机端 PhoneAppBar。
+ * @fileoverview 小手机应用内实体顶栏，PhoneAppView 与 PhoneSettingsView 共用。
+ * 单颗深底圆钮承载返回，中间白瓷药丸装迷你图标与标题并保持居中。
  * 桌面端返回与回桌面同义，手机端的右钮不移植。
  */
 
@@ -10,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 
 interface PhoneAppBarProps {
-  /** 药丸标题 */
   title: string;
   /** 药丸里的迷你图标，应用传 logo 图，设置传齿轮 */
   tile: React.ReactNode;

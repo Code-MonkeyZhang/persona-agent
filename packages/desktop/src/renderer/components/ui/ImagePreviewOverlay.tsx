@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/ImagePreviewOverlay.tsx
- * @description 图片放大预览遮罩，点击任意位置或按 Escape 键关闭
- */
+/** @fileoverview 图片放大预览遮罩，点击任意位置或按 Escape 键关闭 */
 
 import React, { useEffect } from 'react';
 
@@ -10,9 +7,6 @@ interface ImagePreviewOverlayProps {
   onClose: () => void;
 }
 
-/**
- * 图片放大预览遮罩，点击任意位置或按 Escape 键关闭。
- */
 export const ImagePreviewOverlay: React.FC<ImagePreviewOverlayProps> = ({
   src,
   onClose,

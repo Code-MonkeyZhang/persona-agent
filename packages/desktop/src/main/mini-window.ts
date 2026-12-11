@@ -1,6 +1,5 @@
 /**
- * @file main/mini-window.ts
- * @description 小窗控制器 - 管开关、位置记忆、缩放档位、悬停显示、小窗置顶、拖动与状态变更通知
+ * @fileoverview 小窗控制器，管开关、位置记忆、缩放档位、悬停显示、小窗置顶、拖动与状态变更通知
  */
 
 import { screen } from 'electron';
@@ -11,6 +10,7 @@ import type { MiniScale } from '@shared/mini-window';
 import {
   clampToWorkArea,
   initialMiniBounds,
+  isOnAnyWorkArea,
   miniWindowSize,
   rescaleKeepingBottomCenter,
 } from './mini-window-layout';
@@ -18,13 +18,10 @@ import {
 /** 位置记在 store 里的键，只存 x 和 y */
 const BOUNDS_KEY = 'miniWindowBounds';
 
-/** 悬停显示记在 store 里的键 */
 const HOVER_REVEAL_KEY = 'miniHoverReveal';
 
-/** 小窗置顶记在 store 里的键 */
 const ALWAYS_ON_TOP_KEY = 'miniAlwaysOnTop';
 
-/** 开关记在 store 里的键，只存开着还是关着 */
 const OPEN_KEY = 'miniOpen';
 
 /** 置顶用的层级。floating 浮在普通窗口上面，压不过菜单栏和 Dock */
@@ -69,10 +66,9 @@ function describeBounds(bounds: Rectangle): string {
 
 /**
  * 小窗控制器
- * - 位置只存 x 和 y，宽高由档位算出来
+ * - 位置只存 x 和 y，宽高由档位算出来。档位只记在内存里不持久化，渲染层启动时会推过来
  * - 关就是销毁，不做关闭驻留，下次开重建
  * - 开关记在 store 里，启动时照上次的来。只有用户的开关动作才记，应用退出和主窗口真关闭带走小窗都不算
- * - 档位只记在内存里不持久化，渲染层启动时会推过来
  * - 悬停显示和小窗置顶的事实只在这里持久化。托盘菜单在主进程，设置页和小窗的右键菜单在渲染层，几处都能改，所以不放在渲染层的 localStorage 里，渲染层只经 IPC 读写
  * - 窗口的引用只有这里一份，拖窗的消息也只有这里认
  */
@@ -91,7 +87,6 @@ export class MiniWindowController {
     this.alwaysOnTop = deps.store.get(ALWAYS_ON_TOP_KEY, false) as boolean;
   }
 
-  /** 查询小窗开着没 */
   isOpen(): boolean {
     return this.win !== null;
   }
@@ -140,7 +135,6 @@ export class MiniWindowController {
     if (open) this.openWindow();
   }
 
-  /** 查询悬停显示开着没 */
   getHoverReveal(): boolean {
     return this.hoverReveal;
   }
@@ -154,7 +148,6 @@ export class MiniWindowController {
     this.deps.onHoverRevealChange(enabled);
   }
 
-  /** 查询小窗置顶着没 */
   getAlwaysOnTop(): boolean {
     return this.alwaysOnTop;
   }
@@ -200,7 +193,7 @@ export class MiniWindowController {
   /**
    * 拖窗的三步，渲染层判过拖动阈值才调
    * - start 记下光标和窗口的位置
-   * - move 按光标相对起点的位移挪窗口。指针事件的屏幕坐标会带小数，setPosition 只收整数，算出来的位置四舍五入以后再交过去
+   * - move 挪窗口，取整的做法写在 dragMove 上
    * - end 清掉起点
    * 只有小窗自己的页面能拖它，别的来源记一条 warn 后忽略。算不出有效的位置同样记一条 warn 忽略，主进程不因一条消息抛出未捕获的异常
    */
@@ -212,6 +205,9 @@ export class MiniWindowController {
     log.info(`[mini-window] drag start, bounds=${describeBounds(bounds)}`);
   }
 
+  /**
+   * 拖窗的第二步，按光标相对起点的位移挪窗口。指针事件的屏幕坐标会带小数，setPosition 只收整数，算出来的位置四舍五入以后再交过去
+   */
   dragMove(sender: WebContents, cursor: Point): void {
     const win = this.ownWindow(sender);
     if (!win || !this.dragOrigin) return;
@@ -279,9 +275,13 @@ export class MiniWindowController {
     this.deps.onChange(true);
   }
 
-  /** 恢复存下来的位置，完全在显示器之外时夹回工作区并记一条 */
+  /** 恢复存下来的位置，落在所有显示器之外时夹回主窗口所在的显示器并记一条 */
   private restoreBounds(bounds: Rectangle, workArea: Rectangle): Rectangle {
-    const restored = clampToWorkArea(bounds, workArea);
+    const onScreen = isOnAnyWorkArea(
+      bounds,
+      screen.getAllDisplays().map((display) => display.workArea)
+    );
+    const restored = onScreen ? bounds : clampToWorkArea(bounds, workArea);
     if (restored.x !== bounds.x || restored.y !== bounds.y) {
       log.info(
         `[mini-window] restored bounds were off screen, ` +
@@ -300,7 +300,6 @@ export class MiniWindowController {
     log.info('[mini-window] closed');
   }
 
-  /** 拖动过程中 moved 连续触发，停一段时间没再动才写一次盘 */
   private scheduleSave(): void {
     this.clearSaveTimer();
     this.saveTimer = setTimeout(() => {
@@ -315,7 +314,6 @@ export class MiniWindowController {
     this.saveTimer = null;
   }
 
-  /** 把当前位置的 x 和 y 写进 store */
   private savePosition(): void {
     const win = this.win;
     if (!win) return;
@@ -330,7 +328,6 @@ export class MiniWindowController {
     log.info(`[mini-window] open state saved, open=${open}`);
   }
 
-  /** 主窗口所在显示器的工作区，没有主窗口时用主显示器 */
   private workAreaOf(main: Rectangle | null): Rectangle {
     if (main) return screen.getDisplayMatching(main).workArea;
     return screen.getPrimaryDisplay().workArea;

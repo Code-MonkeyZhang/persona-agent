@@ -1,5 +1,5 @@
 /**
- * @file 启动引导的开场与选角页
+ * @fileoverview 启动引导的开场与选角页
  * 开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪
  * 角色来自外壳按记录文件解析出的两个 LandingCharacter，角色存在时读它自己的，否则读模板档案
  */
@@ -14,7 +14,6 @@ import { useTranslation } from 'react-i18next';
 
 interface LandingOpenPageProps {
   characters: LandingCharacter[];
-  /** 引导当前的主角 */
   selected: InitialAgentTemplate;
   onSelect: (template: InitialAgentTemplate) => void;
 }
@@ -29,7 +28,7 @@ export function LandingOpenPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="landing-page">
       <PageHead title={t('landing.openTitle')} sub={t('landing.openSub')} />
-      {/* 两张紧凑的角色卡在中段垂直居中，页头与其余四页同尺寸，中段不加底板 */}
+      {/* 两张紧凑的角色卡在中段垂直居中，中段不加底板 */}
       <div
         className={cn(
           'mt-6 grid flex-1 grid-cols-1 gap-4',

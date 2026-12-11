@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/shell/ServerManagerModal.tsx
- * @description 远程访问页，只管本机隧道的起停与展示，被人连的方向与设备管理互不重叠。
+ * @fileoverview 远程访问页，只管本机隧道的起停与展示，被人连的方向与设备管理互不重叠。
  * 本机服务端常驻，隧道随时可操作，与当前连着哪台主机无关。
  */
 
@@ -20,10 +19,7 @@ interface ServerManagerModalProps {
   onClose: () => void;
 }
 
-/**
- * 远程访问页组件，展示 Cloudflare 隧道控制、公网地址与配对二维码。
- * 隧道请求全部锚定本机常驻服务端，切换远程主机不影响这里的状态。
- */
+/** 远程访问页组件，展示 Cloudflare 隧道控制、公网地址与配对二维码。 */
 export const ServerManagerModal: React.FC<ServerManagerModalProps> = ({
   isOpen,
   onClose,
@@ -56,9 +52,6 @@ function TunnelSection() {
   const isEnabled = status === 'running' || status === 'starting';
   const isUnhealthy = status === 'running' && health === 'unhealthy';
 
-  /**
-   * 切换隧道启停状态
-   */
   const handleToggle = () => {
     if (isEnabled) {
       stop();

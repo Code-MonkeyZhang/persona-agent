@@ -1,10 +1,9 @@
 /**
- * @file 启动引导的声音页
+ * @fileoverview 启动引导的声音页
  * 声音页是一张密钥卡加一块试听区，密钥验证通过前试听区置灰且页脚不能继续，通过后点一块播一段样本，只播样本不改默认音色，默认音色在身份页改，只列预设音色
  * 两页的密钥、验证状态、备忘与试听状态都在外壳的 reducer 里，页面只读状态派发动作，验证本身由外壳接真实接口
  */
 
-/** 声音页密钥卡的品牌行：MiniMax 图标、名字、一句配置说明，右侧是文档外链，与设置页的语音服务面板同款 */
 import { MINIMAX_DOCS_URL } from '../../lib/tts';
 import { cn } from '../../lib/utils';
 import { ProviderMark } from '../common/ProviderMark';
@@ -15,6 +14,9 @@ import { ExternalLink, Lock, Play, Square } from 'lucide-react';
 import type { Dispatch } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/**
+ * 声音页密钥卡的品牌行：MiniMax 图标、名字、一句配置说明，右侧是文档外链，与设置页的语音服务面板同款
+ */
 function ProviderHead({
   providerId,
   name,
@@ -48,7 +50,6 @@ function ProviderHead({
   );
 }
 
-/** 预设音色的名字走文案表 */
 function voiceName(voice: VoiceOption, t: (key: string) => string): string {
   return t(`voicePreset.${voice.id}`);
 }
@@ -56,7 +57,6 @@ function voiceName(voice: VoiceOption, t: (key: string) => string): string {
 /** 声浪的根数与每根的起始延迟，错开之后才有波动感，声音页试听块里正在播的那块用它 */
 const WAVE_BARS = [0, 0.15, 0.3, 0.45];
 
-/** MiniMax 语音服务：一张密钥卡加一块试听区，密钥状态停在本页，验证通过前页脚不能继续。试听只播样本，不改默认音色，默认音色在身份页改 */
 interface LandingVoiceProviderPageProps {
   state: LandingState;
   dispatch: Dispatch<LandingAction>;
@@ -75,7 +75,6 @@ export function LandingVoiceProviderPage({
   const status = state.voiceKeyStatus;
   const unlocked = status === 'saved';
 
-  /** 点一块：正在播的就停，否则从这一块开始播 */
   const togglePreview = (voiceId: string) => {
     const playing = state.previewingVoiceId === voiceId;
     dispatch({ type: playing ? 'previewStop' : 'previewStart', voiceId });

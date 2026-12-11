@@ -1,7 +1,5 @@
 /**
- * @file src/renderer/components/settings/ApiKeyCard.tsx
- * @description API Key 管理组件，品牌头部、文档外链、密钥输入与验证按钮
- * 语音服务与模型供应商详情共用，验证交互与状态由调用方注入
+ * @fileoverview API Key 管理组件，语音服务与模型供应商详情共用，验证交互与状态由调用方注入。
  */
 
 import React from 'react';
@@ -40,18 +38,8 @@ interface ApiKeyCardProps {
  * - 密钥不回显由调用方保证，组件只展示传入的输入值
  * @param providerId - 供应商 id，用于查图标注册表
  * @param providerName - 供应商显示名与品牌标题
- * @param desc - 品牌描述行
  * @param docsUrl - 可选的官方文档外链
- * @param apiKey - 密钥输入值
- * @param onApiKeyChange - 密钥输入回调
- * @param placeholder - 输入框占位文案
- * @param verifyLabel - 验证按钮文案
- * @param verifyingLabel - 可选的验证中文案
- * @param verifying - 验证中状态
  * @param verified - 已配置状态，驱动绿勾标记
- * @param onVerify - 验证触发回调
- * @param feedback - 可选的内联反馈节点
- * @param card - 为 true 时根节点带 Card 的白卡样式
  */
 export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
   providerId,

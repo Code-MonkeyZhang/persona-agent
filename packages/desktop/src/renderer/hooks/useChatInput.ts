@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/hooks/useChatInput.ts
- * @description 聊天输入框 hook，封装 textarea 自动撑高、IME 兼容的 Enter 发送、输入值管理和高度重置
+ * @fileoverview 聊天输入框 hook，封装 textarea 自动撑高、IME 兼容的 Enter 发送、输入值管理和高度重置
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
@@ -8,17 +7,16 @@ import type { KeyboardEvent, ChangeEvent } from 'react';
 
 interface UseChatInputOptions {
   maxHeight: number;
-  /** 发送回调，返回 false 表示发送被否决（如上传失败），正文保留不清空 */
+  /** 发送回调，返回 false 表示发送被否决，比如上传失败，正文保留不清空 */
   onSend: (content: string) => boolean | void | Promise<boolean | void>;
-  /** 内容为空时是否仍允许发送（如仅附件消息），每次发送前求值 */
+  /** 内容为空时是否仍允许发送，比如仅附件消息，每次发送前求值 */
   allowEmptySend?: () => boolean;
 }
 
 /**
- * 聊天输入框 hook，封装 textarea 自动撑高、IME 兼容的 Enter 发送、输入值管理和高度重置：
- * - 输入值管理
- * - 根据内容自动撑高，上限 maxHeight，程序化改动同步高度
- * - IME 兼容的 Enter 发送，发送被否决时正文与光标保持原样
+ * 聊天输入框 hook，封装 textarea 自动撑高、IME 兼容的 Enter 发送、输入值管理和高度重置。
+ * - 自动撑高的上限是 maxHeight，输入值被程序化改动时同步高度
+ * - 发送被否决时正文与光标保持原样
  *
  * @returns input - 当前输入值；setInput - 直接设置输入值；
  *          textareaRef - 绑定到 textarea 的 ref；

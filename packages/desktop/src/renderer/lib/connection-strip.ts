@@ -6,13 +6,12 @@
 import type { ConnectionStatus } from '../types/chat';
 import type { SyncState } from './sync-engine';
 
-/** 横条的三档形态，bad 是唯一实底态 */
+/** bad 是唯一实底态 */
 export type ConnStripKind = 'ok' | 'busy' | 'bad';
 
-/** busy 态的状态词来源，三值各配一条文案 */
+/** 三值各配一条状态文案 */
 export type ConnBusySource = 'connecting' | 'reconnecting' | 'syncing';
 
-/** 横条的完整可视结论 */
 export interface ConnStripView {
   visible: boolean;
   kind: ConnStripKind;
@@ -20,7 +19,6 @@ export interface ConnStripView {
 }
 
 /**
- * 推导横条当前形态。
  * 连接与重连的窗口期取蓝档，追平期间取 syncing 蓝档，断开取红档，
  * 绿闪标记只在空闲时把横条顶成 ok 档，不盖过红蓝。
  */
@@ -47,7 +45,7 @@ export function deriveConnStrip(
 }
 
 /**
- * 判断是否亮绿闪，只在亲眼看到连接中到在线的跃迁时亮一次。
+ * 只在亲眼看到连接中到在线的跃迁时亮一次。
  * 挂载即在线不亮，其他方向的跃迁不亮。
  */
 export function shouldFlash(

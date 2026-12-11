@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/tools/mcpStatus.ts
- * @description MCP 服务在列表行与详情状态行里的展示元信息
+ * @fileoverview MCP 服务在列表行与详情状态行里的展示元信息
  * 后端四态直映展示，failed 是连接失败红点
  */
 
@@ -18,7 +17,6 @@ const MCP_STATUS: Record<McpServerInfo['status'], McpStatusMeta> = {
   failed: { dot: 'bg-red-500', labelKey: 'mcpPool.statusError' },
 };
 
-/** 取一种连接状态的展示元信息 */
 export function mcpStatusMeta(status: McpServerInfo['status']): McpStatusMeta {
   return MCP_STATUS[status];
 }

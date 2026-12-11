@@ -1,15 +1,6 @@
 /**
- * @file src/renderer/components/chat/ContextUsageShell.tsx
- * @description 输入框工具行的上下文占用小壳
- *
- * 壳形 52 乘 20 描边圆角，低透明色底按占用宽度铺开，百分比数字居中，
- * 色阶三档随占用走高。快照缺失时整壳降级图标壳，保留点按手动压缩的入口。
- * 悬停浮出占用面板，头行用量、分段横条、图例与自动压缩状态点，
- * 壳与面板之间留垫高层桥接防移入闪烁。点按触发手动压缩，压缩全程禁点，
- * 数字与色底让位给居中转圈当作回执，转圈由压缩状态驱动跟随全程，
- * 终态失败换红色感叹号停留三秒再翻回数字。占用数字跨整数边界的变动走 600
- * 毫秒匀速补间，取整同数的微变直接落定，文案恒整数，
- * 悬停面板的分段横条与头行数字吃同一个过渡。
+ * @fileoverview 输入框工具行的上下文占用小壳，壳形 52 乘 20 描边圆角，低透明色底按占用宽度铺开，百分比数字居中。
+ * 点按触发手动压缩，悬停浮出占用面板。
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -28,7 +19,6 @@ import { Button } from '../ui/Button';
 /** 占用数字回落的补间时长毫秒，涨落双向同款 */
 const TWEEN_MS = 600;
 
-/** 失败红色感叹号在小壳上的停留时长毫秒，到点翻回数字 */
 const FAIL_MARK_MS = 3000;
 
 /**
@@ -49,7 +39,6 @@ export function sameRoundedPercent(
   );
 }
 
-/** 色阶三档，九成及以上红，七成到九成琥珀，其余主题主色 */
 function toneClass(percent: number, kind: 'text' | 'bg'): string {
   if (percent >= 90)
     return kind === 'text' ? 'text-destructive' : 'bg-destructive';
@@ -221,7 +210,6 @@ export function ContextUsageShell() {
       return;
     }
     const from = displayRef.current;
-    // 取整后同百分比直接落定，微涨微落不播动画也避免起止位置跳变
     if (
       from == null ||
       from === target ||
@@ -250,7 +238,6 @@ export function ContextUsageShell() {
     compression?.phase === 'running' || compression?.phase === 'retry';
   const failedAt = compression?.failedAt ?? null;
 
-  // 失败回执由 failedAt 时间戳驱动，亮三秒红色感叹号后翻回数字
   // 过期时间戳不亮，防会话切换或重挂载撞上旧回执
   const [failVisible, setFailVisible] = useState(false);
   useEffect(() => {

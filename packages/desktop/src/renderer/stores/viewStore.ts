@@ -1,7 +1,5 @@
 /**
- * @file src/renderer/stores/viewStore.ts
- * @description 主窗口视图状态管理，控制全局视图切换以及 MainView 内部导航、侧边栏折叠，
- * 并持有 Agent 编辑器的表单草稿
+ * @fileoverview 主窗口视图状态管理，控制全局视图切换以及主内容区的内部导航、侧边栏折叠，并持有 Agent 编辑器的表单草稿
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -15,10 +13,8 @@ import type { AgentConfig, PoseImage } from '../types/agent';
 /** 会话侧边栏最小宽度，单位为 Group 宽度百分比，下限随窗口宽度等比缩放 */
 export const SESSION_SIDEBAR_MIN_PERCENT = 20;
 
-/** 会话侧边栏最大宽度，单位像素 */
 export const SESSION_SIDEBAR_MAX_PX = 340;
 
-/** 会话侧边栏默认宽度，单位像素 */
 const SESSION_SIDEBAR_DEFAULT_PX = 280;
 
 /**
@@ -39,7 +35,7 @@ const PHONE_PANEL_DEFAULT_PERCENT = 38;
 /** 全局视图：设置页、商城与聊天页互斥切换 */
 type ViewType = 'chat' | 'settings' | 'marketplace';
 
-/** MainView 内部导航，在 chat 视图下按 activeNav 切换右侧内容区 */
+/** 主内容区的内部导航，在 chat 视图下按 activeNav 切换右侧内容区 */
 export type MainNav =
   | 'chat'
   | 'agent-settings'
@@ -154,9 +150,8 @@ interface ViewStore {
    * 面板按比例伸缩，窗口缩放不改变此值。
    */
   phonePanelSize: number;
-  /** 不进 partialize，跨应用重启保持关闭 */
   landing: LandingState;
-  /** Agent 编辑器草稿，非空当且仅当 activeNav 为 agent-settings，不进 partialize */
+  /** 非空当且仅当 activeNav 为 agent-settings */
   agentDraft: AgentDraft | null;
 
   setView: (view: ViewType) => void;
@@ -182,7 +177,6 @@ interface ViewStore {
   patchAgentDraft: (patch: Partial<AgentDraft>) => void;
   /** 不算用户改动的写入，保留 dirty 原值，供异步到达的初值与保存态使用 */
   hydrateAgentDraft: (patch: Partial<AgentDraft>) => void;
-  /** 离开编辑器的统一出口，草稿有改动先确认，放行后关闭编辑器再执行 next */
   requestLeaveAgentEditor: (next?: () => void) => void;
   setLandingStatus: (status: AgentSeedStatus) => void;
   openLanding: (mode: LandingMode) => void;
@@ -205,7 +199,7 @@ export const useViewStore = create<ViewStore>()(
 
       setView: (view) => set({ currentView: view }),
       /**
-       * 切换 MainView 导航。
+       * 切换主内容区的导航。
        * 离开编辑页时顺带清空草稿，草稿与导航由此不允许脱节，侧栏只看草稿一个信号。
        */
       setActiveNav: (nav) =>

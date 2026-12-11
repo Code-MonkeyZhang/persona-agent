@@ -1,9 +1,8 @@
 /**
- * @file 附件的常量、展示预设与发送前压缩
- * 图片与文件统一为附件模型，展示形态按扩展名映射图标与淡彩底色
- * 预设表手法参考 cherry-studio 的 fileTokenPresentation
- * 图片体积控制在发送动作里由浏览器 canvas 完成，服务端零图片处理
- * 粘贴进来的图片与文件由 readClipboardFiles 从剪贴板里取出，主窗口和小窗的输入框共用
+ * @fileoverview 附件的常量、展示预设与发送前压缩
+ * 图片与文件统一为附件模型，展示形态按扩展名映射图标与淡彩底色，预设表手法参考 cherry-studio 的 fileTokenPresentation。
+ * 图片体积控制在发送动作里由浏览器 canvas 完成，服务端零图片处理。
+ * 粘贴进来的图片与文件由 readClipboardFiles 从剪贴板里取出，主窗口和小窗的输入框共用。
  */
 import {
   File,
@@ -341,12 +340,10 @@ export function userRowLabel(
 
 /**
  * 发送前的图片压缩判定。
- *
- * - 长边不超过 2048 像素且体积不超过 4.5MB 的原样返回，一个字节不动，GIF 动画因此保留
- * - 超限图按长边阶梯等比缩小经 canvas 重新导出，jpeg 与 webp 导出 jpeg 按质量递降，
+ * - 长边与体积都不超限时原样返回，一个字节不动，GIF 动画因此保留
+ * - 超限图按长边阶梯等比缩小经 canvas 重新导出，jpeg 与 webp 导出 jpeg 按质量递降
  *   png 与 gif 导出 png 保透明，超限 gif 压缩后动画退化为首帧
- * - 阶梯用尽仍超限时返回最小一档产物，是否放行交由二十兆入口上限
- *
+ * - 阶梯用尽仍超限时返回最小一档产物，是否放行交由单个附件入口体积上限
  * @param file - 原始图片文件
  * @param width - 草稿期读取的宽
  * @param height - 草稿期读取的高

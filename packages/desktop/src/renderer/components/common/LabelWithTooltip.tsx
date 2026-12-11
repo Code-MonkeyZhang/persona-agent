@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/LabelWithTooltip.tsx
- * @description 通用表单标签组件，可选附带帮助提示问号图标
+ * @fileoverview 通用表单标签组件，可选附带帮助提示问号图标
  * 问号基于 @radix-ui/react-tooltip 渲染，鼠标悬浮或键盘聚焦时显示气泡
  * 气泡经 portal 挂到页面根节点，不会被滚动容器裁切，宽度按内容自适应并设上限
  */
@@ -17,11 +16,11 @@ interface LabelWithTooltipProps {
 }
 
 /**
- * 标签 + 可选帮助提示问号，用于表单字段标题。
+ * 标签加可选帮助提示问号，用于表单字段标题。
  * 字号与外边距由 className 控制，以适配不同场景。
  * @param label - 标签文字
- * @param tooltip - 可选的帮助提示文字，悬浮或键盘聚焦问号图标时显示
- * @param className - 额外的样式类，控制字号与外边距
+ * @param tooltip - 可选的帮助提示文字
+ * @param className - 额外的样式类
  */
 export const LabelWithTooltip: React.FC<LabelWithTooltipProps> = ({
   label,
