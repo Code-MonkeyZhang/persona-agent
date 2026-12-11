@@ -1,10 +1,10 @@
-/** Provider status information (returned by GET /api/providers) */
+/** @fileoverview Provider 状态信息，由 GET /api/providers 返回 */
 export interface ProviderStatus {
   id: string;
   name: string;
   models: string[];
   hasAuth: boolean;
-  /** Official docs portal URL copied from the provider-level doc field on models.dev */
+  /** 官方文档门户地址，抄自 models.dev 上 provider 级的 doc 字段 */
   docUrl: string;
   /** 支持图片输入的模型 id 列表，前端据此提示非视觉模型，恒为数组 */
   visionModelIds?: string[];
