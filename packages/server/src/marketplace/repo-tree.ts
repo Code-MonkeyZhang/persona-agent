@@ -10,7 +10,7 @@ import { listApiUrl } from './config.js';
 import { Logger } from '../util/logger.js';
 
 /** 不应下发到用户机器的 OS 垃圾文件 */
-const JUNK_NAMES = new Set(['.DS_Store', 'Thumbs.db', 'ehumbs.db']);
+const JUNK_NAMES = new Set(['.DS_Store', 'Thumbs.db', 'ehthumbs.db']);
 
 interface GitHubTreeEntry {
   path: string;
