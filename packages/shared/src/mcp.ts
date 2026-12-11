@@ -1,11 +1,9 @@
-/** MCP server connection status */
 export type McpServerStatus =
   | 'connecting'
   | 'connected'
   | 'needs_auth'
   | 'failed';
 
-/** Agent App 支持的端类型，用于客户端列表筛选 */
 export type SupportedUI = 'desktop' | 'mobile';
 
 /** 列表接口透出的单个工具元数据，详情页功能表格渲染用 */
@@ -17,26 +15,26 @@ export interface McpToolInfo {
 /** 列表接口推导的连接类型，oauth 表示远程服务且需要授权 */
 export type McpConnectionType = 'stdio' | 'http' | 'oauth';
 
-/** MCP server info returned by GET /api/mcp (projection of server-internal entry) */
+/** GET /api/mcp 返回的 MCP 服务器信息，服务端内部条目的投影 */
 export interface McpServerInfo {
   name: string;
-  /** 显示名，服务端兜底机器键后必有值，前端直接使用 */
+  /** 服务端兜底机器键后必有值，前端直接使用 */
   displayName: string;
-  /** 简介，取 mcp.json 条目里的声明 */
+  /** 取 mcp.json 条目里的声明 */
   description?: string;
-  /** 作者，商城安装时取清单 author */
+  /** 商城安装时取清单 author */
   author?: string;
   /** 本地图标相对地址挂内容哈希，本地文件缺失回退配置里的远程网址 */
   logoUrl?: string;
   status: McpServerStatus;
   toolCount: number;
-  /** 工具明细，握手成功后可用 */
+  /** 握手成功后可用 */
   tools?: McpToolInfo[];
   /** 握手时服务端声明的使用文档 */
   instructions?: string;
   /** 远程服务的地址，stdio 服务缺省 */
   url?: string;
-  /** 由状态与配置推导的连接类型 */
+  /** 由状态与配置推导 */
   connectionType?: McpConnectionType;
   /** Agent App 标记：true 表示该 MCP Server 附带 Web UI，前端渲染图标栏 */
   agentApp?: boolean;
@@ -46,14 +44,13 @@ export interface McpServerInfo {
   oauthUrl?: string;
 }
 
-/** OAuth flow status returned by GET /api/mcp/:name/oauth/status */
+/** GET /api/mcp/:name/oauth/status 返回的 OAuth 流程状态 */
 export interface McpOAuthStatus {
   status: McpServerStatus;
   oauthUrl?: string;
   error?: string;
 }
 
-/** 工具注册表条目的来源标记 */
 export type ToolEntryKind = 'builtin' | 'mcp' | 'app';
 
 /** 注册表功能清单项，name 是模型侧全名，shortName 供界面显示 */

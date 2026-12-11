@@ -1,11 +1,10 @@
 /**
- * 消息的核心类型定义。
+ * @fileoverview 消息的核心类型定义。
  *
  * Message 联合描述 server↔desktop 之间传递的消息格式。
  * 工具结果消息不在此联合中，它只在 agent 运行时内部流转，不上线。
  */
 
-/** 纯文本内容块。 */
 export interface TextContent {
   type: 'text';
   text: string;
@@ -37,10 +36,8 @@ export interface FileContent {
   bytes: number;
 }
 
-/** 多模态消息的内容块联合。 */
 export type ContentBlock = TextContent | ImageContent | FileContent;
 
-/** 包含 system prompt 的系统消息。 */
 export interface SystemMessage {
   role: 'system';
   content: string;
@@ -57,10 +54,6 @@ export interface UserMessage {
   content: string | ContentBlock[];
 }
 
-/**
- * 助手消息中的工具调用。
- * 表示模型请求的函数调用。
- */
 export interface ToolCall {
   id: string;
   type: string;
@@ -80,7 +73,6 @@ export interface ToolCall {
   };
 }
 
-/** 助手消息，包含可选的思考和工具调用。 */
 export interface AssistantMessage {
   role: 'assistant';
   content?: string;
@@ -131,9 +123,7 @@ export interface TaskTriggerMessage {
  */
 export interface ContextMessage {
   role: 'context';
-  /** 注入来源标识，当前固定为 runtime-context */
   source: 'runtime-context';
-  /** 给模型看的时间与环境变化文本 */
   content: string;
 }
 
