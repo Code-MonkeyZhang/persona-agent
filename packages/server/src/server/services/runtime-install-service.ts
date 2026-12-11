@@ -2,10 +2,8 @@
  * @fileoverview Python 环境安装服务。
  *
  * 同一时间只跑一个安装，进行到哪一步、收了多少字节都记在这里，路由和广播都从这里读。
- * 照 tunnel-service 的样子写成模块级函数加模块级状态。
- *
  * 进度经 WebSocket 的 runtime_install 事件广播给所有在线的客户端，手机端不认识这个类型会直接忽略。
- * 发起时先把状态变成进行中并广播，再开始安装。瞬间就失败的安装也走出从进行中到失败的路，界面上的提示一定弹得出来。
+ * 发起时先把状态变成进行中并广播再开始安装，瞬间就失败的安装也走出从进行中到失败的路，界面上的提示一定弹得出来。
  */
 
 import type { RuntimeInstallState, RuntimeInstallStep } from '@persona/shared';
@@ -41,7 +39,6 @@ export function startRuntimeInstall(): RuntimeInstallState {
 
   Logger.log('RUNTIME', 'Install requested');
   const installer = new UvInstaller(track);
-  // 先广播一条进行中再开始安装
   const started = track('uv', 0, null);
   installer.run().then(onSucceeded, onFailed);
   return started;
@@ -89,7 +86,7 @@ function onFailed(err: unknown): void {
   broadcast();
 }
 
-/** Reset internal state, used only by tests. */
+/** 重置内部状态，只给测试用。 */
 export function _resetState(): void {
   current = null;
   lastBroadcastAt = 0;

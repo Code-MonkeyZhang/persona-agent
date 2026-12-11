@@ -1,8 +1,6 @@
 /**
- * @fileoverview Skill Pool - global cache for loaded skills with lazy reload support.
- *
- * The pool maintains a map of all available skills and checks file modification
- * times on each access to support hot reload without explicit refresh calls.
+ * @fileoverview 技能池，已加载技能的全局缓存，支持懒重载。
+ * 池里维护全部可用技能的映射，每次访问都对照文件修改时间，不靠显式刷新也能热重载。
  */
 
 import * as fs from 'node:fs';
@@ -16,8 +14,8 @@ let skillPool: Map<string, Skill> = new Map();
 let initialized = false;
 
 /**
- * Initialize the skill pool by loading all skills from disk.
- * Should be called once on server startup.
+ * 从磁盘加载全部技能，初始化技能池。
+ * 应在服务端启动时调用一次。
  */
 export function initSkillPool(): void {
   skillPool = loadAllSkills();
@@ -26,8 +24,8 @@ export function initSkillPool(): void {
 }
 
 /**
- * Get all available skills as SkillInfo array (without full content).
- * Checks for file modifications and reloads if necessary.
+ * 列出全部可用技能的 SkillInfo，不含正文。
+ * 先对照文件修改时间，变了就重载。
  */
 export function listSkills(): SkillInfo[] {
   ensureInitialized();
@@ -36,10 +34,9 @@ export function listSkills(): SkillInfo[] {
 }
 
 /**
- * Get a single skill by name with lazy reload check.
- *
- * @param name - Skill name
- * @returns Skill object or undefined if not found
+ * 按名字取单个技能，取之前先做懒重载检查。
+ * @param name - 技能名
+ * @returns 技能对象，找不到时为 undefined
  */
 export function getSkill(name: string): Skill | undefined {
   ensureInitialized();
@@ -48,8 +45,8 @@ export function getSkill(name: string): Skill | undefined {
 }
 
 /**
- * Get multiple skills by names, returning only available ones.
- * Logs a warning for each unavailable skill.
+ * 按名字批量取技能，只返回可用的。
+ * 取不到的每个记一条日志。
  */
 export function getSkills(names: string[]): Skill[] {
   ensureInitialized();
@@ -68,16 +65,10 @@ export function getSkills(names: string[]): Skill[] {
   return result;
 }
 
-/**
- * Check if a skill exists in the pool.
- */
 export function hasSkill(name: string): boolean {
   return getSkill(name) !== undefined;
 }
 
-/**
- * Ensure the pool is initialized before use.
- */
 function ensureInitialized(): void {
   if (!initialized) {
     initSkillPool();
@@ -101,15 +92,12 @@ function reloadIfStale(
     skillPool.set(name, reloaded);
     return 'reloaded';
   } catch {
-    // File may have been deleted
+    // 文件可能已被删除
     skillPool.delete(name);
     return 'removed';
   }
 }
 
-/**
- * Check all skills for modifications and reload if changed.
- */
 function reloadModifiedSkills(): void {
   for (const [name, skill] of skillPool) {
     const outcome = reloadIfStale(name, skill);
@@ -121,13 +109,10 @@ function reloadModifiedSkills(): void {
   }
 }
 
-/**
- * Check and reload a single skill if its file has been modified.
- */
 function reloadSkillIfNeeded(name: string): void {
   const skill = skillPool.get(name);
   if (!skill) {
-    // Try to load if not in pool (might be newly created)
+    // 不在池里时试着加载，可能是新建的技能
     const skillsDir = getSkillsDir();
     const skillPath = path.join(skillsDir, name, 'SKILL.md');
     if (fs.existsSync(skillPath)) {

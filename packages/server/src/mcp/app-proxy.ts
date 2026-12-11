@@ -1,8 +1,7 @@
 /**
- * @fileoverview Reverse proxy for Agent App HTTP and WebSocket traffic.
- *
- * Forwards /apps/:name/* to the App's local HTTP server (127.0.0.1:{port}).
- * Strips X-Frame-Options and CSP so content loads inside <webview>.
+ * @fileoverview Agent App 的 HTTP 与 WebSocket 反向代理。
+ * 把 /apps/:name/* 转发到 App 在 127.0.0.1 上的本地 HTTP 服务。
+ * 去掉 X-Frame-Options 和 CSP，内容才能在 webview 里加载。
  */
 
 import type { Request, Response, NextFunction } from 'express';
@@ -13,8 +12,8 @@ import { getAppPort } from './pool.js';
 import { Logger } from '../util/logger.js';
 
 /**
- * Parse /apps/:name/* URL into app name and target path.
- * Preserves query strings; defaults to '/' when no sub-path given.
+ * 把 /apps/:name/* 形式的地址拆成 App 名和目标路径。
+ * 保留查询串，没有子路径时目标路径取 /。
  */
 function parseAppPath(
   url: string
@@ -27,7 +26,7 @@ function parseAppPath(
   };
 }
 
-/** Response headers removed so proxied content embeds inside <webview> */
+/** 转发时去掉的响应头，内容才能嵌进 webview */
 const STRIPPED_HEADERS = new Set([
   'x-frame-options',
   'content-security-policy',
@@ -35,8 +34,8 @@ const STRIPPED_HEADERS = new Set([
 ]);
 
 /**
- * Express middleware: proxies /apps/:name/* HTTP requests to the App's server.
- * Must be mounted before express.json() to preserve raw request bodies.
+ * Express 中间件，把 /apps/:name/* 的 HTTP 请求代理到 App 的服务。
+ * 必须挂在 express.json() 之前，请求体要保持原始字节。
  */
 export function appProxyMiddleware(
   req: Request,
@@ -97,12 +96,9 @@ export function appProxyMiddleware(
 }
 
 /**
- * WebSocket-to-WebSocket proxy for /apps/:name/* paths.
- *
- * Accepts the webview's WS connection with a local WebSocketServer, then
- * opens a second WS connection to the App's uvicorn server. Messages are
- * forwarded both ways. The ws library handles framing, ping/pong, and
- * compression transparently — we never touch raw bytes.
+ * /apps/:name/* 路径的 WebSocket 到 WebSocket 代理。
+ * 先用本地 WebSocketServer 接下 webview 的连接，再向 App 的 uvicorn 服务开第二条连接，消息双向转发。
+ * 分帧、ping/pong 与压缩都由 ws 库处理，这里不碰原始字节。
  */
 const appWss = new WebSocketServer({ noServer: true });
 
@@ -134,9 +130,7 @@ export function handleAppWsUpgrade(
 
   const logUrl = req.url || '';
 
-  // Accept the webview's WebSocket connection (completes the handshake)
   appWss.handleUpgrade(req, socket, head, (clientWs) => {
-    // Connect to the App's uvicorn WS endpoint
     const targetUrl = `ws://127.0.0.1:${port}${parsed.targetPath}`;
     const targetWs = new WebSocket(targetUrl);
 
@@ -158,7 +152,6 @@ export function handleAppWsUpgrade(
       }
     });
 
-    // Either side closing tears down both
     targetWs.on('close', () => clientWs.close());
     clientWs.on('close', () => {
       if (targetWs.readyState === WebSocket.OPEN) targetWs.close();

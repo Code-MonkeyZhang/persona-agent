@@ -12,13 +12,6 @@ import { Logger } from '../../util/logger.js';
 
 const buffers = new Map<string, PendingInput[]>();
 
-/**
- * 写入一条待注入消息并广播全量缓冲列表。
- *
- * @param sessionId - 目标会话
- * @param input - 缓冲条目内容，id 由本函数生成
- * @returns 写入的完整缓冲条目
- */
 export function addPendingInput(
   sessionId: string,
   input: Omit<PendingInput, 'id'>
@@ -41,27 +34,13 @@ export function addPendingInput(
   return entry;
 }
 
-/**
- * 查询会话缓冲是否还有待注入消息，只查不取。
- *
- * 供回合收尾判断是否续跑消费插话。
- *
- * @param sessionId - 目标会话
- * @returns 缓冲非空返回 true
- */
+/** 供回合收尾判断是否续跑消费插话。 */
 export function hasPendingInputs(sessionId: string): boolean {
   const list = buffers.get(sessionId);
   return !!list && list.length > 0;
 }
 
-/**
- * 取空会话的待注入缓冲并广播空列表。
- *
- * 空缓冲静默返回空数组，避免 runStream 每步调用产生广播噪音。
- *
- * @param sessionId - 目标会话
- * @returns 取出的缓冲条目，可能为空
- */
+/** 空缓冲静默返回空数组，避免 runStream 每步调用产生广播噪音。 */
 export function drainPendingInputs(sessionId: string): PendingInput[] {
   const list = buffers.get(sessionId);
   if (!list || list.length === 0) return [];

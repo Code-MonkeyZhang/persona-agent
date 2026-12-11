@@ -14,7 +14,6 @@ import type { Database } from 'bun:sqlite';
 import { getDb } from '../db/index.js';
 import { Logger } from '../util/logger.js';
 
-/** kv 表的键名 */
 const HOST_ID_KEY = 'host_id';
 const HOST_NAME_KEY = 'host_name';
 
@@ -43,15 +42,10 @@ export function detectHostName(): string {
   return hostname();
 }
 
-/** 存量自称名是否为 macOS 的 mDNS 派生名 */
 function isDerivedLocalName(name: string): boolean {
   return process.platform === 'darwin' && name.endsWith('.local');
 }
 
-/**
- * 取主机身份，首次调用时生成并落 kv。
- * 重复调用返回同一身份，不产生新的写入。
- */
 export function getHostIdentity(): { hostId: string; hostName: string } {
   if (cached) return cached;
 

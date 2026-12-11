@@ -1,9 +1,7 @@
 /**
  * @fileoverview 常驻工具注册表，三类工具来源的唯一事实源。
- *
- * 条目单位是工具一组，功能清单挂组下。消费方一律读 snapshot 派生，
- * 回写只经 register、update、unregister。注册顺序即快照顺序，
- * 顺序稳定保护服务商对工具表顺序敏感的提示词缓存。
+ * 条目单位是工具一组，功能清单挂组下，消费方读 snapshot 取全量，按 id 查单条用 get，回写只经 register、update、unregister。
+ * 注册顺序即快照顺序，顺序稳定保护服务商对工具表顺序敏感的提示词缓存。
  */
 
 import { Logger } from '../util/logger.js';
@@ -61,8 +59,6 @@ export type DisplayLang = 'zh-CN' | 'en';
  * 按请求语言挑一份显示文案。
  * 语言是英文且覆盖存在取覆盖，其余一切情况回落中文基底，
  * 外部条目不带覆盖字段，任何语言都显示服务端原文。
- * @param base 中文基底字段
- * @param override 英文覆盖字段，仅内置条目携带
  * @param lang 客户端随请求携带的界面语言
  */
 export function pickDisplayText(
@@ -156,5 +152,4 @@ export class ToolRegistry {
   }
 }
 
-/** 全局单例，随 server 生命周期常驻 */
 export const toolRegistry = new ToolRegistry();

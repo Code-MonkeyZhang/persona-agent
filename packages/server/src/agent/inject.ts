@@ -59,7 +59,6 @@ const ORIGIN_BY_ROLE: Record<string, OriginKind> = {
   task_trigger: 'task',
 };
 
-/** 来源消息进入 Agent 上下文的文本形态，存盘不存前缀，历史重放和直发共用这一个函数 */
 export function formatOriginForAgent(
   origin: MessageOrigin,
   content: string
@@ -89,7 +88,6 @@ export function appNotificationOf(input: PendingInput): {
   };
 }
 
-/** 按落盘角色反查来源种类，非来源角色返回 undefined */
 export function originKindOfRole(role: string): OriginKind | undefined {
   return ORIGIN_BY_ROLE[role];
 }

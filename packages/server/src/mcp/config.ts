@@ -1,10 +1,6 @@
 /**
- * @fileoverview MCP configuration file loader.
- *
- * Reads mcp.json from ~/.local/share/persona-agent/mcp/mcp.json and returns
- * the parsed server configurations. Also absorbs legacy mcp-meta.json
- * sidecar files into config entries once, so display info travels with
- * the config itself.
+ * @fileoverview MCP 配置文件的读写。
+ * 从 ~/.local/share/persona-agent/mcp/mcp.json 读出 server 配置，加载时把旧版旁挂的 mcp-meta.json 一次性吸收进配置条目。
  */
 
 import { Logger } from '../util/logger.js';
@@ -72,10 +68,10 @@ function migrateLegacyMeta(configPath: string, config: McpConfigFile): void {
 }
 
 /**
- * Load and parse the MCP config file.
+ * 读取并解析 MCP 配置文件。
  *
- * @param configPath - Optional custom path to mcp.json (default: ~/.local/share/persona-agent/mcp/mcp.json)
- * @returns A map of server name -> server config, or an empty map if file doesn't exist or cannot be parsed
+ * @param configPath - 可选的自定义路径，缺省为 ~/.local/share/persona-agent/mcp/mcp.json
+ * @returns server 名到配置的映射，文件不存在或解析失败时为空映射
  */
 export function loadMcpConfig(
   configPath?: string
@@ -125,11 +121,10 @@ function updateMcpConfig(mutate: (config: McpConfigFile) => void): void {
 /**
  * 把一个 MCP server 配置写进用户的 mcp.json。
  *
- * 如果同名 server 已存在，覆盖它的配置。
- * 用于商城安装流程（替换完占位符后的最终配置写在这里持久化）。
+ * 同名 server 已存在时覆盖它的配置，用于商城安装流程，替换完占位符后的最终配置写在这里持久化。
  *
- * @param name server 名字（= 文件夹名 = mcp.json 里的 key）
- * @param config server 配置（占位符已替换完毕）
+ * @param name server 名字，同时是文件夹名和 mcp.json 里的 key
+ * @param config server 配置，占位符已替换完毕
  */
 export function saveMcpServer(name: string, config: McpServerConfig): void {
   updateMcpConfig((existing) => {
@@ -144,10 +139,7 @@ export function saveMcpServer(name: string, config: McpServerConfig): void {
 /**
  * 从用户的 mcp.json 里删除一个 MCP server 配置。
  *
- * 如果不存在则静默跳过（幂等）。
- * 用于商城卸载流程。
- *
- * @param name server 名字
+ * 不存在时静默跳过，保持幂等，用于商城卸载流程。
  */
 export function deleteMcpServer(name: string): void {
   updateMcpConfig((existing) => {

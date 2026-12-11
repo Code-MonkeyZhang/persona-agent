@@ -1,6 +1,7 @@
 /**
- * @fileoverview API key storage module for managing LLM provider credentials.
- * Credentials are stored in ~/.local/share/persona-agent/config/auth.json, shared globally.
+ * @fileoverview LLM 提供商密钥的存取。
+ *
+ * 凭证存在 ~/.local/share/persona-agent/config/auth.json，全局共用。
  */
 
 import { getAuthPath } from '../util/paths.js';
@@ -10,9 +11,8 @@ import type { Auth, AuthStore, Provider, KnownProvider } from './types.js';
 import type { ProviderStatus } from '@persona/shared';
 
 /**
- * Supported providers whitelist.
- * Only simple API key auth providers are included.
- * Azure, AWS Bedrock, Google Vertex and other OAuth-based providers are excluded.
+ * 支持简单 API key 鉴权的提供商白名单。
+ * Azure、AWS Bedrock、Google Vertex 等走 OAuth 的提供商不在内。
  */
 const SUPPORTED_PROVIDERS: KnownProvider[] = [
   'anthropic',
@@ -34,7 +34,6 @@ const SUPPORTED_PROVIDERS: KnownProvider[] = [
   'xiaomi-token-plan-cn',
 ];
 
-/** Mapping of provider IDs to display names */
 const PROVIDER_NAMES: Record<string, string> = {
   anthropic: 'Anthropic',
   google: 'Google',
@@ -56,10 +55,8 @@ const PROVIDER_NAMES: Record<string, string> = {
 };
 
 /**
- * Mapping of provider IDs to their official docs portal.
- * Values are copied from the provider-level doc field on models.dev.
- * kimi-coding and openai-codex have no upstream entry of their own and
- * fall back to the parent brand portal.
+ * 提供商 ID 到官方文档入口的映射。
+ * 取值抄自 models.dev 的提供商级 doc 字段，kimi-coding 与 openai-codex 没有自己的条目，回落到母品牌入口。
  */
 const PROVIDER_DOCS: Record<string, string> = {
   anthropic: 'https://docs.anthropic.com/en/docs/about-claude/models',
@@ -81,16 +78,11 @@ const PROVIDER_DOCS: Record<string, string> = {
   'xiaomi-token-plan-cn': 'https://platform.xiaomimimo.com/#/docs',
 };
 
-/** Read auth store from file */
 function readAuthStore(): AuthStore {
   return readJsonFile<AuthStore>(getAuthPath(), {});
 }
 
-/**
- * Set or update auth info for a provider, immediately persists to disk.
- * @param provider - Provider identifier
- * @param auth - Auth object containing apiKey
- */
+/** 写入或更新提供商密钥，立即落盘。 */
 export function setAuth(provider: Provider, auth: Auth): Auth {
   const store = readAuthStore();
   store[provider] = auth;
@@ -99,8 +91,8 @@ export function setAuth(provider: Provider, auth: Auth): Auth {
 }
 
 /**
- * Delete auth info for a provider.
- * @throws Error if auth info doesn't exist
+ * 删除提供商密钥。
+ * @throws 密钥不存在时抛出 Error
  */
 export function deleteAuth(provider: Provider): void {
   const store = readAuthStore();
@@ -111,15 +103,12 @@ export function deleteAuth(provider: Provider): void {
   writeJsonFile(getAuthPath(), store);
 }
 
-/** Get auth info for a provider, returns undefined if not found */
 export function getAuth(provider: Provider): Auth | undefined {
   return readAuthStore()[provider];
 }
 
 /**
- * Collator for model names of one provider.
- * Numeric collation keeps 5.10 after 5.9, and the locale is pinned so every
- * runtime sorts the same catalog the same way.
+ * 用数字排序让 5.10 排在 5.9 之后，locale 固定，保证每次运行同一份目录排得一致。
  */
 const modelNameCollator = new Intl.Collator('en', {
   numeric: true,
@@ -127,35 +116,24 @@ const modelNameCollator = new Intl.Collator('en', {
 });
 
 /**
- * Read the generation a model belongs to.
- * The catalog carries no release date, so the leading number of the model id
- * stands in for the generation.
- * @param modelId - Model id from the catalog
- * @returns The leading number, 0 when the id has no number
+ * 取模型所属代数。
+ * 目录数据没有发布日期，用模型 ID 里开头的数字代指代数。
+ * @returns ID 开头的数字，没有数字时为 0
  */
 function generationOf(modelId: string): number {
   return Number(modelId.match(/\d+/)?.[0] ?? 0);
 }
 
 /**
- * Compare two model ids from newest to oldest.
- * A model of a newer generation sorts first, and models of the same generation
- * are ordered by name in descending natural order.
- * @param a - First model id
- * @param b - Second model id
- * @returns Negative when a is newer than b
+ * 代数新的排前面，同代数按名称倒序的自然顺序排。
+ * @returns a 更新时返回负数
  */
 function compareModelsNewestFirst(a: string, b: string): number {
   return generationOf(b) - generationOf(a) || modelNameCollator.compare(b, a);
 }
 
 /**
- * Order the whitelisted providers for the provider list.
- * Providers with a stored key come first in the order their entries appear in
- * the key file, which is the order the user configured them, and the remaining
- * providers follow in whitelist order.
- * @param store - Key store read from disk
- * @returns Provider ids in list order
+ * 已配置密钥的提供商按密钥文件里的出现顺序排前，也就是用户配置它们的顺序，其余按白名单顺序排在后。
  */
 function orderProviderIds(store: AuthStore): KnownProvider[] {
   const configured = Object.keys(store).filter((id) =>
@@ -165,11 +143,6 @@ function orderProviderIds(store: AuthStore): KnownProvider[] {
   return [...configured, ...unconfigured];
 }
 
-/**
- * List all providers with their auth status and available models.
- * Providers with a key come first in configuration order, the models of each
- * provider run from newest to oldest, and every model carries its context window.
- */
 export function listProvidersWithAuth(): ProviderStatus[] {
   const store = readAuthStore();
   return orderProviderIds(store).map((p) => {

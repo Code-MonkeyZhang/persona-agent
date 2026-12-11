@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for agent module.
- */
+/** @fileoverview Agent 模块的公开 API。 */
 
 export {
   hasAgentConfig,

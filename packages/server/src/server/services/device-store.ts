@@ -9,7 +9,6 @@ import { getDb } from '../../db/index.js';
 import type { DeviceType } from '@persona/shared';
 import type { SQLQueryBindings } from 'bun:sqlite';
 
-/** devices 表一行。 */
 interface DeviceRow {
   device_id: string;
   name: string;
@@ -28,7 +27,7 @@ interface DeviceInfo {
   online: boolean;
 }
 
-/** 注册或刷新设备身份，已存在的设备更新名字与在线时间。 */
+/** 注册或刷新设备身份，已存在的设备更新名字、类型与在线时间。 */
 export function upsertDevice(
   deviceId: string,
   name: string,

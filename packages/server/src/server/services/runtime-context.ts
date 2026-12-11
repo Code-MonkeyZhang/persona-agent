@@ -1,9 +1,7 @@
 /**
  * @fileoverview 运行时上下文注入：每次请求前组装时间、服务清单、环境变化与相关记忆。
- *
- * 设计文档：docs/设计文档/AgentCore/设计/System Prompt/运行时上下文注入.md
- * 产出按寿命分流：时间、首份服务清单与环境变化落盘、以 context 角色进会话库，
- * 前端不渲染；相关记忆节临时拼出随请求走，用完即弃不进聊天记录。
+ * 设计文档：docs/设计文档/v3版本/新AgentCore/设计/System Prompt/运行时上下文注入.md
+ * 产出按寿命分流：时间、首份服务清单与环境变化落盘、以 context 角色进会话库，前端不渲染；相关记忆节临时拼出随请求走，用完即弃不进聊天记录。
  */
 
 import { getMcpPromptInfo } from '../../mcp/index.js';
@@ -31,7 +29,6 @@ const REFRESH_MS = 10 * 60 * 1000;
 const MEMORY_HEADER =
   '[system] 长期记忆，均为你此前亲手记录的既成事实，回答相关问题时优先以此为据:';
 
-/** 环境变化节节头 */
 const ENV_HEADER = '[system] Environment changes:';
 
 /** 首份服务清单节头，快照缺失的轮次替代变化行给出服务全景 */
@@ -63,9 +60,7 @@ const snapshots = new Map<string, EnvSnapshot>();
 
 /**
  * 把非负时长格式化为中文单位。
- *
- * 移植自 DSH time-context 的 formatDuration，去掉秒级——
- * 刷新阈值 10 分钟下秒级是噪声。
+ * 移植自 DSH time-context 的 formatDuration，去掉了秒级，刷新阈值 10 分钟下秒级是噪声。
  */
 function formatDuration(elapsedMs: number): string {
   let minutes = Math.floor(Math.max(0, elapsedMs) / 60000);
@@ -192,9 +187,7 @@ function baselineLines(curr: EnvSnapshot): string[] {
 
 /**
  * 对比两份回合快照，产出变化通知行。
- *
- * 状态只在两轮观察集合的交集上比，成员进出属于分配变化由工具行报告，
- * 取消分配不再被误报为状态变成 unknown。
+ * 状态只在两轮观察集合的交集上比，成员进出属于分配变化由工具行报告，取消分配不会被误报为状态变成 unknown。
  */
 function diffLines(prev: EnvSnapshot, curr: EnvSnapshot): string[] {
   const lines: string[] = [];
@@ -245,14 +238,8 @@ function diffLines(prev: EnvSnapshot, curr: EnvSnapshot): string[] {
 
 /**
  * 组装本次请求的运行时上下文，按寿命分流为落盘与临时两部分。
- *
- * 先取旧快照、立刻写入新快照。快照缺失时不产变化行，改发首份服务清单，
- * 快照表只活在进程内存，重启后的首轮也会补到一份清单。生产的节分两种寿命：
- * 时间节、首份清单节与环境变化节落盘走 context 角色，相关记忆节每轮独立
- * 判定不参与十分钟节流，临时拼出由调用方带进模型请求尾部，用完即弃不进
- * 聊天记录。任一节非空即发，时间节被节流但清单或记忆节命中时仍发对应
- * 部分。指令行只随时间节出现。
- *
+ * 先取旧快照并立刻写入新快照，快照缺失时不产变化行，改发首份服务清单。
+ * 任一节非空即发，时间节不足十分钟被节流时，清单节或记忆节命中仍发对应部分，指令行只随时间节出现。
  * @param sessionId - Session 唯一标识符，快照表的 key
  * @param session - 当前 Session，提供模型配置与派生时间戳，触发记忆经其 agentId 取存储
  * @param workspaceDir - 调用方已解析的工作目录

@@ -1,7 +1,5 @@
 /**
- * @fileoverview 小手机偏好的权威存储。
- *
- * launcher_prefs 单表双行，key 为 appOrder 与 wallpaper，payload 存纯数据 JSON，
+ * @fileoverview 小手机偏好的权威存储，launcher_prefs 单表双行，key 为 appOrder 与 wallpaper，payload 存纯数据 JSON，
  * updated_at 由服务端盖毫秒时间戳，客户端按它做 last-write-wins 裁决。
  * 壁纸文件按内容哈希落 wallpapers 目录，恒为 JPEG，深浅标记由上传时采样写入。
  * 全部写入走事务内 insertChangeRow、事务外 emitSessionChange 的变更流范式，
@@ -29,19 +27,14 @@ import { insertChangeRow, emitSessionChange } from '../../session/changes.js';
 import { decodeImage } from './image-decode.js';
 import { HASH_PATTERN } from './attachment-store.js';
 
-/** 自定义壁纸数量上限 */
 const MAX_CUSTOM_WALLPAPERS = 20;
 
-/** 单张壁纸体积上限，2MB */
 const WALLPAPER_MAX_BYTES = 2 * 1024 * 1024;
 
-/** 壁纸短边下限，低于此分辨率拒绝 */
 const WALLPAPER_MIN_SHORT_SIDE = 720;
 
-/** 缩略图短边上限，超出视为异常输入 */
 const THUMB_MAX_SHORT_SIDE = 480;
 
-/** 深浅采样网格边长 */
 const SAMPLE_SIZE = 8;
 
 /** 平均亮度低于该阈值判定深色壁纸，桌面层文字切白 */
@@ -92,17 +85,14 @@ function writeDoc(key: LauncherPrefKey, payload: unknown): number {
   return updatedAt;
 }
 
-/** 读排列文档信封，行缺席返回 null */
 export function getOrderEntry(): LauncherPrefEntry<LauncherOrderDoc> | null {
   return readEntry<LauncherOrderDoc>('appOrder');
 }
 
-/** 读壁纸文档信封，行缺席返回 null */
 export function getWallpaperEntry(): LauncherPrefEntry<WallpaperDoc> | null {
   return readEntry<WallpaperDoc>('wallpaper');
 }
 
-/** 读壁纸文档，行缺席返回初始形状 */
 function readWallpaperDoc(): WallpaperDoc {
   return (
     readEntry<WallpaperDoc>('wallpaper')?.payload ?? {
@@ -132,7 +122,7 @@ export function putOrder(
 
 /**
  * 提交壁纸当前选择。
- * 本轮只允许改 currentId，自定义清单只能经上传与删除接口变动。
+ * 只允许改 currentId，自定义清单只能经上传与删除接口变动。
  */
 export function putWallpaperCurrent(
   currentId: string | null

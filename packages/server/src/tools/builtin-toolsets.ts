@@ -1,7 +1,7 @@
 /**
  * @fileoverview 内置工具集定义，六组条目的声明式清单。
  *
- * 定义是静态的，server 启动时投影成注册表条目登记，条目顺序即定义顺序。
+ * 定义是静态的，条目顺序即定义顺序。
  * 执行体按会话构造，create 收会话依赖返回实例，功能全名在这里统一加条目前缀，
  * 前缀知识不散进各工具类，十七个既有类的接口边界零改动。
  */
@@ -40,7 +40,6 @@ export {
   effectiveToolNames,
 } from './tool-ids.js';
 
-/** 会话级构造依赖，六个 create 各取所需 */
 export interface BuiltinToolDeps {
   workspaceDir: string;
   bashPath?: string;
@@ -49,37 +48,30 @@ export interface BuiltinToolDeps {
   sessionManager: SessionManager;
 }
 
-/** 内置工具集定义的静态形状，中文是基底字段，En 后缀是英文覆盖字段 */
+/** 中文是基底字段，En 后缀是英文覆盖字段。 */
 export interface ToolsetDefinition {
   id: string;
   name: string;
-  /** 显示名的英文覆盖，投影按请求语言择一 */
   nameEn?: string;
   description: string;
-  /** 条目描述的英文覆盖 */
   descriptionEn?: string;
-  /** 详情页文档，经注册表条目透出给前端渲染 */
+  /** 详情页文档，透出给前端渲染。 */
   instructions: string;
-  /** 详情页文档的英文整篇覆盖 */
   instructionsEn?: string;
   functions: {
     shortName: string;
     description: string;
-    /** 功能说明的英文覆盖 */
     descriptionEn?: string;
   }[];
   create(deps: BuiltinToolDeps): Tool[];
 }
 
-/** 功能全名等于条目 id 加双下划线加短名，命名规则唯一落点 */
 export function toFullName(entryId: string, shortName: string): string {
   return `${entryId}__${shortName}`;
 }
 
 /**
- * 拆开功能全名，返回条目 id 与短名。
- * 与 toFullName 成对，命名规则的组合与解析都只落在这里。
- * 无双下划线返回 undefined，调用方按无前缀名字处理。
+ * 与 toFullName 成对。无双下划线返回 undefined，调用方按无前缀名字处理。
  * @param fullName 功能全名或无前缀名字
  */
 export function splitFullName(
@@ -93,7 +85,6 @@ export function splitFullName(
   };
 }
 
-/** 构造完成后统一改全名 */
 function prefixed(id: string, tools: Tool[]): Tool[] {
   for (const tool of tools) {
     tool.name = toFullName(id, tool.name);
@@ -289,7 +280,7 @@ Manages this agent's scheduled tasks with one function each to create, list, upd
 - Never create or change a task from inside a scheduled run
 - Each agent has at most forty tasks, including paused and finished ones`;
 
-/** 六组定义，create 里的构造参数与各工具类的既有签名一致 */
+/** create 里的构造参数与各工具类的既有签名一致。 */
 export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
   {
     id: 'built_in_terminal',
@@ -489,7 +480,7 @@ export const TASK_RUN_WITHHELD_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * 立绘条目可见性，Agent 的 pose 资产目录非空才可见。
+ * 立绘条目可见性。
  * 装配与 API 投影共用，注入与展示同源。
  */
 export function hasPoseAssets(agentId: string): boolean {

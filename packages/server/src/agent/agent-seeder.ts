@@ -1,16 +1,9 @@
 /**
  * @fileoverview 初始角色记录文件、模板档案与引导提交。
  *
- * 启动不再建角色。引导期间用户的修改只记在桌面端的内存里，
- * 点开始对话时提交接口一次为每个角色建或改，这是唯一往磁盘写角色的时刻。
- *
- * 三件事：
- * - 读写记录文件 config/agent-seed.json，它只回答引导走完没有与哪两个是初始角色
- * - 按语言读模板档案，供引导预填与照模板建角色
- * - 执行引导提交，逐个角色建或改，全部成功才把 onboarded 标成 true
- *
- * 记录文件只在首次启动的检测与提交两个时刻被写。
- * 引导中途退出、关掉或崩溃，磁盘上什么都不留。
+ * 引导期间的修改只记在桌面端内存里，点开始对话时提交接口逐个角色建或改，是唯一往磁盘写角色的时刻。
+ * 本文件读写记录文件 config/agent-seed.json，按语言读模板档案供预填与照模板建角色，执行提交且全部成功才把 onboarded 标成 true。
+ * 记录文件只在首次启动的检测与提交两个时刻被写，引导中途退出或崩溃磁盘上什么都不留。
  */
 
 import * as fs from 'node:fs';
@@ -62,10 +55,8 @@ function defaultSeedStatus(): AgentSeedStatus {
 }
 
 /**
- * 读取记录文件。
  * 文件缺失、损坏或旧格式一律回退到默认值。
- * 合法时按固定的模板顺序重排，记录文件里的 templates 顺序不保证与随包清单一致，
- * agentIds 里不是字符串的位置记 null。
+ * 合法时按固定的模板顺序重排，记录文件里的 templates 顺序不保证与随包清单一致，agentIds 里不是字符串的位置记 null。
  */
 export function readAgentSeedStatus(): AgentSeedStatus {
   const raw = readJsonFile<Partial<AgentSeedStatus> | null>(
@@ -92,7 +83,6 @@ export function readAgentSeedStatus(): AgentSeedStatus {
   };
 }
 
-/** 原子写记录文件 */
 function writeSeedStatus(status: AgentSeedStatus): void {
   writeJsonFile(getAgentSeedStatusPath(), status, { atomic: true });
 }
