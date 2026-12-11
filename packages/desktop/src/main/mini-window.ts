@@ -67,6 +67,7 @@ function describeBounds(bounds: Rectangle): string {
 /**
  * 小窗控制器
  * - 位置只存 x 和 y，宽高由档位算出来。档位只记在内存里不持久化，渲染层启动时会推过来
+ * - 每次写窗口都带上档位算出来的宽高，窗口报出来的宽高只拿来算位置，不写回去
  * - 关就是销毁，不做关闭驻留，下次开重建
  * - 开关记在 store 里，启动时照上次的来。只有用户的开关动作才记，应用退出和主窗口真关闭带走小窗都不算
  * - 悬停显示和小窗置顶的事实只在这里持久化。托盘菜单在主进程，设置页和小窗的右键菜单在渲染层，几处都能改，所以不放在渲染层的 localStorage 里，渲染层只经 IPC 读写
@@ -206,7 +207,9 @@ export class MiniWindowController {
   }
 
   /**
-   * 拖窗的第二步，按光标相对起点的位移挪窗口。指针事件的屏幕坐标会带小数，setPosition 只收整数，算出来的位置四舍五入以后再交过去
+   * 拖窗的第二步，按光标相对起点的位移挪窗口
+   * - 不用 setPosition。它会在内部读出窗口当前的大小再写回去，Windows 上显示缩放比是分数时读出来的值偏大，窗口越拖越大
+   * - 指针事件的屏幕坐标会带小数，窗口坐标只能是整数，算出来的位置四舍五入以后再交过去
    */
   dragMove(sender: WebContents, cursor: Point): void {
     const win = this.ownWindow(sender);
@@ -220,7 +223,7 @@ export class MiniWindowController {
       );
       return;
     }
-    win.setPosition(x, y);
+    win.setBounds({ x, y, ...miniWindowSize(this.scale) });
   }
 
   dragEnd(sender: WebContents): void {
