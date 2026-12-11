@@ -1,6 +1,4 @@
-/**
- * @fileoverview 聊天服务 - 处理消息的核心逻辑。
- */
+/** @fileoverview 聊天服务，处理消息的核心逻辑。 */
 
 import { SessionManager } from '../../session/index.js';
 import {
@@ -87,7 +85,6 @@ const SAFETY_NET_RATIO = 0.9;
 const CONTEXT_OVERFLOW_PATTERN =
   /context_length_exceeded|context length|context window|prompt is too long|too many (input )?tokens|request too large|input token.*(exceed|limit)|reduce.*context/i;
 
-/** 判定模型报错是否为上下文超限，超限证据路径的识别依据 */
 function isContextOverflowError(error: string): boolean {
   return CONTEXT_OVERFLOW_PATTERN.test(error);
 }
@@ -121,9 +118,6 @@ function computeTurnShares(
   };
 }
 
-/**
- * 处理聊天消息的请求参数。
- */
 interface ChatRequest {
   agentId: string;
   sessionId: string;
@@ -139,9 +133,6 @@ interface ChatRequest {
   modelOverride?: ModelConfig;
 }
 
-/**
- * 处理聊天消息的响应。
- */
 interface ChatResponse {
   success: boolean;
   error?: string;
@@ -241,17 +232,6 @@ function describeChatContent(
   return { textLength, images, files, hashes };
 }
 
-/**
- * 增量保存消息到Session中
- *
- * 从 agent 的消息列表中提取新增消息，
- * 并逐条追加到Session管理器中进行持久化存储。
- *
- * @param sessionManager - Session管理器，负责消息持久化
- * @param sessionId - Session唯一标识符
- * @param agent - agent核心对象，包含完整的消息历史
- * @param historyLength - 历史消息长度，用于界定新增消息的起始位置
- */
 function saveStepMessages(
   sessionManager: SessionManager,
   sessionId: string,
@@ -265,16 +245,9 @@ function saveStepMessages(
 }
 
 /**
- * 处理聊天请求，执行 Agent 对话流程
+ * 处理一次聊天请求，跑完一轮 Agent 对话。
  *
- * @param request - 聊天请求参数
- * @param request.agentId - Agent 标识符
- * @param request.sessionId - Session标识符
- * @param request.content - 用户消息内容
- * @param request.sessionManager - Session管理器
- *
- * @returns 聊天响应，包含成功状态和可能的错误信息
- * 实时内容通过 WebSocket step_complete 事件推送
+ * 实时内容通过 WebSocket 的 step_complete 事件推送，返回值只带成功状态、错误信息与待注入条目 id。
  */
 export async function processChat(request: ChatRequest): Promise<ChatResponse> {
   const {
@@ -342,7 +315,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
   if (!session.model && !modelOverride) {
     return emitError(`No model configured for agent: ${agentConfig.name}`);
   }
-  /** 本回合用的模型,标题生成与收尾的语音处理都读它,与回合真正用的模型一致。有覆盖时取覆盖的值 */
+  /** 标题生成与收尾的语音处理都读它，与回合真正用的模型一致。 */
   // 上面的检查保证两处必有一处有值
   const turnModel = (modelOverride ?? session.model)!;
 
@@ -425,8 +398,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       const agent = new AgentCore(runConfig);
 
       // 把除了 SystemPrompt 以外的消息推入 Agent, 新的SystemPrompt已经在构建AgentCore时注入了。
-      // 压缩感知加载对全会话通用：只加载 summarizedUpTo 之后的近期原始消息，
-      // 若该切片估算 token 超过上下文窗口的 90%，从头部裁掉最老的完整轮次。
+      // 压缩感知加载对全会话通用：只加载 summarizedUpTo 之后的近期原始消息。
       const summarizedUpTo = currentSession.summarizedUpTo ?? 0;
       let messagesToLoad = currentSession.messages.slice(summarizedUpTo);
       const safetyNetTokens = Math.floor(
@@ -502,7 +474,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
 
         // 运行时上下文注入：按寿命分流。
         // persisted 是时间与环境变化，纯文本 user 消息进模型上下文，context
-        // 角色副本落盘。双写防重复——落盘后立即推进 historyLength 越过内存中
+        // 角色副本落盘。双写防重复，落盘后立即推进 historyLength 越过内存中
         // 的 user 副本，避免 saveStepMessages 按 historyLength 切片时再存一遍。
         // ephemeral 是相关记忆节，只设临时尾巴，聊天记录里永远没有它。
         if (runtimeContext.persisted) {
@@ -528,7 +500,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
 
       // 占用接线对全会话通用：现场算三段拼装快照，报数落账随 base 一起写进 usage_state。
       // anchorSeq 在 AgentCore 是消息数组坐标，经 anchorOffset 换算成会话
-      // 坐标——两套数组在消息入位后同增减，偏移量此刻捕获后恒定
+      // 坐标。两套数组在消息入位后同增减，偏移量此刻捕获后恒定
       const shares = computeTurnShares(
         runConfig,
         agent.messages.slice(1),
@@ -553,7 +525,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         }
       };
 
-      // Fire-and-forget: auto-generate title base on the first user message
+      // 按首条用户消息自动生成标题，不等待结果
       // 块数组先经预览提取纯文本，文件块贡献文件名，纯附件消息标题来自文件名
       const isFirstMessage = session.messages.length === 0;
       const isDefaultTitle = session.title === 'New Session';
@@ -608,14 +580,12 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         }[];
       } | null = null;
 
-      /** Build a step_complete event payload from the current step accumulator. */
       const buildStepCompleteEvent = () => ({
         type: 'step_complete' as const,
         sessionId,
         stepIndex: currentStep!.stepIndex,
         thinking: currentStep!.thinking || undefined,
-        // TODO: 临时去重 — 某些 OpenAI 兼容提供者会在 content 和 reasoning_content 中返回相同文本，
-        // 导致 thinking 与 content 完全一致。应在 agent.ts 层面改用 streamSimple() 正确控制 reasoning 行为。
+        // TODO: (reasoning-dedup) Some OpenAI-compatible providers echo the same text in content and reasoning_content, so the duplicate content is dropped here until agent.ts switches to streamSimple to control reasoning properly.
         content:
           currentStep!.thinking &&
           currentStep!.thinking === currentStep!.content
@@ -639,11 +609,8 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       });
 
       /**
-       * Flush the current step: save messages, log, and broadcast step_complete.
-       * Resets currentStep to null after broadcasting.
-       *
-       * After saving, updates historyLength to the current agent.messages.length
-       * so the next flush only saves newly added messages (fixes #56).
+       * 冲刷当前步骤：落盘消息、记日志并广播 step_complete，广播后把 currentStep 置空。
+       * 落盘后把 historyLength 推进到 agent.messages.length，下次只存新增的消息。
        */
       const flushCurrentStep = () => {
         if (!currentStep) return;
@@ -702,7 +669,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       };
 
       /**
-       * Abort 收尾：存盘 AgentCore 已整理的半成品（含 stopReason: 'aborted'），
+       * Abort 收尾：存盘 AgentCore 已整理的半成品，其中带 stopReason 为 aborted 的消息，
        * 广播 aborted 事件，跳过 TTS 和压缩。
        */
       const emitAborted = (): ChatResponse => {
@@ -844,9 +811,6 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
             }
 
             case 'error': {
-              // 超限证据路径：自动开启时把超限报错当作阈值已到的确凿证据，
-              // 压缩成功后重建上下文重跑本回合，同一条消息最多重投一次，
-              // 压缩失败或自动关闭时错误原样显示
               if (
                 attempt === 0 &&
                 isContextOverflowError(event.error) &&
@@ -886,7 +850,6 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
           }
         }
 
-        // 处理最后一个step
         flushCurrentStep();
 
         // 轮次结束：先落盘标记行再广播轮次边界信号，客户端此时刷新已能看到标记，
@@ -926,10 +889,9 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
       sessionManager.updateHasUnread(sessionId, true);
       Logger.log('CHAT', 'Has unread set on round complete', { sessionId });
 
-      // 回合边界信号，回合工作结束
       broadcastToSession(sessionId, { type: 'round_complete', sessionId });
 
-      // Fire-and-forget: TTS voice processing
+      // TTS 语音处理，不等待结果
       // App 通知触发的回合与手动发消息同权，是否播报由客户端开关决定
       if (voiceEnabled) {
         handleTtsAsync(
@@ -941,7 +903,7 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
         ).catch(() => {});
       }
 
-      // Fire-and-forget: 异步上下文压缩，判据读占用分子与全局偏好
+      // 不等待结果的异步上下文压缩，判据读占用分子与全局偏好
       triggerAutoCompression(sessionId, sessionManager, runConfig).catch(
         () => {}
       );
@@ -953,7 +915,6 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
     return emitError(err.message);
   } finally {
     sessionRegistry.unregister(sessionId);
-    // 回合结束清除动作登记，成功错误中止共用此出口
     activityRegistry.clearActivity(sessionId);
     // 回合结束的全局广播,完成、出错与中止共用 finally 出口,客户端据此熄灭运行腿与头像运行圈
     broadcastToAll({ type: 'run_ended', sessionId, agentId });
@@ -962,11 +923,10 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
 }
 
 /**
- * Async TTS pipeline after chat completes.
+ * 回合结束后的异步 TTS 流水线。
  *
- * Checks preconditions (apiKey, voiceId, content, voice existence),
- * processes text via cleanText + optional LLM, then broadcasts
- * speak_ready or speak_error via WebSocket.
+ * 先检查 apiKey、voiceId、正文与音色是否存在，任一不满足就广播 speak_error，
+ * 文本经 cleanText 清洗并按需过一次 LLM 后，广播 speak_ready。
  */
 async function handleTtsAsync(
   sessionId: string,
@@ -1110,16 +1070,15 @@ async function triggerAutoCompression(
 }
 
 /**
- * 溢出安全网裁切：未摘要消息估算 token 超过上下文窗口的 90% 时，
- * 从头部裁掉最老的若干完整轮，只保留能装进预算的最近一段。
+ * 溢出安全网裁切，从头部裁掉最老的若干完整轮，
+ * 只保留能装进预算的最近一段未摘要消息。
  *
- * 从尾部向前累计 token，直到加入下一条会超预算为止；再把起点对齐到
- * 一条 user 消息，避免留下孤立的 assistant 回复。被裁掉的消息仍在磁盘，
- * 下一轮压缩会兜底，不丢数据。
+ * 从尾部向前累计 token，直到加入下一条会超预算，
+ * 再把起点对齐到一条 user 消息，避免留下孤立的 assistant 回复。
+ * 被裁掉的消息仍在磁盘，下一轮压缩会兜底，不丢数据。
  *
  * @param messages - 未摘要的消息切片
  * @param maxTokens - 安全网预算 token 数
- * @returns 裁切后保留的消息数组
  */
 function trimToSafetyWindow(messages: Message[], maxTokens: number): Message[] {
   let acc = 0;
@@ -1130,7 +1089,6 @@ function trimToSafetyWindow(messages: Message[], maxTokens: number): Message[] {
     acc += t;
     start = i;
   }
-  // 起点对齐到 user 消息
   while (start < messages.length && messages[start]!.role !== 'user') {
     start++;
   }

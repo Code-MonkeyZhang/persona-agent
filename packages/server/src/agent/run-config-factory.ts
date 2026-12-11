@@ -1,8 +1,4 @@
-/**
- * @fileoverview Factory for creating Agent runtime configuration.
- *
- * Assembles AgentRunConfig from AgentConfig and Session information.
- */
+/** @fileoverview 创建 Agent 运行时配置的工厂。 */
 
 import { getAuth } from '../auth/index.js';
 import { getSkills } from '../skill/index.js';
@@ -41,34 +37,18 @@ export interface TurnOverrides {
 }
 
 /**
- * Build a system prompt with environment context and skills.
+ * 拼出带环境信息与技能清单的 system prompt，分 core 与 skills 两段。
+ * core 段依次是基础提示词、环境信息和启用时才有的工具叙述说明，常驻记忆块由 assembleAgentParts 并入。
+ * skills 段是技能清单声明与各技能正文。
+ * 分段供占用面板的三段估算取数，createAgentRunConfig 把两段 join 成整串填进 systemPrompt。
+ * 外部服务的清单与状态不在本函数注入，由 runtime-context 的首份清单与变化通知走动态通道承担。
  *
- * Output format per segment:
- * ```
- * {core}
- *   {basePrompt}
- *   ## Environment (platform, model, working directory)
- *   ## Tool Metadata (narration fields statement, present only when tool narration is enabled)
- *   {pinned memory segment, appended by assembleAgentParts}
- *
- * {skills}
- *   ## Available Skills (manifest statement declaring the list below complete)
- *   ### {skillName1} [Skill directory: {skillDir1}]
- *   {skillContent1} ...
- * ```
- *
- * 分段结构供占用面板的三段估算取数，createAgentRunConfig 把两段
- * join 成整串填进 systemPrompt，常驻记忆块并入 core 段。
- *
- * 外部服务的清单与状态不在本函数注入，由 runtime-context 的首份清单
- * 与变化通知走动态通道承担。
- *
- * @param basePrompt - Base system prompt from agent configuration
- * @param workspaceDir - Current working directory path
- * @param provider - LLM provider name (e.g. 'openai', 'anthropic')
- * @param modelId - Model identifier string
- * @param skills - Available skills array, optional
- * @returns Complete system prompt split into core and skills segments
+ * @param basePrompt - Agent 配置里的基础 system prompt
+ * @param workspaceDir - 当前工作目录
+ * @param provider - 模型提供商名，例如 openai 或 anthropic
+ * @param modelId - 模型标识
+ * @param skills - 可用技能数组，可选
+ * @returns 分成 core 与 skills 两段的完整 system prompt
  */
 function buildSystemPrompt(
   basePrompt: string,
@@ -87,7 +67,7 @@ function buildSystemPrompt(
   } else {
     platformLine = platform;
   }
-  // 日期时间不在此注入——运行时上下文注入机制在消息流末尾提供，见 runtime-context.ts
+  // 日期时间不在此注入，运行时上下文注入机制在消息流末尾提供，见 runtime-context.ts
 
   let core = `${basePrompt}
 
@@ -111,9 +91,7 @@ function buildSystemPrompt(
 即使工具本身的参数很简单，这两个栏位也必须填写，不得省略。`;
   }
 
-  // The skills manifest fixes the agent's self knowledge to the assignment
-  // list, so the model answers inventory questions from the prompt instead of
-  // enumerating the shared skills directory with file tools.
+  // 技能清单把 Agent 对自身技能的认知固定到分配清单上，模型回答自己有哪些技能时照提示词作答，不用文件工具去枚举共享技能目录。
   let skillSections: string;
   if (skills && skills.length > 0) {
     skillSections = `
@@ -145,7 +123,6 @@ No skill is assigned to you. Any skills found on disk belong to the shared pool 
  * 组装 Agent 的提示词分段与工具表，派轮与占用刷新共用。
  *
  * 会话模型未固化时回落 Agent 默认值，不含鉴权与模型校验，供无 key 场景估算。
- * overrides 只在定时任务的回合传入，用任务自己的模型并摘掉指定工具。
  * 返回的 segments.core 是并入常驻记忆块之后的形态，与派轮的 systemSegments 同源。
  */
 export function assembleAgentParts(
@@ -161,7 +138,7 @@ export function assembleAgentParts(
   tools: Tool[];
   agentAppToolNames: Set<string>;
 } {
-  // 会话模型未固化时回落 Agent 默认值,固化由发送链路开头的 ensureModel 完成
+  // 会话模型的固化由发送链路开头的 ensureModel 完成
   const modelConfig =
     overrides?.model ?? session.model ?? agentConfig.defaultModel;
   // 两个来源都没有模型时无法装配,发送链路在更前面已经拦下,这里是其余调用方的兜底
@@ -173,7 +150,6 @@ export function assembleAgentParts(
 
   const resolvedBashPath = findGitBash();
 
-  // Load available skills from the pool, skipping unavailable ones
   const skills = agentConfig.skillNames?.length
     ? getSkills(agentConfig.skillNames)
     : [];
@@ -181,7 +157,6 @@ export function assembleAgentParts(
   // 分配派生与装配共用 effectiveToolNames 结果，注入与工具页展示同源
   const assignment = new Set(effectiveToolNames(agentConfig));
 
-  // 分段返回后常驻记忆块并入 core 段，两段 join 成整串，行为对模型等价
   const segments = buildSystemPrompt(
     agentConfig.systemPrompt,
     workspaceDir,
@@ -214,7 +189,6 @@ export function assembleAgentParts(
   const agentAppToolNames = new Set<string>();
   for (const entry of toolRegistry.snapshot()) {
     if (!assignment.has(entry.id)) continue;
-    // 立绘条目按 Agent 资产现算可见性，无资产整组不注入
     if (entry.id === POSE_TOOLSET_ID && !hasPoseAssets(agentConfig.id)) {
       continue;
     }

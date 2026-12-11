@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for the auth module.
- */
+/** @fileoverview auth 模块的公开 API。 */
 
 export {
   setAuth,

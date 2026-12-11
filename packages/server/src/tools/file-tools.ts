@@ -1,11 +1,4 @@
-/**
- * @fileoverview 用于读取、写入和编辑文件的文件系统工具。
- *
- * 提供三个文件操作工具：
- * - ReadTool: 读取文件内容，支持可选的offset/limit
- * - WriteTool: 创建或覆盖文件
- * - EditTool: 在文件中执行精确的字符串替换
- */
+/** @fileoverview 用于读取、写入和编辑文件的文件系统工具。 */
 
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
@@ -13,7 +6,6 @@ import type { Tool, ToolResult } from './base.js';
 import { errorMessage } from '../util/errors.js';
 import { Logger } from '../util/logger.js';
 
-/** 二进制嗅探读取的文件头部字节数 */
 const BINARY_SNIFF_BYTES = 8000;
 
 /** 三个文件工具共用的 path 参数定义 */
@@ -68,9 +60,9 @@ type EditFileInput = {
 
 /**
  * 将 MSYS/Git Bash 风格的 POSIX 路径转换为 Windows 路径。
- * 纯正则实现，不依赖运行平台（供测试直接调用）。
+ * 纯正则实现，不依赖运行平台，测试可以直接调用。
  *
- * 转换规则（顺序执行，互斥）：
+ * 转换规则按顺序执行，彼此互斥：
  * - /cygdrive/c/foo → C:/foo
  * - /mnt/c/foo → C:/foo
  * - /c/foo、/c:/foo → C:/foo
@@ -90,13 +82,6 @@ function windowsPath(p: string): string {
   return windowsPathCore(p);
 }
 
-/**
- * 相对于工作区目录解析文件路径。
- *
- * @param workspaceDir - 相对路径的基础目录
- * @param targetPath - 要解析的路径
- * @returns 绝对路径
- */
 function resolvePath(workspaceDir: string, targetPath: string): string {
   const normalized = windowsPath(targetPath);
   if (path.isAbsolute(normalized)) {
@@ -172,19 +157,9 @@ export class ReadTool implements Tool<ReadFileInput> {
     required: ['path'],
   };
 
-  /**
-   * 创建一个新的ReadTool实例。
-   *
-   * @param workspaceDir - 用于解析相对路径的基础目录
-   */
+  /** @param workspaceDir - 用于解析相对路径的基础目录 */
   constructor(private workspaceDir: string = '.') {}
 
-  /**
-   * 执行读取文件操作。
-   *
-   * @param params - 输入参数，包括path、offset和limit
-   * @returns 包含文件内容或错误消息的ToolResult
-   */
   async execute(params: ReadFileInput): Promise<ToolResult> {
     const targetPath = resolvePath(this.workspaceDir, params.path);
     try {
@@ -266,19 +241,9 @@ export class WriteTool implements Tool<WriteFileInput> {
     required: ['path', 'content'],
   };
 
-  /**
-   * 创建一个新的WriteTool实例。
-   *
-   * @param workspaceDir - 用于解析相对路径的基础目录
-   */
+  /** @param workspaceDir - 用于解析相对路径的基础目录 */
   constructor(private workspaceDir: string = '.') {}
 
-  /**
-   * 执行写入文件操作。
-   *
-   * @param params - 输入参数，包括path和content
-   * @returns 包含成功消息或错误的ToolResult
-   */
   async execute(params: WriteFileInput): Promise<ToolResult> {
     const targetPath = resolvePath(this.workspaceDir, params.path);
     try {
@@ -326,19 +291,9 @@ export class EditTool implements Tool<EditFileInput> {
     required: ['path', 'old_str', 'new_str'],
   };
 
-  /**
-   * 创建一个新的EditTool实例。
-   *
-   * @param workspaceDir - 用于解析相对路径的基础目录
-   */
+  /** @param workspaceDir - 用于解析相对路径的基础目录 */
   constructor(private workspaceDir: string = '.') {}
 
-  /**
-   * 执行编辑文件操作。
-   *
-   * @param params - 输入参数，包括path、old_str和new_str
-   * @returns 包含成功消息或错误的ToolResult
-   */
   async execute(params: EditFileInput): Promise<ToolResult> {
     const targetPath = resolvePath(this.workspaceDir, params.path);
     try {

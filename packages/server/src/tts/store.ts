@@ -1,6 +1,4 @@
-/**
- * @fileoverview Read/write minimax-tts.json config file.
- */
+/** @fileoverview TTS 配置 minimax-tts.json 的读写。 */
 
 import * as fs from 'node:fs';
 import * as yaml from 'yaml';
@@ -36,7 +34,7 @@ function readLegacySummaryThreshold(): number | undefined {
 }
 
 /**
- * Load TTS config from minimax-tts.json. Returns defaults for missing fields.
+ * 从 minimax-tts.json 读 TTS 配置，缺失的字段取默认值。
  * 若 json 中无 summaryThreshold，自动从旧版 config.yaml 迁移并持久化。
  */
 export function loadTtsConfig(): TtsConfig {
@@ -48,7 +46,6 @@ export function loadTtsConfig(): TtsConfig {
   if (summaryThreshold === undefined) {
     summaryThreshold =
       readLegacySummaryThreshold() ?? DEFAULT_TTS_CONFIG.summaryThreshold;
-    // 持久化迁移结果到 minimax-tts.json
     saveTtsConfig({
       apiKey: parsed.apiKey ?? DEFAULT_TTS_CONFIG.apiKey,
       model: VALID_MODEL_IDS.has(model) ? model : DEFAULT_TTS_CONFIG.model,
@@ -65,7 +62,6 @@ export function loadTtsConfig(): TtsConfig {
   };
 }
 
-/** Save TTS config to minimax-tts.json. */
 export function saveTtsConfig(config: TtsConfig): void {
   writeJsonFile(getTtsConfigPath(), config, { trailingNewline: true });
 }

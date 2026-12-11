@@ -1,6 +1,4 @@
-/**
- * @fileoverview Skill module exports.
- */
+/** @fileoverview Skill 模块的统一导出。 */
 
 export {
   initSkillPool,

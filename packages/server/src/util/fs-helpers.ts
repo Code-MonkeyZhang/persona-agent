@@ -1,6 +1,4 @@
-/**
- * @fileoverview File system helpers.
- */
+/** @fileoverview 文件系统辅助函数。 */
 
 import * as fs from 'node:fs';
 
@@ -36,7 +34,6 @@ export function writeFileAtomic(filePath: string, content: string): void {
   fs.renameSync(tmpPath, filePath);
 }
 
-/** writeJsonFile 的可选项 */
 export interface WriteJsonOptions {
   /** 先写临时文件再改名覆盖，默认直接覆盖目标文件 */
   atomic?: boolean;

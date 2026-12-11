@@ -1,15 +1,4 @@
-/**
- * @fileoverview HTTP routes for session management.
- *
- * Routes:
- * - GET    /api/agents/:agentId/sessions     - List sessions
- * - POST   /api/agents/:agentId/sessions     - Create session
- * - GET    /api/agents/:agentId/sessions/:id - Get session
- * - GET    /api/agents/:agentId/sessions/:id/export - Export session as JSONL
- * - POST   /api/agents/:agentId/sessions/:id/compress - Manual compression
- * - PUT    /api/agents/:agentId/sessions/:id - Update session
- * - DELETE /api/agents/:agentId/sessions/:id - Delete session
- */
+/** @fileoverview 会话管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import type { Request } from 'express';
@@ -26,7 +15,6 @@ export function createSessionRouter(
 ): Router {
   const router = Router({ mergeParams: true });
 
-  /** Helper to get manager for the current route */
   function getSessionManager(req: Request): SessionManager {
     const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
     const manager = sessionManagers.get(agentId);
@@ -39,7 +27,7 @@ export function createSessionRouter(
     return manager;
   }
 
-  /** GET /api/agents/:agentId/sessions - List all sessions */
+  /** GET /api/agents/:agentId/sessions - 列出全部会话 */
   router.get(
     '/',
     asyncHandler('SESSION', 'Error listing sessions', (req, res) => {
@@ -53,7 +41,7 @@ export function createSessionRouter(
     })
   );
 
-  /** POST /api/agents/:agentId/sessions - Create a new session */
+  /** POST /api/agents/:agentId/sessions - 新建会话 */
   router.post(
     '/',
     asyncHandler('SESSION', 'Error creating session', (req, res) => {
@@ -71,7 +59,7 @@ export function createSessionRouter(
     })
   );
 
-  /** GET /api/agents/:agentId/sessions/:id - Get a specific session */
+  /** GET /api/agents/:agentId/sessions/:id - 取单个会话 */
   router.get(
     '/:id',
     asyncHandler('SESSION', 'Error getting session', (req, res) => {
@@ -87,12 +75,12 @@ export function createSessionRouter(
   );
 
   /**
-   * GET /api/agents/:agentId/sessions/:id/export - Export a session as JSONL
+   * GET /api/agents/:agentId/sessions/:id/export - 导出会话为 JSONL
    *
    * 从库现场生成，messages 逐条一行。
    * 导出是只读操作，聊天会话不设保护，也不产生变更事件。
    *
-   * @returns JSONL file download
+   * @returns JSONL 文件下载
    */
   router.get(
     '/:id/export',
@@ -154,7 +142,7 @@ export function createSessionRouter(
     })
   );
 
-  /** PUT /api/agents/:agentId/sessions/:id - Update a session */
+  /** PUT /api/agents/:agentId/sessions/:id - 更新会话 */
   router.put(
     '/:id',
     asyncHandler('SESSION', 'Error updating session', (req, res) => {
@@ -165,7 +153,6 @@ export function createSessionRouter(
       let session = manager.getSession(id);
       if (!session) throw new AppError(404, 'Session not found');
 
-      // 聊天 Session 不允许改标题
       if (title !== undefined && id.startsWith('chat')) {
         throw new AppError(403, 'Cannot rename chat session');
       }
@@ -192,14 +179,13 @@ export function createSessionRouter(
     })
   );
 
-  /** DELETE /api/agents/:agentId/sessions/:id - Delete a session */
+  /** DELETE /api/agents/:agentId/sessions/:id - 删除会话 */
   router.delete(
     '/:id',
     asyncHandler('SESSION', 'Error deleting session', (req, res) => {
       const manager = getSessionManager(req);
       const id = requireParam(getParam(req.params['id']), 'Session ID');
 
-      // 聊天 Session 不允许删除
       if (id.startsWith('chat')) {
         throw new AppError(403, 'Cannot delete chat session');
       }

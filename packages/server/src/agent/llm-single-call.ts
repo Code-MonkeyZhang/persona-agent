@@ -9,7 +9,7 @@ import type { Usage } from '@earendil-works/pi-ai';
 import { getAuth } from '../auth/index.js';
 import { models } from './pi-models.js';
 
-/** 单步调用错误分类，供压缩链判定是否可重试 */
+/** 供压缩链判定是否可重试 */
 export type StreamCallErrorClass =
   | 'rate_limit'
   | 'server'
@@ -18,7 +18,7 @@ export type StreamCallErrorClass =
   | 'policy'
   | 'unknown';
 
-/** 单步调用错误，class 字段携带分类依据 */
+/** class 字段携带分类依据 */
 export class StreamCallError extends Error {
   readonly class: StreamCallErrorClass;
 
@@ -62,15 +62,6 @@ function classifyError(message: string): StreamCallErrorClass {
 /**
  * 调用 LLM 进行单步流式生成，收集完整文本与用量返回。
  *
- * 内部完成 auth 检查、model 查找和流式文本收集。
- * 流上 error 事件转抛 {@link StreamCallError}，done 事件的 usage
- * 随结果携带；auth 不存在或 model 未找到同步抛普通 Error。
- * 不做日志记录，由调用方在 catch 中决定如何处理。
- *
- * @param userMessage - 用户消息内容
- * @param systemPrompt - 系统提示词
- * @param provider - LLM 提供商
- * @param modelId - 模型 ID
  * @returns 完整回复文本与报回的用量
  * @throws StreamCallError 流式请求出错时抛出，class 供重试分类
  * @throws Error auth 不存在或 model 未找到时抛出
@@ -128,8 +119,7 @@ export async function streamSingleStepOutcome(
 /**
  * 调用 LLM 进行单步流式生成，只收集完整文本。
  *
- * {@link streamSingleStepOutcome} 的薄包装，供标题生成与 TTS 处理等
- * 只关心文本的既有调用点使用。
+ * {@link streamSingleStepOutcome} 的薄包装。
  */
 export async function streamSingleStep(
   userMessage: string,

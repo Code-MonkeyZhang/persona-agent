@@ -1,12 +1,4 @@
-/**
- * @fileoverview HTTP routes for voice management (preset + cloned voices).
- *
- * Routes:
- * - GET    /api/voices          - Get all voices (cloned first, then preset)
- * - POST   /api/voices/clone    - Clone a new voice (upload + clone + verify)
- * - PUT    /api/voices/clone/:voiceId - Rename a cloned voice in local config
- * - DELETE /api/voices/clone/:voiceId - Delete a cloned voice
- */
+/** @fileoverview 语音管理的 HTTP 路由，管预置音色与克隆音色。 */
 
 import { Router } from 'express';
 import multer from 'multer';
@@ -22,7 +14,6 @@ import { AppError } from '../../util/errors.js';
 
 const VOICE_ID_REGEX = /^[a-zA-Z][a-zA-Z0-9_-]{7,255}$/;
 
-/** 语音上传的 MIME 白名单 */
 const ALLOWED_AUDIO_MIME = new Set([
   'audio/mpeg',
   'audio/mp4',
@@ -45,6 +36,7 @@ const upload = multer({
 export function createVoiceRouter(): Router {
   const router = Router();
 
+  /** GET /api/voices - 全部音色，克隆音色在前，预置音色在后 */
   router.get(
     '/',
     asyncHandler('VOICE', 'Failed to get voices', (_req, res) => {
@@ -55,9 +47,7 @@ export function createVoiceRouter(): Router {
 
   /**
    * POST /api/voices/clone
-   *
-   * One-stop voice clone: accepts multipart audio + voice_id + name,
-   * then upload → clone → verify → persist.
+   * 一步到位的音色克隆，收 multipart 的音频、voice_id 与 name，接着上传、克隆、校验、落盘
    */
   router.post(
     '/clone',
@@ -93,6 +83,7 @@ export function createVoiceRouter(): Router {
     })
   );
 
+  /** PUT /api/voices/clone/:voiceId - 给克隆音色改名，只改本地配置 */
   router.put(
     '/clone/:voiceId',
     asyncHandler('VOICE', 'Voice rename failed', (req, res) => {
@@ -112,6 +103,7 @@ export function createVoiceRouter(): Router {
     })
   );
 
+  /** DELETE /api/voices/clone/:voiceId - 删除一个克隆音色 */
   router.delete(
     '/clone/:voiceId',
     asyncHandler('VOICE', 'Voice delete failed', async (req, res) => {

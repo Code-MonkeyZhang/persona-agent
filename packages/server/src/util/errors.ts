@@ -1,6 +1,4 @@
-/**
- * @fileoverview Error utilities — AppError class and message extraction.
- */
+/** @fileoverview 错误工具，包含 AppError 类与错误消息提取。 */
 
 /**
  * 从捕获的 unknown 类型错误中提取可读消息。
@@ -20,8 +18,8 @@ export function errorMessage(err: unknown): string {
  * 应用层业务错误，携带 HTTP 状态码。
  *
  * 在路由处理函数中直接 `throw new AppError(404, 'Agent not found')`，
- * 由 asyncHandler 或全局错误中间件统一捕获并转成 `{ error: message }` 响应。
- * 业务错误（4xx）默认不记录日志；服务端错误（5xx）会记录。
+ * 由 asyncHandler 或全局错误中间件统一捕获并转成 `{ error: message }` 响应，
+ * asyncHandler 响应前会记一条日志。
  * code 是可选的机器可读错误码，带上时响应多一个 code 字段，客户端拿它查自己的文案，不用解析英文句子。
  */
 export class AppError extends Error {

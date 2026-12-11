@@ -1,9 +1,7 @@
 /**
  * @fileoverview 工具条目 id 常量与分配解析的纯函数。
  *
- * id 常量的正身在 @persona/shared，desktop 的图标表与测试同样消费，
- * 这里收拢 server 侧的导出与派生集合，保持零依赖叶子形态，
- * 避免配置仓经 logger 引入工具桶形成装载环。
+ * id 常量的正身在 @persona/shared，desktop 的图标表与测试同样消费，这里收拢 server 侧的导出与派生集合。本文件只依赖 @persona/shared，不引 server 内部模块，避免配置仓经 logger 引入工具桶形成装载环。
  */
 
 import {

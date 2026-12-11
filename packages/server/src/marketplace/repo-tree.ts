@@ -1,11 +1,10 @@
 /**
  * @fileoverview 通过 GitHub Trees API 列出仓库内某路径下的全部文件。
  *
- * 只返回已提交到 git 的文件——构建产物 / 缓存只要被
- * .gitignore 排除、没进仓库，就天然不会出现在结果里。
+ * 只返回已提交到 git 的文件，构建产物与缓存只要被 .gitignore 排除、没进仓库，就天然不会出现在结果里。
  *
- * 使用 GitHub API 而非 jsDelivr 数据 API：push 后立即可见，无缓存延迟。
- * 未认证限流 60 次/小时（按 IP），每次安装只调 1 次，个人使用足够。
+ * 用 GitHub API 而非 jsDelivr 数据 API，push 后立即可见，无缓存延迟。
+ * 未认证按 IP 限流每小时 60 次，每次安装只调 1 次，个人使用足够。
  */
 import { listApiUrl } from './config.js';
 import { Logger } from '../util/logger.js';
@@ -13,7 +12,6 @@ import { Logger } from '../util/logger.js';
 /** 不应下发到用户机器的 OS 垃圾文件 */
 const JUNK_NAMES = new Set(['.DS_Store', 'Thumbs.db', 'ehumbs.db']);
 
-/** GitHub Trees API 返回的单个条目 */
 interface GitHubTreeEntry {
   path: string;
   type: string;
@@ -22,8 +20,7 @@ interface GitHubTreeEntry {
 /**
  * 列出 remotePath 下的全部文件，返回相对 remotePath 的路径数组。
  *
- * 调一次 GitHub Trees API（recursive=1），按前缀过滤出目标条目下的文件，
- * 规范成相对路径，并兜底剔除 OS 垃圾文件。
+ * 调一次 recursive 模式的 GitHub Trees API，按前缀过滤出目标条目下的文件，规范成相对路径，并兜底剔除 OS 垃圾文件。
  *
  * @param remotePath 条目在仓库内的路径，如 'skills/skill-creator'
  * @returns 相对该路径的文件路径，如 ['SKILL.md', 'references/x.md']

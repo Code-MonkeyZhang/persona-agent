@@ -1,6 +1,4 @@
-/**
- * @fileoverview MCP module public API.
- */
+/** @fileoverview MCP 模块的公开 API。 */
 
 export {
   initMcpPool,

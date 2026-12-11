@@ -37,9 +37,8 @@ export interface Tool<
   description?: string;
   parameters: JsonSchema;
   /**
-   * 使用给定参数执行工具。
-   * @param params - 与JSON Schema匹配的输入参数
-   * @returns 解析为ToolResult的Promise
+   * @param params - 与 JSON Schema 匹配的输入参数
+   * @returns 解析为 ToolResult 的 Promise
    */
   execute(params: Input): Promise<Output>;
 }

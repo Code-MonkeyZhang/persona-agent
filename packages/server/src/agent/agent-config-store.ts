@@ -1,20 +1,7 @@
 /**
- * @fileoverview Agent config storage module.
+ * @fileoverview Agent 配置的读写。
  *
- * Provides CRUD operations for agent configurations:
- * - Create: createAgentConfig()
- * - Read: getAgentConfig(), listAgentConfigs(), hasAgentConfig()
- * - Update: updateAgentConfig()
- * - Delete: deleteAgentConfig()
- *
- * Each agent is stored in its own directory:
- * agents/{agentId}/
- * ├── config.json
- * ├── systemPrompt.md
- * ├── assets/
- * │   ├── pose/
- * │   └── backgrounds/
- * └── memory/
+ * 每个 Agent 存在自己的目录里，目录结构见 util/paths.ts 的文件头。
  */
 
 import * as fs from 'node:fs';
@@ -51,31 +38,20 @@ import {
 // 分配解析走零依赖叶子模块，不经工具桶，避免与 logger 形成装载环
 import { BUILTIN_TOOLSET_IDS } from '../tools/tool-ids.js';
 
-/** Serialize a value as JSON and write it atomically */
 function writeJsonAtomic(filePath: string, data: unknown): void {
   writeJsonFile(filePath, data, { atomic: true });
 }
 
-/**
- * Read an agent's system prompt from systemPrompt.md.
- * Returns undefined when the file does not exist.
- */
 function readSystemPrompt(agentId: string): string | undefined {
   const filePath = getAgentSystemPromptPath(agentId);
   if (!fs.existsSync(filePath)) return undefined;
   return fs.readFileSync(filePath, 'utf-8');
 }
 
-/** Write an agent's system prompt to systemPrompt.md atomically */
 function writeSystemPrompt(agentId: string, content: string): void {
   writeFileAtomic(getAgentSystemPromptPath(agentId), content);
 }
 
-/**
- * 规整工作空间路径，保证落盘永远有值。
- * - 未设置或空串时回落默认工作空间
- * - 用户显式清空等价于重置为默认路径
- */
 function normalizeWorkspacePath(value?: string): string {
   return value?.trim() || getWorkspaceDir();
 }
@@ -92,16 +68,10 @@ function emitAgentsInvalidated(agentId: string): void {
   emitSessionChange(event);
 }
 
-/** Check if an agent exists */
 export function hasAgentConfig(id: string): boolean {
   return fs.existsSync(getAgentConfigPath(id));
 }
 
-/**
- * Get a single agent config by ID.
- * @param id - The unique identifier of the agent.
- * @returns The agent config object, or undefined if not found or invalid.
- */
 export function getAgentConfig(id: string): AgentConfig | undefined {
   const onDisk = readJsonFile<Record<string, unknown> | null>(
     getAgentConfigPath(id),
@@ -121,10 +91,6 @@ export function getAgentConfig(id: string): AgentConfig | undefined {
   return result.success ? result.data : undefined;
 }
 
-/**
- * List all agent configs.
- * @returns An array of all agent config objects.
- */
 export function listAgentConfigs(): AgentConfig[] {
   const agentsDir = getAgentsDir();
   if (!fs.existsSync(agentsDir)) {
@@ -145,11 +111,8 @@ export function listAgentConfigs(): AgentConfig[] {
 }
 
 /**
- * Generate a human-readable agent ID using short UUID + local time.
- *
- * Format: `xxxxxxxx-YYYYMMDD-HHmmss` (e.g. `a1b2c3d4-20260616-143000`).
- * The 8-char UUID prefix guarantees uniqueness; the timestamp suffix
- * makes the folder name identifiable at a glance.
+ * 生成人类可读的 Agent id，格式为 xxxxxxxx-YYYYMMDD-HHmmss。
+ * 前八位随机串保证唯一，时间戳后缀让目录名一眼可辨。
  */
 function generateAgentId(): string {
   const now = new Date();
@@ -161,15 +124,10 @@ function generateAgentId(): string {
 }
 
 /**
- * Create a new agent config.
- * Creates the directory structure:
- * agents/{agentId}/ with config.json, systemPrompt.md, assets/, assets/pose/,
- * assets/backgrounds/, memory/
- *
+ * 创建新 Agent 配置，建好角色目录与全部子目录，写 config.json 与 systemPrompt.md。
  * defaultWorkspacePath 未提供时预填充为默认工作空间，商城安装剥离作者路径后同样生效。
- *
- * @param input - Agent configuration input
- * @returns Created agent configuration
+ * @param input 角色配置输入
+ * @returns 创建后的完整配置
  */
 export function createAgentConfig(input: AgentConfigInput): AgentConfig {
   const id = generateAgentId();
@@ -188,7 +146,7 @@ export function createAgentConfig(input: AgentConfigInput): AgentConfig {
   fs.mkdirSync(getAgentAssetsBackgroundsDir(id), { recursive: true });
   fs.mkdirSync(getAgentMemoryDir(id), { recursive: true });
 
-  // systemPrompt 单独写入 systemPrompt.md，config.json 不再包含该字段
+  // systemPrompt 单独写入 systemPrompt.md，config.json 不包含该字段
   const { systemPrompt, ...onDisk } = config;
   writeJsonAtomic(getAgentConfigPath(id), onDisk);
   writeSystemPrompt(id, systemPrompt);
@@ -199,16 +157,13 @@ export function createAgentConfig(input: AgentConfigInput): AgentConfig {
 }
 
 /**
- * Update an existing agent config.
- *
- * 接受部分更新：传入对象中只需包含需要修改的字段，其余字段从现有配置继承。
- * id 与 createdAt 不可变，updatedAt 每次调用都会刷新。
+ * 更新已有 Agent 配置，接受部分更新，未传字段从现有配置继承。
+ * id 与 createdAt 不可变，updatedAt 每次调用刷新。
  * defaultWorkspacePath 不传保留原值，传空串重置为默认工作空间。
- *
- * @param id - The unique identifier of the agent.
- * @param input - Partial agent config fields to update.
- * @returns The updated agent config object.
- * @throws {Error} If the agent does not exist.
+ * @param id 角色 id
+ * @param input 要更新的部分字段
+ * @returns 更新后的配置
+ * @throws {Error} 角色 id 不存在时抛错
  */
 export function updateAgentConfig(
   id: string,
@@ -236,7 +191,7 @@ export function updateAgentConfig(
     emitToolsInvalidated({ agentId: id });
   }
 
-  // systemPrompt 单独持久化；config.json 不再包含该字段
+  // systemPrompt 单独持久化，config.json 不包含该字段
   const { systemPrompt, ...onDisk } = updated;
   writeJsonAtomic(getAgentConfigPath(id), onDisk);
   if (input.systemPrompt !== undefined) {
@@ -248,7 +203,6 @@ export function updateAgentConfig(
   return updated;
 }
 
-/** Delete an agent and all its data, then invalidate the agents change stream. */
 export function deleteAgentConfig(id: string): void {
   const agentDir = getAgentDir(id);
   if (fs.existsSync(agentDir)) {
@@ -289,9 +243,7 @@ function fixupAgentConfigs(
 
 /**
  * 存量迁移：把 mcpNames 旧分配折算进 toolNames 并剥掉旧字段。
- *
- * - toolNames 缺失且 mcpNames 有值时，按内置全开加旧外部清单算出 toolNames 写回，
- *   旧清单只装外部服务名不做翻译
+ * - toolNames 缺失且 mcpNames 有值时，按内置全开加旧外部清单算出 toolNames 写回，旧清单只装外部服务名不做翻译
  * - 已有 toolNames 时只翻译裸内置 id，外部条目原样保留
  * - mcpNames 键只要存在就从 config.json 剥掉，字段随本迁移退役
  * - 直接改写 config.json，不经 updateAgentConfig，避免无谓刷新 updatedAt

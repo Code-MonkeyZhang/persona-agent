@@ -1,10 +1,4 @@
-/**
- * @fileoverview HTTP routes for chat attachments.
- *
- * Routes:
- * - POST /api/attachments       - Upload an attachment stored by content hash
- * - GET  /api/attachments/:hash - Download an attachment with immutable caching
- */
+/** @fileoverview 聊天附件的 HTTP 路由。 */
 
 import { Router } from 'express';
 import multer from 'multer';
@@ -30,7 +24,7 @@ export function createAttachmentRouter(): Router {
   const router = Router();
 
   /**
-   * POST /api/attachments - Upload an attachment stored by content hash
+   * POST /api/attachments 上传附件，按内容哈希存储
    *
    * 接收 multipart/form-data 中的单个文件，任意类型放行，
    * 按内容哈希落盘登记，重复内容命中去重返回同哈希。
@@ -52,11 +46,11 @@ export function createAttachmentRouter(): Router {
   );
 
   /**
-   * GET /api/attachments/:hash - Download an attachment with immutable caching
+   * GET /api/attachments/:hash 下载附件，响应带不可变缓存
    *
    * 地址即内容哈希，地址变化就是内容变化，响应可无限期缓存。
    *
-   * @returns Binary file body
+   * @returns 二进制文件内容
    */
   router.get(
     '/:hash',

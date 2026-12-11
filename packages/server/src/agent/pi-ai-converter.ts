@@ -27,12 +27,7 @@ import { getAttachment } from '../server/services/attachment-store.js';
 import { getAttachmentsDir } from '../util/paths.js';
 import { Logger } from '../util/logger.js';
 
-/**
- * 字节数的可读格式，句柄投影使用。
- *
- * @param bytes - 字节数
- * @returns 形如 239.8KB 的可读字符串
- */
+/** @returns 形如 239.8KB 的可读字符串 */
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes}B`;
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)}KB`;
@@ -41,10 +36,8 @@ function formatFileSize(bytes: number): string {
 }
 
 /**
- * 文件块的句柄投影文本。
  * 纯字符串拼接不读盘，ReAct 循环每步重复执行无成本。
  *
- * @param block - 文件内容块
  * @returns 引导模型用 built_in_files__read_file 取内容的英文句柄
  */
 function formatFileHandle(block: FileContent): string {
@@ -58,15 +51,10 @@ function formatFileHandle(block: FileContent): string {
 }
 
 /**
- * 将单个内容块转换为 pi-ai 的用户内容。
- *
  * - 文本块直映射
  * - 图片块按哈希读附件仓转 base64，仓里的字节即客户端压缩后的最终产物
  * - 文件块投影为句柄文本，模型经 built_in_files__read_file 按路径读取
  * - 图片未命中或登记格式非图片时降级为占位文本，不打断整轮
- *
- * @param block - 内部内容块
- * @returns pi-ai 的文本或图片内容
  */
 function convertContentBlock(block: ContentBlock): TextContent | ImageContent {
   if (block.type === 'text') {
@@ -91,15 +79,12 @@ function convertContentBlock(block: ContentBlock): TextContent | ImageContent {
 }
 import { isToolNarrationEnabled } from '../config.js';
 
-/** 注入栏位的键名，短标题两到四词，意图一到两句，模型每次调用工具必填 */
 const NARRATION_TITLE_KEY = '_title';
 const NARRATION_INTENT_KEY = '_intent';
 
 /**
- * 给工具 schema 注入模型自写叙述的两个必填栏位。
- * 模型调用工具时顺手填写这两栏，agent 层在事件源头剥离，
- * 工具实现与后续上下文都看不到注入的键。
- * @param schema 原始 JSON Schema
+ * 给工具 schema 注入两个必填叙述栏位，模型调用工具时顺手填写这两栏，agent 层在事件源头剥离，工具实现与后续上下文都看不到注入的键。
+ * @param schema - 原始 JSON Schema
  * @returns 补齐注入栏位的新 schema，原对象不改
  */
 export function injectNarrationFields(
@@ -129,7 +114,6 @@ export function injectNarrationFields(
 /**
  * 从工具参数剥出注入的叙述栏位并挂到 ToolCall 顶层可选字段。
  * 开关关闭时模型没见过这两栏，参数里无键即原样返回。
- * @param toolCall 待剥离的内部工具调用
  */
 export function stripNarrationFields(toolCall: ToolCall): void {
   const args = toolCall.function.arguments;
@@ -147,13 +131,8 @@ export function stripNarrationFields(toolCall: ToolCall): void {
 }
 
 /**
- * 将内部Message数组转换为pi-ai Message数组。
- * 处理用户、助手、错误和工具消息。
  * 错误消息映射为助手消息，占助手槽位以维持角色交替。
  * 模型无视觉时的图片降级由 SDK 的 transformMessages 承担，此处零降级代码。
- *
- * @param messages - 内部消息对象数组
- * @returns pi-ai格式的消息数组
  */
 function convertMessages(messages: Message[]): PiAiMessage[] {
   const result: PiAiMessage[] = [];
@@ -252,13 +231,9 @@ function convertMessages(messages: Message[]): PiAiMessage[] {
 }
 
 /**
- * 将内部Tool数组转换为pi-ai Tool数组。
  * pi-ai 对 parameters 只做原样透传且支持完整 JSON Schema，
  * 原始 schema 直接随 Context 下发，叙述开关开启时先注入两个必填栏位，
  * description 与 enum 等关键字全程不丢失，两家请求格式共用同一份 Context。
- *
- * @param tools - 内部Tool实例数组
- * @returns pi-ai格式的工具定义数组
  */
 function convertTools(tools: Tool[]): PiAiTool[] {
   const narrate = isToolNarrationEnabled();
@@ -271,12 +246,6 @@ function convertTools(tools: Tool[]): PiAiTool[] {
   }));
 }
 
-/**
- * 将pi-ai ToolCall转换为内部ToolCall格式。
- *
- * @param toolCall - pi-ai ToolCall对象
- * @returns 带有function包装的内部ToolCall
- */
 export function convertPiAiToolCall(toolCall: PiAiToolCall): ToolCall {
   return {
     id: toolCall.id,
@@ -288,14 +257,6 @@ export function convertPiAiToolCall(toolCall: PiAiToolCall): ToolCall {
   };
 }
 
-/**
- * 从系统提示、消息和工具创建pi-ai Context。
- *
- * @param systemPrompt - 模型的系统指令
- * @param messages - 对话历史
- * @param tools - 模型可用的工具
- * @returns 准备好用于流式处理的pi-ai Context对象
- */
 export function convertContext(
   systemPrompt: string,
   messages: Message[],

@@ -1,6 +1,5 @@
 /**
- * @fileoverview MCP server connection and tool wrapper.
- *
+ * @fileoverview MCP server 的连接管理，并把远端工具包装成本地 Tool，含远端 server 的 OAuth 授权与工具 schema 归一化
  */
 
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -20,18 +19,15 @@ import {
 } from './types.js';
 import type { McpOAuthProvider } from './oauth/provider.js';
 
-//TODO: 这个是写死的配置, 以后要考虑放到前端的服务器设置里面给用户自行配置
+// TODO: (mcp-timeouts) The MCP connect and execute timeouts are hard-coded in this file and should move to the server settings page.
 const DEFAULT_TIMEOUTS = {
   connectTimeout: 60,
   executeTimeout: 120,
 };
 
 /**
- * Adapts a remote MCP tool into the local {@link Tool} interface.
- * Handles execution timeout and error/result normalization.
- *
- * name carries the entry-prefixed full name the model sees,
- * remoteName keeps the bare name the server expects in callTool.
+ * 把远端 MCP 工具适配成本地 Tool 接口，负责执行超时与错误和结果的归一化
+ * name 是带服务名前缀的全名，模型看到的是它，remoteName 是服务端在 callTool 里认的短名
  */
 export class MCPTool implements Tool {
   public name: string;
@@ -59,10 +55,9 @@ export class MCPTool implements Tool {
   }
 
   /**
-   * Execute the tool with the given parameters.
-   *
-   * @param params - Tool input arguments
-   * @returns Normalized result with success/error status
+   * 按给定参数执行工具
+   * @param params - 工具入参
+   * @returns 归一化后的结果，带成功或失败状态
    */
   async execute(params: ToolInput): Promise<ToolResult> {
     try {
@@ -95,8 +90,7 @@ export class MCPTool implements Tool {
 }
 
 /**
- * Manages a single MCP server connection
- * Handles connection lifecycle, tool discovery, and OAuth authentication for remote servers.
+ * 管理单个 MCP server 的连接，负责连接生命周期、工具发现，以及远端 server 的 OAuth 认证
  */
 export class MCPServerConnection {
   public name: string;
@@ -112,7 +106,9 @@ export class MCPServerConnection {
 
   public tools: MCPTool[] = [];
 
-  /** server 级整体说明（initialize 握手时的 instructions），无则为 undefined */
+  /**
+   * server 级整体说明，取自 initialize 握手时的 instructions，无则为 undefined
+   */
   public instructions?: string;
 
   private session: McpClient | null = null;
@@ -170,9 +166,8 @@ export class MCPServerConnection {
   }
 
   /**
-   * Create the appropriate transport based on connection type.
-   *
-   * @throws {Error} If required config (command for stdio, url for remote) is missing
+   * 按连接类型创建对应的传输层
+   * @throws {Error} 缺少必需配置时抛出，stdio 要有 command，远端要有 url
    */
   private createTransport():
     | StdioClientTransport
@@ -207,11 +202,9 @@ export class MCPServerConnection {
   }
 
   /**
-   * Connect to the MCP server and discover available tools.
-   *
-   * For remote servers requiring OAuth, returns `{ needsAuth: true }`. Read {@link authorizationUrl} to get the URL, then complete the OAuth flow before calling {@link connect} again.
-   *
-   * @returns Connection result with success status and optional auth requirement
+   * 连接 MCP server 并发现可用工具
+   * 远端 server 需要 OAuth 时返回 needsAuth 为 true，从 authorizationUrl 取授权地址，走完授权流程后再调一次 connect
+   * @returns 连接结果，带成功状态与可选的授权要求
    */
   async connect(): Promise<{
     success: boolean;
@@ -305,7 +298,7 @@ export class MCPServerConnection {
 
   /**
    * 把一次 listTools 的结果包装成本地工具实例数组。
-   * 对外 name 用 服务名__功能名 的全名，rawName 留短名给 callTool。
+   * 对外 name 用 服务名__功能名 的全名，remoteName 留短名给 callTool。
    * 首次连接与清单刷新共用。
    */
   private rebuildTools(definitions: McpToolDefinition[]): void {
@@ -338,7 +331,7 @@ export class MCPServerConnection {
     return this.tools;
   }
 
-  /** Close the session and transport, releasing all resources. */
+  /** 关掉 session 与 transport，释放资源 */
   async disconnect(): Promise<void> {
     this.intentionallyClosed = true;
     const session = this.session;
@@ -355,10 +348,9 @@ export class MCPServerConnection {
   }
 
   /**
-   * Exchange an OAuth authorization code for access tokens.
-   *
-   * @param code - Authorization code from the OAuth callback
-   * @throws {Error} If no active transport or transport doesn't support OAuth
+   * 用 OAuth 授权码换访问令牌
+   * @param code - OAuth 回调带回的授权码
+   * @throws {Error} 没有活跃的传输层，或传输层不支持 OAuth 时抛出
    */
   async finishAuth(code: string): Promise<void> {
     if (!this.transport) {
@@ -376,7 +368,7 @@ export class MCPServerConnection {
     }
   }
 
-  /** Authorization URL for the current OAuth flow. Available after {@link connect} returns `{ needsAuth: true }`. */
+  /** 当前 OAuth 流程的授权地址 */
   get authorizationUrl(): string | undefined {
     return this.authProvider?.getAuthorizationUrl();
   }
@@ -390,10 +382,9 @@ export class MCPServerConnection {
 }
 
 /**
- * Determine the connection type from server config.
- *
- * @param config - MCP server configuration
- * @returns 'stdio' for command-based configs, 'streamable_http' for URL-based
+ * 按 server 配置判断连接类型
+ * @param config - MCP server 配置
+ * @returns 显式 type 优先，没有时看 url，有 url 返回 streamable_http，否则返回 stdio
  */
 export function determineConnectionType(
   config: McpServerConfig
@@ -415,8 +406,7 @@ export function determineConnectionType(
 }
 
 /**
- * Wrap a promise with a timeout. If timeoutMs <= 0 or not finite,
- * the promise is returned as-is without a timeout.
+ * 给 Promise 包一层超时，timeoutMs 小于等于 0 或不是有限数时原样返回，不设超时
  */
 async function withTimeout<T>(
   promise: Promise<T>,
@@ -443,8 +433,8 @@ async function withTimeout<T>(
 }
 
 /**
- * Normalize MCP tool result content to a plain string.
- * Handles string, array of content blocks (text extraction), and fallback JSON serialization.
+ * 把 MCP 工具结果的内容归一化成字符串
+ * 字符串直接取，内容块数组抽其中的 text，其余退到 JSON 序列化
  */
 function normalizeContent(content: unknown): string {
   if (content === undefined || content === null) {
@@ -471,11 +461,9 @@ function normalizeContent(content: unknown): string {
 }
 
 /**
- * Normalize an MCP tool input schema into a simplified JSON Schema format.
- * Local $ref pointers are dereferenced first, so the whitelist below never
- * strands a reference without its definition table on strict providers.
- * Handles anyOf unwrapping (strips null variants), title-to-description conversion,
- * and preserves type, items, default, enum, required fields.
+ * 把 MCP 工具的入参 schema 归一化成精简的 JSON Schema
+ * 本地 $ref 在清洗前已经展开，这里只按白名单保留字段
+ * 展开 anyOf 并去掉 null 变体，没有 description 时用 title 转换补上，保留 type、items、default、enum、required
  */
 export function normalizeToolSchema(schema: JsonSchema): JsonSchema {
   if (!schema || typeof schema !== 'object') {
@@ -544,7 +532,6 @@ export function normalizeToolSchema(schema: JsonSchema): JsonSchema {
   return normalized;
 }
 
-/** 引用指针认可的前缀，新式 $defs 与旧式 definitions 都收 */
 const REF_PREFIXES = ['#/$defs/', '#/definitions/'];
 
 /**
@@ -559,12 +546,8 @@ function parseLocalRefName(ref: string): string | undefined {
 }
 
 /**
- * 递归展开一个节点里的引用。
- *
- * - 引用按指针在定义表取目标，目标先展开再替换当前节点，兄弟字段覆盖其上
- * - 循环定义由展开路径上的名字栈拦截，引用链绕回自己即停止再入
- * - 解不开的引用剥掉，发出去的 schema 不留悬空指针
- *
+ * 递归展开节点里的本地引用，目标先展开再替换当前节点，兄弟字段覆盖其上
+ * 展开路径上的名字栈拦住循环定义，解不开的引用剥掉，发出去的 schema 不留悬空指针
  * @param node - 当前节点
  * @param defs - schema 自带的定义表
  * @param expanding - 当前展开路径上的定义名栈
@@ -624,7 +607,7 @@ function dereferenceToolSchema(schema: JsonSchema): JsonSchema {
   return dereferenceNode(rest, defs, []) as JsonSchema;
 }
 
-/** Collapse excessive whitespace and newlines in tool descriptions. */
+/** 压掉工具描述里多余的空白与连续换行 */
 function normalizeToolDescription(description: string): string {
   if (!description) return '';
   return description

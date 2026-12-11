@@ -1,8 +1,8 @@
 /**
- * @fileoverview Application path utilities for persona-agent.
+ * @fileoverview 应用数据目录的路径工具。
  *
- * Directory structure (~/.local/share/persona-agent/ on every platform):
- * ├── persona.db              # Single source-of-truth SQLite database
+ * 所有路径都挂在 ~/.local/share/persona-agent/ 下，各平台一致。目录结构：
+ * ├── persona.db              # 唯一正本的 SQLite 库
  * ├── config/
  * │   ├── config.yaml
  * │   ├── auth.json
@@ -14,7 +14,6 @@
  * │       ├── systemPrompt.md
  * │       ├── assets/
  * │       │   ├── avatar.png
- * │       │   ├── voice.aac
  * │       │   ├── pose/
  * │       │   └── backgrounds/
  * │       └── memory/
@@ -25,12 +24,12 @@
  * │   ├── mcp.json
  * │   ├── oauth-tokens.json
  * │   ├── servers/
- * │   └── run/               # Runtime pid ledger, kept apart from config
+ * │   └── run/               # 运行期的 pid 清账记录，和配置分开放
  * ├── attachments/
  * ├── wallpapers/
  * ├── runtimes/
  * ├── workspace/
- * ├── cache/                 # Desktop-owned per-device mirror and attachment caches
+ * ├── cache/                 # 桌面端自有，按设备分的镜像库和附件缓存
  * └── logs/
  */
 
@@ -42,8 +41,6 @@ if (!xdgData) {
 }
 
 const APP_DIR = path.join(xdgData, 'persona-agent');
-
-// --- Top-level directories ---
 
 export const getConfigDir = () => path.join(APP_DIR, 'config');
 export const getAgentsDir = () => path.join(APP_DIR, 'agents');
@@ -70,8 +67,6 @@ export const getWallpapersDir = () => path.join(APP_DIR, 'wallpapers');
  */
 export const getDbPath = () => path.join(APP_DIR, 'persona.db');
 
-// --- Config files ---
-
 export const getConfigPath = () => path.join(getConfigDir(), 'config.yaml');
 export const getAuthPath = () => path.join(getConfigDir(), 'auth.json');
 export const getTtsConfigPath = () =>
@@ -81,16 +76,16 @@ export const getOAuthTokensPath = () =>
   path.join(getMcpDir(), 'oauth-tokens.json');
 
 /**
- * 初始角色记录文件路径（config/agent-seed.json）。
- * 记引导走完没有与哪两个是初始角色，只在首次启动的检测与引导提交两个时刻被写。
+ * 初始角色记录文件的路径
+ * 记引导走完没有与哪两个是初始角色，只在首次启动的检测与引导提交两个时刻被写
  */
 export const getAgentSeedStatusPath = () =>
   path.join(getConfigDir(), 'agent-seed.json');
 
 /**
- * Returns the path to the cloudflared binary.
- * - Priority: PERSONA_CLOUDFLARED_BIN_PATH env var (set by desktop main process)
- * - Fallback: same directory as the running server executable
+ * cloudflared 二进制的路径
+ * - 优先取环境变量 PERSONA_CLOUDFLARED_BIN_PATH，桌面端主进程会设置它
+ * - 没有就用服务端可执行文件所在目录下的同名文件
  */
 export const getCloudflaredBinPath = () => {
   const envPath = process.env['PERSONA_CLOUDFLARED_BIN_PATH'];
@@ -105,8 +100,6 @@ export const getCloudflaredBinPath = () => {
  */
 export const getUvBinPath = () =>
   path.join(getRuntimesDir(), process.platform === 'win32' ? 'uv.exe' : 'uv');
-
-// --- Per-agent paths ---
 
 export function getAgentDir(agentId: string): string {
   return path.join(getAgentsDir(), agentId);
@@ -139,8 +132,6 @@ export function getAgentAssetsBackgroundsDir(agentId: string): string {
 export function getAgentMemoryDir(agentId: string): string {
   return path.join(getAgentDir(agentId), 'memory');
 }
-
-// --- Template paths ---
 
 /** 随包模板目录，桌面端主进程经 PERSONA_AGENT_TEMPLATE_DIR 注入，未注入时为 null */
 export const getTemplatesDir = (): string | null =>
