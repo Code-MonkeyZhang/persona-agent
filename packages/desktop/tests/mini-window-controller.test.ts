@@ -1,7 +1,7 @@
 /**
  * @fileoverview MiniWindowController 的行为测试。
  * 假的窗口类用 EventEmitter 充并记录调用，electron 的 screen 用 mock，store 用 Map 充，去抖用假定时器推进。
- * 钉住开关的记录与启动时照着来、位置记忆、夹回工作区的时机与位置在别的显示器上时不夹、档位在开着和没开着两种情况下的表现、悬停显示与小窗置顶的读写与通知，以及拖窗的来源校验、位移算式与小数坐标的取整。
+ * 钉住开关的记录与启动时照着来、位置记忆、夹回工作区的时机与位置在别的显示器上时不夹、档位在开着和没开着两种情况下的表现、悬停显示与小窗置顶的读写与通知，以及拖窗的来源校验、位移算式、小数坐标的取整与写回去的宽高始终是档位算出来的值。
  */
 
 import {
@@ -38,10 +38,12 @@ const OPEN_KEY = 'miniOpen';
 const TOP_LEVEL = 'floating';
 /** 主窗口摆在 100 100，右沿 1100，小窗放得下在它右侧 */
 const MAIN = { x: 100, y: 100, width: 1000, height: 800 };
+/** 档位 1 的小窗大小，拖动不改大小，每条拖动断言都带上它 */
+const SIZE_AT_1 = { width: 250, height: 440 };
 /** 没存过位置时首次建窗的结果，x 是主窗口右沿加 40，底边和主窗口对齐 */
-const FIRST_OPEN = { x: 1140, y: 460, width: 250, height: 440 };
+const FIRST_OPEN = { x: 1140, y: 460, ...SIZE_AT_1 };
 
-/** 假的小窗，事件走 EventEmitter，几个动作是探针，位置跟着 setBounds 和 setPosition 变 */
+/** 假的小窗，事件走 EventEmitter，几个动作是探针，位置和大小只跟着 setBounds 变 */
 interface FakeWindow extends EventEmitter {
   webContents: WebContents;
   bounds: Rectangle;
@@ -50,7 +52,6 @@ interface FakeWindow extends EventEmitter {
   destroy: Mock<[], void>;
   getBounds: Mock<[], Rectangle>;
   setBounds: Mock<[next: Rectangle], void>;
-  setPosition: Mock<[x: number, y: number], void>;
   setAlwaysOnTop: Mock<[flag: boolean, level: string], void>;
 }
 
@@ -65,10 +66,6 @@ function makeWindow(initial: Rectangle): FakeWindow {
   win.getBounds = vi.fn<[], Rectangle>(() => ({ ...win.bounds }));
   win.setBounds = vi.fn<[next: Rectangle], void>((next) => {
     win.bounds = { ...next };
-    win.emit('moved');
-  });
-  win.setPosition = vi.fn<[x: number, y: number], void>((x, y) => {
-    win.bounds = { ...win.bounds, x, y };
     win.emit('moved');
   });
   win.setAlwaysOnTop = vi.fn<[flag: boolean, level: string], void>();
@@ -105,6 +102,16 @@ function makeController(): MiniWindowController {
     onHoverRevealChange,
     onAlwaysOnTopChange,
   });
+}
+
+/** 拖动只改位置。最近一次 setBounds 收到的就是这个位置，宽高是档位算出来的大小，不传就是档位 1 */
+function expectMovedTo(
+  win: FakeWindow,
+  x: number,
+  y: number,
+  size = SIZE_AT_1
+): void {
+  expect(win.setBounds).toHaveBeenLastCalledWith({ x, y, ...size });
 }
 
 beforeEach(() => {
@@ -415,12 +422,12 @@ describe('MiniWindowController', () => {
     const win = created[0];
     controller.dragStart(win.webContents, { x: 100, y: 100 });
     controller.dragMove(win.webContents, { x: 130, y: 60 });
+    expectMovedTo(win, 1170, 420);
     controller.dragMove(win.webContents, { x: 150, y: 60 });
-    expect(win.setPosition).toHaveBeenNthCalledWith(1, 1170, 420);
-    expect(win.setPosition).toHaveBeenNthCalledWith(2, 1190, 420);
+    expectMovedTo(win, 1190, 420);
     controller.dragEnd(win.webContents);
     controller.dragMove(win.webContents, { x: 200, y: 200 });
-    expect(win.setPosition).toHaveBeenCalledTimes(2);
+    expect(win.setBounds).toHaveBeenCalledTimes(2);
   });
 
   it('光标坐标带小数时挪到最近的整数位置', () => {
@@ -428,7 +435,7 @@ describe('MiniWindowController', () => {
     const win = created[0];
     controller.dragStart(win.webContents, { x: 100.5, y: 100 });
     controller.dragMove(win.webContents, { x: 130.5, y: 60.5 });
-    expect(win.setPosition).toHaveBeenCalledWith(1170, 421);
+    expectMovedTo(win, 1170, 421);
   });
 
   it('光标坐标不是有效的数时不挪窗', () => {
@@ -436,7 +443,7 @@ describe('MiniWindowController', () => {
     const win = created[0];
     controller.dragStart(win.webContents, { x: 100, y: 100 });
     controller.dragMove(win.webContents, { x: Number.NaN, y: 60 });
-    expect(win.setPosition).not.toHaveBeenCalled();
+    expect(win.setBounds).not.toHaveBeenCalled();
   });
 
   it('不是小窗发来的拖动消息被忽略，起点也没记下', () => {
@@ -445,7 +452,26 @@ describe('MiniWindowController', () => {
     controller.dragStart({} as WebContents, { x: 0, y: 0 });
     controller.dragMove(win.webContents, { x: 50, y: 50 });
     controller.dragEnd({} as WebContents);
-    expect(win.setPosition).not.toHaveBeenCalled();
+    expect(win.setBounds).not.toHaveBeenCalled();
+  });
+
+  it('窗口报出来的宽高比档位算出来的大时，拖动写回去的宽高还是档位算出来的', () => {
+    controller.open();
+    const win = created[0];
+    /** Windows 上显示缩放比是分数时窗口报出来的宽高偏大，这里直接把假窗口改大 */
+    win.bounds = { x: FIRST_OPEN.x, y: FIRST_OPEN.y, width: 252, height: 442 };
+    controller.dragStart(win.webContents, { x: 100, y: 100 });
+    controller.dragMove(win.webContents, { x: 130, y: 60 });
+    expectMovedTo(win, 1170, 420);
+  });
+
+  it('改过档位以后拖动，写回去的宽高是新档位的大小', () => {
+    controller.setScale(1.3);
+    controller.open();
+    const win = created[0];
+    controller.dragStart(win.webContents, { x: 100, y: 100 });
+    controller.dragMove(win.webContents, { x: 130, y: 60 });
+    expectMovedTo(win, 1145, 288, { width: 325, height: 572 });
   });
 
   it('小窗没开着时拖动消息不抛错也不建窗', () => {
