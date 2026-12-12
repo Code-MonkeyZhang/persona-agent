@@ -1,11 +1,9 @@
 /**
- * @fileoverview Cloudflare Tunnel service — manages the cloudflared subprocess lifecycle.
+ * @fileoverview Cloudflare Tunnel 服务，管理 cloudflared 子进程的生命周期。
  *
- * State machine: stopped → starting → running → stopped
- *                                   ↘ error  → stopped
+ * 状态机：stopped 经 starting 进入 running 或 error，两者最终都回到 stopped。
  *
- * The binary path comes from the PERSONA_CLOUDFLARED_BIN_PATH env var first and
- * falls back to the directory of the running server executable.
+ * 可执行文件路径先取环境变量 PERSONA_CLOUDFLARED_BIN_PATH，没有再用正在运行的 server 可执行文件所在目录。
  */
 
 import { spawn } from 'node:child_process';
@@ -35,7 +33,6 @@ const EDGE_GRACE_MS = 10_000;
 /** 输出流留档行数，出地址前失败时进日志供排查 */
 const TAIL_LINES = 10;
 
-/** 各计时的默认值，_resetState 据此恢复 */
 const DEFAULT_TIMINGS = {
   startTimeoutMs: START_TIMEOUT_MS,
   stopGraceMs: STOP_GRACE_MS,
@@ -46,7 +43,6 @@ const DEFAULT_TIMINGS = {
 /** 测试专用的时序缩放，改小后可快速验证计时逻辑 */
 export const _timings = { ...DEFAULT_TIMINGS };
 
-/** 尚无任何运行时的空态快照 */
 const IDLE_STATE: TunnelState = {
   status: 'stopped',
   url: null,
@@ -55,8 +51,8 @@ const IDLE_STATE: TunnelState = {
 };
 
 /**
- * Regex patterns to extract the public URL from cloudflared stdout/stderr.
- * Requires at least one hyphen in the subdomain to avoid matching api.trycloudflare.com.
+ * 从 cloudflared 的标准输出与标准错误里提取公网地址的正则。
+ * 子域名至少带一个连字符，避免匹配到 api.trycloudflare.com。
  */
 const URL_PATTERNS = [
   /https:\/\/[a-zA-Z0-9]+-[a-zA-Z0-9-]+\.trycloudflare\.com/,
@@ -64,17 +60,12 @@ const URL_PATTERNS = [
   /Your quick Tunnel has run and reached the necessary daemon.*?https?:\/\/([^\s]+)/,
 ];
 
-/** 匹配 cloudflared 报告与公网入口连接建立的日志行 */
 const EDGE_REGISTERED_PATTERN = /Registered tunnel connection/;
-/** 匹配 cloudflared 报告与公网入口连接断开的日志行 */
 const EDGE_UNREGISTERED_PATTERN = /Unregistered tunnel connection/;
 
 /**
  * 一次启动对应的运行对象，包住该次运行的全部状态与行为。
- *
- * - 进程句柄、阶段、地址、健康度、连接计数、留档与定时器都是私有字段
- * - 子进程的输出与结束事件只进自己所属的对象，迟到的旧事件碰不到新对象
- * - 运行结束时经 onEnded 回调门面，门面核对身份后才清引用
+ * 子进程的输出与结束事件只进自己所属的对象，迟到的旧事件碰不到新对象。
  */
 class TunnelRun {
   private status: TunnelStatus = 'starting';
@@ -122,10 +113,7 @@ class TunnelRun {
     this.child.on('error', (error: Error) => this.handleEnd(error.message));
   }
 
-  /**
-   * Try to extract a public URL from a line of cloudflared output.
-   * Resolves the start promise on the first match.
-   */
+  /** 试着从一行 cloudflared 输出里提取公网地址，首次命中时兑现启动 promise。 */
   private tryFindUrl(line: string): void {
     if (this.url) return;
     for (const pattern of URL_PATTERNS) {
@@ -291,11 +279,11 @@ const onRunEnded = (run: TunnelRun): void => {
 };
 
 /**
- * Start a Cloudflare Tunnel that proxies traffic to the given local port.
+ * 启动一个 Cloudflare Tunnel，把流量代理到给定的本地端口。
  *
- * @param localPort - The local port to expose via the tunnel.
- * @returns The public tunnel URL once cloudflared outputs it.
- * @throws If the binary is missing, spawn fails, or the 30s timeout is reached.
+ * @param localPort - 经隧道对外暴露的本地端口
+ * @returns cloudflared 输出地址后返回的公网隧道地址
+ * @throws 可执行文件缺失、启动子进程失败或等待 30 秒超时时抛出
  */
 export async function startTunnel(localPort: number): Promise<string> {
   const active = current?.snapshot();
@@ -343,10 +331,7 @@ export async function startTunnel(localPort: number): Promise<string> {
   return run.started;
 }
 
-/**
- * Stop the running cloudflared subprocess.
- * Sends SIGTERM and waits a grace period, then escalates to SIGKILL if still alive.
- */
+/** 停掉正在运行的 cloudflared 子进程。 */
 export async function stopTunnel(): Promise<void> {
   if (!current) return;
 
@@ -355,16 +340,11 @@ export async function stopTunnel(): Promise<void> {
   Logger.log('TUNNEL', 'Tunnel stopped');
 }
 
-/**
- * Return a snapshot of the current tunnel state.
- */
 export function getTunnelStatus(): TunnelState {
   return current ? current.snapshot() : { ...lastSnapshot };
 }
 
-/**
- * Reset internal state — used only by tests.
- */
+/** 重置内部状态，只给测试用。 */
 export function _resetState(): void {
   current = null;
   lastSnapshot = { ...IDLE_STATE };

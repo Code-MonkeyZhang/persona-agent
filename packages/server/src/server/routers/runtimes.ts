@@ -1,10 +1,4 @@
-/**
- * @fileoverview Runtime 管理路由 — 运行时状态查询与环境安装。
- *
- * Routes:
- * - GET  /api/runtimes            - 查询 uv 检测结果和安装状态
- * - POST /api/runtimes/uv/install - 发起环境安装，不等装完，进度经 WebSocket 推送
- */
+/** @fileoverview Runtime 管理路由，负责运行时状态查询与环境安装。 */
 
 import { Router } from 'express';
 import { asyncHandler } from './utils.js';
@@ -17,7 +11,7 @@ import {
 export function createRuntimesRouter(): Router {
   const router = Router();
 
-  /** GET /api/runtimes - 查询 uv 检测结果，以及进行中或刚失败的那一次安装 */
+  /** GET /api/runtimes - 查询 uv 检测结果，以及进行中或停在失败的那一次安装 */
   router.get(
     '/',
     asyncHandler('RUNTIMES', 'Error listing runtimes', async (_req, res) => {

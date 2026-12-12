@@ -18,8 +18,6 @@ let db: Database | null = null;
 /**
  * 获取库连接，首次调用时完成建库。
  *
- * - 打开前确保父目录存在，打开后设 WAL 与外键约束
- * - 建表与版本写入在同一个事务里完成
  * - user_version 只前进不回退，版本更高的库原样保留
  * - 旧版本库在此处补列迁移，新列同步写进 CREATE_TABLES_SQL 照顾全新库
  */
@@ -77,7 +75,6 @@ export function closeDb(): void {
   db = null;
 }
 
-/** 读取 PRAGMA user_version 的当前值。 */
 function readUserVersion(conn: Database): number {
   const row = conn
     .query<{ user_version: number }, []>('PRAGMA user_version')

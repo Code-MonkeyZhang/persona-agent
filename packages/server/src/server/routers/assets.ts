@@ -1,17 +1,7 @@
 /**
- * @fileoverview HTTP routes for agent assets (poses & backgrounds).
+ * @fileoverview Agent 素材的 HTTP 路由，覆盖立绘与背景。
  *
- * Routes:
- * - GET    /api/agents/:agentId/assets/pose              - List poses with hashes plus background hash
- * - GET    /api/agents/:agentId/assets/pose/:name         - Get a specific pose image
- * - POST   /api/agents/:agentId/assets/pose/:name         - Upload a pose image
- * - DELETE /api/agents/:agentId/assets/pose/:name         - Delete a pose image
- * - PUT    /api/agents/:agentId/assets/pose/:oldName/rename - Rename a pose image
- * - GET    /api/agents/:agentId/assets/background         - Get background image
- * - POST   /api/agents/:agentId/assets/background         - Upload background image
- * - DELETE /api/agents/:agentId/assets/background         - Delete background image
- *
- * 同一组处理器按目录来源挂两次：Agent 素材按角色编号读数据目录，可写；
+ * 同一组处理器按目录来源挂两次，Agent 素材按角色编号读数据目录，可写。
  * 模板素材按模板名读安装目录里的原件，只读，挂载时不注册写路由。
  */
 
@@ -50,13 +40,11 @@ const MIME_MAP: Record<string, string> = {
   '.jpeg': 'image/jpeg',
 };
 
-/** 素材目录来源，Agent 素材按角色编号取，模板素材按模板名取安装目录里的原件 */
 interface AssetDirs {
   poseDir: string;
   backgroundsDir: string;
 }
 
-/** Agent 素材目录，编号来自挂载路径的 :agentId */
 export const agentAssetDirs = (req: Request): AssetDirs => {
   const agentId = requireParam(getParam(req.params['agentId']), 'Agent ID');
   return {
@@ -100,10 +88,7 @@ function requireSupportedExt(originalname: string): string {
   return ext;
 }
 
-/**
- * 根据 URL 中的 name 在 pose 目录中查找匹配的文件名。
- * @returns 匹配到的完整文件名，未找到返回 undefined
- */
+/** @returns 匹配到的完整文件名，未找到返回 undefined */
 function findPoseFile(poseDir: string, name: string): string | undefined {
   if (!fs.existsSync(poseDir)) return undefined;
   return fs
@@ -136,10 +121,9 @@ export function createAssetsRouter(
   const router = Router({ mergeParams: true });
 
   /**
-   * GET /pose — 列出全部立绘哈希与背景哈希。
+   * GET /pose，列出全部立绘哈希与背景哈希。
    *
-   * 每个立绘返回名字加内容哈希，另附背景哈希，
-   * 客户端用哈希拼 URL 获得长期有效的缓存身份。
+   * 每个立绘返回名字加内容哈希，另附背景哈希，客户端用哈希拼 URL 获得长期有效的缓存身份。
    *
    * @returns JSON: `{ poses: [{name, hash}], backgroundHash }`
    */
@@ -167,11 +151,7 @@ export function createAssetsRouter(
   );
 
   /**
-   * GET /pose/:name — 获取指定名称的立绘图片文件。
-   *
-   * 根据 URL 中的 name 参数在 pose 目录中匹配文件名，
-   * 找到后以流式响应返回图片，自动设置对应的 Content-Type。
-   * 带 h 参数回永久缓存头，不带退 no-cache。
+   * GET /pose/:name，获取指定名称的立绘图片文件。
    *
    * @returns 图片文件流，或 404/400/500 错误 JSON
    */
@@ -189,10 +169,7 @@ export function createAssetsRouter(
   );
 
   /**
-   * GET /background — 获取背景图片。
-   *
-   * 从 backgrounds 目录中找到第一个图片文件并以流式响应返回。
-   * 带 h 参数回永久缓存头，不带退 no-cache，客户端以 URL 里的内容哈希作为缓存身份。
+   * GET /background，获取背景图片。
    *
    * @returns 图片文件流，或 404/400/500 错误 JSON
    */
@@ -210,10 +187,8 @@ export function createAssetsRouter(
   if (!writable) return router;
 
   /**
-   * POST /pose/:name — 上传立绘图片。
+   * POST /pose/:name，上传立绘图片。
    *
-   * 以 URL 中的 name 作为文件名，保存到 pose 目录，
-   * 扩展名须在产品口径内，无扩展名按 .png 处理。
    * 同名文件已存在时覆盖。
    *
    * @returns JSON: `{ success: true }`
@@ -244,9 +219,7 @@ export function createAssetsRouter(
   );
 
   /**
-   * DELETE /pose/:name — 删除指定名称的立绘图片。
-   *
-   * 在 pose 目录中查找匹配的文件并删除。
+   * DELETE /pose/:name，删除指定名称的立绘图片。
    *
    * @returns JSON: `{ success: true }`
    */
@@ -272,10 +245,9 @@ export function createAssetsRouter(
   );
 
   /**
-   * PUT /pose/:oldName/rename — 重命名立绘图片。
+   * PUT /pose/:oldName/rename，重命名立绘图片。
    *
-   * 请求体 `{ name: "新名称" }`，保留原扩展名执行 fs.rename。
-   * 比重新上传更轻量。
+   * 请求体 `{ name: "新名称" }`，保留原扩展名改名，比重新上传更轻量。
    *
    * @returns JSON: `{ success: true }`
    */
@@ -306,10 +278,9 @@ export function createAssetsRouter(
   );
 
   /**
-   * POST /background — 上传背景图。
+   * POST /background，上传背景图。
    *
-   * 背景图只保留一张，上传前先清理目录中已有的图片文件，
-   * 扩展名须在产品口径内，无扩展名按 .png 处理。
+   * 背景图只保留一张，上传前先清理目录中已有的图片文件。
    *
    * @returns JSON: `{ success: true }`
    */
@@ -324,7 +295,6 @@ export function createAssetsRouter(
       const { backgroundsDir: bgDir } = resolveDirs(req);
       fs.mkdirSync(bgDir, { recursive: true });
 
-      // 清理已有的背景图文件
       for (const f of fs.readdirSync(bgDir)) {
         if (IMAGE_EXTENSIONS.test(f)) {
           fs.unlinkSync(path.join(bgDir, f));
@@ -345,7 +315,7 @@ export function createAssetsRouter(
   );
 
   /**
-   * DELETE /background — 删除背景图。
+   * DELETE /background，删除背景图。
    *
    * @returns JSON: `{ success: true }`
    */

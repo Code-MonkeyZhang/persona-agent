@@ -1,5 +1,5 @@
 /**
- * @file 时间线行的段式详情浮层，多类行共用一个入口
+ * @fileoverview 时间线行的段式详情浮层，多类行共用一个入口
  * 头部是图标徽章加工具名或行类型名，正文按段组织，每段小标题行右侧配段级复制钮
  * 关闭语义是拦掉指针外部关闭，点击落在浮层之外才关闭，遮罩吃掉点击不穿透到行
  */
@@ -28,9 +28,11 @@ import {
 import { CopyButton } from '../ui/CopyButton';
 import { toolIcon } from './LiveStripModel';
 
-/** 时间线行的详情载荷，行共用一个浮层
- *  工具行带原始入参与输出，文字类行只带全文，failed 标记失败行浮层头部多一块错误区
- *  summary 是压缩行的当前摘要，正文即摘要全文带复制钮 */
+/**
+ * 时间线行的详情载荷，行共用一个浮层
+ * 工具行带原始入参与输出，文字类行只带全文，failed 标记失败行浮层正文多一块错误区
+ * summary 是压缩行的当前摘要，正文即摘要全文带复制钮
+ */
 export type RowDetail =
   | {
       kind: 'tool';
@@ -87,8 +89,6 @@ function outputPayload(output?: string): {
 
 /**
  * 复制段的小标题行，左图标加标签，右复制钮复用 CopyButton 的绿勾反馈
- * @param icon 段图标
- * @param label 段标签
  * @param copyText 该段的复制载荷
  * @param copyTitle 复制钮的悬停提示
  */
@@ -127,12 +127,7 @@ const TEXT_BADGES = {
   summary: { icon: Minimize2, labelKey: 'live.currentSummary' },
 } as const;
 
-/**
- * 时间线行的详情浮层，行统一入口，输出按六种形态解析渲染
- * @param detail 行详情载荷
- * @param open 受控开态
- * @param onOpenChange 开态回调
- */
+/** 时间线行的详情浮层，行统一入口，输出按六种形态解析渲染 */
 export function RowDetailDialog({
   detail,
   open,
@@ -145,8 +140,11 @@ export function RowDetailDialog({
   const { t } = useTranslation();
   const isTool = detail.kind === 'tool';
   const inputParsed = isTool ? tryParseJson(detail.input) : null;
-  const inputJson =
-    isTool && inputParsed ? JSON.stringify(inputParsed, null, 2) : '';
+  const inputJson = isTool
+    ? inputParsed
+      ? JSON.stringify(inputParsed, null, 2)
+      : detail.input
+    : '';
   const out = isTool ? outputPayload(detail.output) : null;
   // 失败行错误区文本，终端类输出前拼 exit 码，其余输出原样进错误区
   const errExit =

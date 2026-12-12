@@ -1,10 +1,7 @@
 /**
  * @fileoverview 共用文件下载器。
- *
- * FileDownloader 只认地址、目标路径和一组下载规则，不认得下载的是什么，也不负责校验内容和解压。
- * 边收边写盘，每收到一块数据回报一次进度，失败时抛出带类别的 DownloadError。
- * 只在连不上和卡死时停下来，数据一直在来就一直收，不设总时长。
- * 环境安装是第一个使用者，商城以后下载工具文件也接这里，等待和重试的规则只维护一份。
+ * FileDownloader 只认地址、目标路径和一组下载规则，不认得下载的是什么，也不负责校验内容和解压，等待和重试的规则只维护一份。
+ * 边收边写盘，每收到一块数据回报一次进度，失败时抛出带类别的 DownloadError，只在连不上和卡死时停下来，不设总时长。
  */
 
 import * as fs from 'node:fs';
@@ -216,7 +213,6 @@ export class FileDownloader {
   }
 }
 
-/** 服务器是不是临时出错，再请求一次有希望成功 */
 function isTransient(status: number): boolean {
   return status >= 500 || TRANSIENT_STATUS.has(status);
 }

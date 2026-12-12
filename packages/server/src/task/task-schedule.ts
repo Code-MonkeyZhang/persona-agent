@@ -143,7 +143,6 @@ export function describeScheduleShort(schedule: TaskSchedule): string {
   }
 }
 
-/** 时间戳在本机时区的 yyyy-MM-dd HH:mm，没有下一次时写一个短横 */
 export function formatRunAt(ts: number | null): string {
   return ts === null ? '-' : format(new Date(ts), 'yyyy-MM-dd HH:mm');
 }

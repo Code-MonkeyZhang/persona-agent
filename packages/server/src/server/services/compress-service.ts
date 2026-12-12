@@ -43,7 +43,6 @@ const RETRY_DELAYS_MS = [2000, 4000, 8000];
 /** 压缩终态失败时落聊天流的固定 error 气泡文案 */
 const FAILURE_NOTICE = '上下文压缩失败，排队的消息已照常送达。';
 
-/** runCompression 的入参 */
 interface CompressionOptions {
   sessionId: string;
   sessionManager: SessionManager;
@@ -55,7 +54,6 @@ interface CompressionOptions {
   retryDelaysMs?: number[];
 }
 
-/** runCompression 的终态结果 */
 type CompressionOutcome = 'complete' | 'failed' | 'skipped';
 
 /** 防并发重入：正在压缩的 sessionId 集合，同一会话同时最多一个 */
@@ -71,7 +69,6 @@ const COMPRESSION_ENVELOPE = `【压缩摘要】以下是本会话早前对话�
 {{content}}
 </conversation-summary>`;
 
-/** 把一份摘要包装成带信封前缀的 user 消息文本 */
 export function wrapCompressionSummary(summary: string): string {
   return COMPRESSION_ENVELOPE.replace('{{content}}', summary);
 }
@@ -301,7 +298,6 @@ function finalizeFailed(
     recordId: record.id,
     reason,
   });
-  // 无料是诚实回话不算故障，只有真实压缩失败才打扰聊天流
   if (reason === 'provider' || reason === 'bad_summary') {
     appendChatErrorMessage(sessionManager, sessionId, FAILURE_NOTICE);
   }

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/api/sessions.ts
- * @description 会话接口 - 会话增删改查、聊天消息、附件、同步快照与变更流
+ * @fileoverview 会话接口，包含会话增删改查、聊天消息、附件、同步快照与变更流
  */
 
 import type { UIMessage } from '../../types/chat';
@@ -85,7 +84,6 @@ export async function getSyncSnapshot(): Promise<SyncSnapshot> {
   return data.snapshot;
 }
 
-/** 变更流分页响应 */
 interface SyncChangesResponse {
   changes: SessionChange[];
   head: number;
@@ -203,7 +201,6 @@ export async function uploadAttachment(
   });
 }
 
-/** 附件上传接口的响应体 */
 export interface UploadResult {
   hash: string;
   format: string;

@@ -1,8 +1,7 @@
 /**
  * @fileoverview 桌面端本地缓存库，服务端正本的只读镜像。
  *
- * 主进程用 node:sqlite 开库，库文件与 persona.db 同放数据根。
- * 读接口产出与 HTTP 接口同形的数据，轮次边界混入与派生时间戳在读取时现算。
+ * 主进程用 node:sqlite 开库，读接口产出与 HTTP 接口同形的数据，轮次边界混入与派生时间戳在读取时现算。
  * 写入口只收快照与变更流两类服务端事实，外加角色列表的离线副本。
  */
 
@@ -31,22 +30,16 @@ const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as {
   DatabaseSync: typeof DatabaseSyncType;
 };
 
-/** 缓存 kv 里的变更流游标键 */
 const CURSOR_KEY = 'sync_cursor';
 
-/** 缓存 kv 里的镜像来源主机键 */
 const SOURCE_HOST_KEY = 'source_host_id';
 
-/** 缓存 kv 里的排列文档信封键 */
 const LAUNCHER_ORDER_KEY = 'launcher_pref:appOrder';
 
-/** 缓存 kv 里的壁纸文档信封键 */
 const LAUNCHER_WALLPAPER_KEY = 'launcher_pref:wallpaper';
 
-/** 缓存里会话行的 meta 载荷，SessionMeta 全量外加 turnEnds 边界快照 */
 type SessionBlob = SessionMeta & { turnEnds?: number[] };
 
-/** sessions 缓存行 */
 interface SessionCacheRow {
   id: string;
   agent_id: string;
@@ -54,7 +47,6 @@ interface SessionCacheRow {
   meta: string;
 }
 
-/** messages 缓存行 */
 interface MessageCacheRow {
   seq: number;
   session_id: string;
@@ -78,16 +70,14 @@ type SessionUpdatedData = SessionMeta & {
 };
 
 /**
- * 桌面缓存库。
- * 全部方法同步执行，node:sqlite 的同步 API 配合 IPC invoke 足够，
- * 事务用 BEGIN 与 COMMIT 包裹，异常时回滚。
+ * 全部方法同步执行，node:sqlite 的同步 API 配合 IPC invoke 足够。
  * 日志经构造注入，模块自身不依赖 electron，vitest 可直测。
  */
 export class CacheDb {
   private readonly db: DatabaseSyncType;
   /** 镜像来源主机的标识，reset 清空 kv 后补写回 */
   private readonly sourceHostId: string;
-  /** 写操作完成后的通知回调，由 IPC 层挂载 */
+  /** 写操作完成后的通知回调，由 HostManager 挂载 */
   onChanged: (() => void) | null = null;
 
   /** 镜像来源主机的只读口，写入校验据此拒掉错库写入 */
@@ -520,7 +510,6 @@ export class CacheDb {
     this.onChanged?.();
   }
 
-  /** 关闭库连接，应用退出前调用 */
   close(): void {
     this.db.close();
   }

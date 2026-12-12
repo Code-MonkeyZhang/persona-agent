@@ -1,9 +1,7 @@
 /**
  * @fileoverview built_in_task 工具壳，建、列出、修改、删除四个动作各自一个类。
- *
- * 参数是扁平的，和任务页表单上的格子一一对应。weekday 给 Agent 的口径是 1 到 7，落库前换算成 0 到 6。
- * 返回文本是英文框架词加任务原文，模型读得懂即可，不抛异常，
- * 参数错误和被拒绝统一回 success false 加英文说明。
+ * 参数是扁平的，和任务页表单上的格子一一对应。
+ * 返回文本是英文框架词加任务原文，模型读得懂即可。
  */
 
 import type { JsonSchema, Tool, ToolResult } from './base.js';
@@ -230,7 +228,7 @@ function takeIntegerIn(
 /**
  * 把扁平参数按重复方式收成排程。
  * 和重复方式对不上的参数直接忽略，不报错，少一次失败的来回。
- * 每一项先查必需再查形状，problem 是给 Agent 看的英文句子。
+ * 缺了或者形状不对都回同一句 problem，problem 是给 Agent 看的英文句子。
  */
 function scheduleFromParams(params: Record<string, unknown>): ScheduleResult {
   const repeat = params['repeat'];
@@ -408,7 +406,6 @@ function findOwnTask(
   return { task };
 }
 
-/** 执行会话在列出时的短说法 */
 function describeTarget(task: TaskItem): string {
   return task.target.kind === 'resident' ? 'resident' : 'this conversation';
 }
@@ -468,7 +465,7 @@ abstract class TaskActionTool implements Tool {
   }
 }
 
-/** create，建成功回四行 */
+/** create，建成功回四行，不重复的任务三行 */
 export class TaskCreateTool extends TaskActionTool {
   readonly name = 'create';
   readonly description = TASK_CREATE_DESCRIPTION;

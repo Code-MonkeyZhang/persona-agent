@@ -85,9 +85,7 @@ export const UV_RELEASES: ReadonlyMap<string, UvRelease> = new Map([
   ],
 ]);
 
-/** 解压最多等多久，单位毫秒 */
 const EXTRACT_TIMEOUT_MS = 60_000;
-/** 一条 uv 命令最多等多久，单位毫秒 */
 const UV_COMMAND_TIMEOUT_MS = 120_000;
 /**
  * uv 的错误输出里出现这些字样，说明下载来的 Python 文件本身有问题。
@@ -289,11 +287,9 @@ export class UvInstaller {
       );
     }
 
-    // 设置可执行权限
     if (process.platform !== 'win32') {
       fs.chmodSync(uvPath, 0o755);
     }
-    // macOS 去 quarantine
     if (process.platform === 'darwin') {
       try {
         execFileSync('xattr', ['-d', 'com.apple.quarantine', uvPath], {
@@ -309,7 +305,7 @@ export class UvInstaller {
 
   /**
    * 第二步和第三步，下载 Python 压缩包，再让 uv 从暂存文件夹读文件把它装好。
-   * 这一段 uv 不发任何网络请求，装完把 uv 挪进正式位置并验证一遍。
+   * 装完把 uv 挪进正式位置并验证一遍。
    */
   private async installPython(stagedUv: string): Promise<void> {
     const entry = await this.resolvePythonDownload(stagedUv);
@@ -422,10 +418,7 @@ export class UvInstaller {
     return result;
   }
 
-  /**
-   * Python 装好以后把暂存文件夹里的 uv 挪到正式位置，旧的 uv 先删掉再放新的。
-   * 放在最后一步，前面任何一步失败，正式位置都不动。
-   */
+  /** Python 装好以后把暂存文件夹里的 uv 挪到正式位置，旧的 uv 先删掉再放新的 */
   private placeUv(stagedUv: string): string {
     const uvPath = getUvBinPath();
     fs.mkdirSync(path.dirname(uvPath), { recursive: true });

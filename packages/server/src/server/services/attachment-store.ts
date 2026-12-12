@@ -22,22 +22,15 @@ interface AttachmentMeta {
   name: string;
 }
 
-/** 清洗后的文件名允许保留的最大长度 */
 const MAX_NAME_LENGTH = 120;
 
-/** 清洗后为空时使用的兜底名 */
 const FALLBACK_NAME = 'attachment';
 
 /** 哈希地址的合法形状，64 位小写十六进制，附件与壁纸的地址校验共用，防路径穿越 */
 export const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
- * 清洗用户上传的原始文件名。
- *
- * - 取 basename 剥离路径，正反斜杠都认
- * - 剥离控制字符，文件系统非法字符替换为下划线
- * - 连续空白折叠为单空格，超长截断
- *
+ * 清洗用户上传的原始文件名，剥掉路径与控制字符，文件系统非法字符换成下划线，连续空白折叠成单空格，超长截断
  * @param originalName - 客户端上传声明的原始文件名
  * @returns 可安全展示与下载命名的清洗名
  */

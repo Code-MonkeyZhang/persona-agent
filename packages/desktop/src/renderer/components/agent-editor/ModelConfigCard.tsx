@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/ModelConfigCard.tsx
- * @description 模型配置卡片，默认模型、最大步数与系统提示词
- */
+/** @fileoverview 模型配置卡片，默认模型、最大步数与系统提示词 */
 
 import React from 'react';
 import { Brain } from 'lucide-react';
@@ -27,7 +24,6 @@ interface ModelConfigCardProps {
   onSystemPromptChange: (value: string) => void;
 }
 
-/** 模型配置卡片：默认模型选择、最大步数与系统提示词编辑 */
 export const ModelConfigCard: React.FC<ModelConfigCardProps> = ({
   providers,
   provider,

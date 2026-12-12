@@ -1,23 +1,7 @@
 /**
- * @fileoverview Application initialization utilities.
- * Creates required directories and config files on first run.
+ * @fileoverview 首次启动时创建必需的目录和配置文件。
  *
- * Initialized directory structure (~/.local/share/persona-agent/):
- * ~/.local/share/persona-agent/
- * ├── config/
- * │   ├── config.yaml
- * │   ├── auth.json
- * │   └── minimax-tts.json
- * ├── agents/
- * ├── skills/
- * ├── mcp/
- * │   ├── mcp.json
- * │   ├── servers/
- * │   └── run/
- * ├── attachments/
- * ├── wallpapers/
- * ├── workspace/
- * └── logs/
+ * 完整的目录结构见 util/paths.ts 的文件头。
  */
 
 import * as fs from 'node:fs';
@@ -44,9 +28,8 @@ import { Logger } from './logger.js';
 import { getDefaultConfigYaml } from '../config.js';
 
 /**
- * @deprecated Temporary migration function. Remove in next major version after all users have upgraded.
- * Migrates data directories from legacy names to the current `persona-agent` directory.
- * Migration chain: .nano-agent → animateclaw → animus-agent → persona-agent
+ * @deprecated 临时迁移函数，所有用户升级后在下个大版本删除。
+ * 把旧名字的数据目录迁到现在的 persona-agent 目录。
  */
 function migrateDataDir(): void {
   if (!xdgData) return;
@@ -58,13 +41,13 @@ function migrateDataDir(): void {
     fs.renameSync(oldDir, newDir);
   }
 
-  // animateclaw → persona-agent (legacy chain)
+  // animateclaw → persona-agent，属于历史更名链
   const ancientDir = path.join(xdgData, 'animateclaw');
   if (fs.existsSync(ancientDir) && !fs.existsSync(newDir)) {
     fs.renameSync(ancientDir, newDir);
   }
 
-  // .nano-agent → persona-agent (legacy chain)
+  // .nano-agent → persona-agent，属于历史更名链
   const legacyDir = path.join(os.homedir(), '.nano-agent');
   if (fs.existsSync(legacyDir) && !fs.existsSync(newDir)) {
     fs.renameSync(legacyDir, newDir);
@@ -99,9 +82,8 @@ const REQUIRED_FILES: Array<{
 ];
 
 /**
- * Initialize all required directories and config files.
- * Idempotent: existing items won't be overwritten.
- * Runs data directory migration before initialization.
+ * 初始化全部必需的目录与配置文件，先跑数据目录迁移。
+ * 幂等，已存在的不覆盖。
  */
 export function initAllDirsAndFiles(): void {
   migrateDataDir();

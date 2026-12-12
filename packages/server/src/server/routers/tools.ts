@@ -1,10 +1,4 @@
-/**
- * @fileoverview HTTP routes for the tool registry.
- *
- * Routes:
- * - GET  /api/tools              - Registry entries with per-agent assignment flags
- * - POST /api/tools/assignment   - Assign or unassign one entry for an agent
- */
+/** @fileoverview 工具注册表的 HTTP 路由。 */
 
 import { Router } from 'express';
 import {
@@ -24,10 +18,9 @@ export function createToolsRouter(): Router {
   const router = Router();
 
   /**
-   * GET / - 注册表条目投影。
+   * GET /，注册表条目投影。
    *
-   * 带 agentId 时每条附 assigned 标记，默认规则只在服务端算，
-   * 客户端不派生，立绘条目按资产可见性过滤，注入与展示同源。
+   * 带 agentId 时每条附 assigned 标记，默认规则只在服务端算，客户端不派生，立绘条目按资产可见性过滤，注入与展示同源。
    * lang 决定显示文案取英文覆盖还是中文基底，服务端不记语言状态每次现挑。
    */
   router.get(
@@ -86,10 +79,9 @@ export function createToolsRouter(): Router {
   );
 
   /**
-   * POST /assignment - 写一条分配记录。
+   * POST /assignment，写一条分配记录。
    *
-   * assigned true 加条目 false 去条目，服务端算 effective 增删后落盘，
-   * 写路径同时刷新 agents_invalidated 与 tools_invalidated。
+   * assigned true 加条目 false 去条目，服务端算 effective 增删后落盘，写路径同时刷新 agents_invalidated 与 tools_invalidated。
    */
   router.post(
     '/assignment',

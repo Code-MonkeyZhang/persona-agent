@@ -1,11 +1,8 @@
 /**
- * @file src/renderer/components/companion/CompanionReplyBubble.tsx - 陪伴态回复气泡
+ * @fileoverview 陪伴态回复气泡
  *
- * 展示当前会话最近一条正文非空的 assistant 消息，渲染在浮层 InputBox 的正上方。
- * 运行期由时间线同一份 liveRun 驱动，框内一次只显一条动向居中整句替换，
- * 失败步红字不带圆点，轮末 liveRun 清空落回正文。
- * 空闲期倒序回退到最近一条正文非空的 assistant 消息，空正文的纯工具轮与中止轮被跳过。
- * 整个会话无非空回复且非运行期时返回 null，立绘与输入框直接相邻。
+ * 空闲期展示当前会话最近一条正文非空的 assistant 消息，渲染在浮层 InputBox 的正上方，整个会话无非空回复且非运行期时返回 null，立绘与输入框直接相邻。
+ * 运行期由时间线同一份 liveRun 驱动，框内一次只显一条动向，居中整句替换，失败步红字不带圆点，轮末 liveRun 清空落回正文。
  * 气泡内容超过最大高度时内部滚动，上下边缘由遮罩渐隐提示可滚方向。
  */
 import { useEffect, useMemo } from 'react';
@@ -40,10 +37,7 @@ export function lastRepliedMessage(messages: UIMessage[]): UIMessage | null {
   return null;
 }
 
-/**
- * 陪伴态回复气泡，从全局消息流倒序查找最近一条正文非空的 assistant 消息并展示
- * @param _agentId - 当前 Agent ID，当前未使用，预留扩展接口
- */
+/** @param _agentId - 当前 Agent ID，当前未使用，预留扩展接口 */
 export function CompanionReplyBubble({
   agentId: _agentId,
 }: CompanionReplyBubbleProps) {
@@ -54,7 +48,6 @@ export function CompanionReplyBubble({
       ? (s.sessionStates.get(currentSessionId)?.messages ?? [])
       : []
   );
-  // 运行期动向与顶栏时间线同源，liveRun 在位时框内只显当前这一步
   const liveRun = useChatStore((s) =>
     currentSessionId
       ? (s.sessionStates.get(currentSessionId)?.liveRun ?? null)
@@ -62,10 +55,6 @@ export function CompanionReplyBubble({
   );
   const { scrollRef, maskImage } = useScrollFade(COMPANION_FADE_SIZE);
 
-  /**
-   * 从全局聊天消息流中倒序查找最近一条正文非空的 assistant 消息，
-   * 空正文的纯工具轮与中止轮被跳过。messages 变化时自动重新计算。
-   */
   const lastAgentMessage = useMemo(
     () => lastRepliedMessage(messages),
     [messages]
@@ -87,7 +76,7 @@ export function CompanionReplyBubble({
     }
   }, [lastAgentMessage]);
 
-  // 运行期动向行优先于上一轮正文，整行居中一次一条，失败步红字不带圆点
+  // 运行期动向行优先于上一轮正文
   if (liveRun) {
     const failed = !!liveRun.steps[liveRun.steps.length - 1]?.failed;
     const label = liveRunLabel(t, liveRun);

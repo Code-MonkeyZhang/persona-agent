@@ -1,6 +1,4 @@
-/**
- * @fileoverview Session management operations.
- */
+/** @fileoverview 会话管理，管会话的创建、读取、删除与元信息更新 */
 
 import { randomUUID } from 'node:crypto';
 import { SessionStore } from './store.js';
@@ -12,15 +10,11 @@ import { getAgentConfig } from '../agent/agent-config-store.js';
 import { Logger } from '../util/logger.js';
 import { mixTurnEnds } from '@persona/shared';
 
-/** 压缩记录条数上限，超出丢最老 */
 const MAX_COMPRESSION_RECORDS = 50;
 
 /**
- * Generate a human-readable session ID using local time + short UUID.
- *
- * Format: `YYYYMMDD-HHmmss-xxxxxxxx` (e.g. `20260616-143000-a1b2c3d4`).
- * The timestamp makes the id sortable and identifiable at a glance;
- * the 8-char UUID suffix guarantees uniqueness within the same second.
+ * 用本地时间加短 UUID 生成可读的会话 ID，形如 YYYYMMDD-HHmmss-xxxxxxxx，例如 20260616-143000-a1b2c3d4
+ * 时间戳让 ID 可排序且一眼能认，8 位 UUID 后缀保证同一秒内不重复
  */
 function generateSessionId(): string {
   const now = new Date();
@@ -33,10 +27,9 @@ function generateSessionId(): string {
 
 export class SessionManager {
   /**
-   * 计算指定 Agent 的常驻聊天会话 ID。
-   *
-   * 形如 `chat-{agentId}`，全局唯一——避免不同 Agent 的聊天会话在前端缓存
-   * 与 WebSocket 路由中因同名而串台。是否为聊天会话可用 `id.startsWith('chat')` 判断。
+   * 算出指定 Agent 的常驻聊天会话 ID，形如 chat-{agentId}
+   * 带上 agentId 是为了全局唯一，不同 Agent 的聊天会话不会在前端缓存与 WebSocket 路由里因同名串台
+   * 判断是否为聊天会话用 id.startsWith('chat')
    */
   static chatSessionIdFor(agentId: string): string {
     return `chat-${agentId}`;
@@ -47,12 +40,11 @@ export class SessionManager {
     private readonly agentId: string
   ) {}
 
-  /** 当前 Agent 的常驻聊天会话 ID。 */
   chatSessionId(): string {
     return SessionManager.chatSessionIdFor(this.agentId);
   }
 
-  /** List all sessions for this agent, sorted by updatedAt descending */
+  /** 列出该 Agent 的全部会话，按 updatedAt 降序 */
   listSessions(): SessionMeta[] {
     return this.store
       .listSessionFiles()
@@ -60,10 +52,8 @@ export class SessionManager {
   }
 
   /**
-   * Create a new session.
-   *
-   * The model stays empty on purpose; it is frozen from the agent default
-   * by {@link ensureModel} when the first message is sent.
+   * 新建会话
+   * model 有意留空，首条消息发送时由 ensureModel 从 Agent 默认模型固化
    */
   createSession(options: CreateSessionOptions = {}): Session {
     const agentConfig = getAgentConfig(this.agentId);
@@ -89,21 +79,14 @@ export class SessionManager {
   }
 
   /**
-   * Create the persistent chat session with a per-agent unique ID and title.
-   *
-   * Unlike `createSession`, this uses {@link chatSessionId} as the ID
-   * and `"聊天"` as the title. The caller should check `getSession` first
-   * to avoid overwriting an existing chat session.
-   *
-   * The model stays empty on purpose; it is frozen from the agent default
-   * by {@link ensureModel} when the first message is sent, so a default
-   * chosen later in onboarding is never shadowed by a stale copy.
+   * 创建常驻聊天会话，ID 用 chatSessionId，标题固定是聊天
+   * 调用前先用 getSession 确认不存在，避免覆盖已有的聊天会话
+   * model 同样留空，引导流程里后选的默认模型不会被旧副本盖住
    */
   createChatSession(): Session {
     return this.createSession({ id: this.chatSessionId(), title: '聊天' });
   }
 
-  /** Get a session by ID */
   getSession(id: string): Session | null {
     return this.store.loadSession(id);
   }
@@ -125,49 +108,41 @@ export class SessionManager {
     };
   }
 
-  /** Delete a session */
   deleteSession(id: string): boolean {
     return this.store.deleteSessionFile(id);
   }
 
   /**
-   * Append a message to a session file.
-   * @returns `true` on success, `false` if session not found
+   * 往会话文件追加一条消息
+   * @returns 成功返回 true，会话不存在返回 false
    */
   appendMessage(id: string, message: Message): boolean {
     return this.store.appendMessageLine(id, message);
   }
 
   /**
-   * Append a turn end marker line to a session file.
-   * @returns `true` on success, `false` if session not found
+   * 往会话文件追加一行回合结束标记
+   * @returns 成功返回 true，会话不存在返回 false
    */
   appendTurnEnd(id: string): boolean {
     return this.store.appendTurnEndLine(id);
   }
 
-  /** Update session title */
   updateTitle(id: string, title: string): Session | null {
     return this.updateSessionField(id, { title });
   }
 
-  /** Update session workspace path */
   updateWorkspacePath(id: string, workspacePath: string): Session | null {
     return this.updateSessionField(id, { workspacePath });
   }
 
   /**
-   * 首次使用时固化会话模型。
-   *
-   * 会话创建时不再照抄 Agent 默认模型,出生到首次发送之间 model 保持空,
-   * 界面与发送链路在空值期间按 Agent 默认值回落。本方法在发送链路开头调用,
-   * 已有模型直接返回,没有则取当前 Agent 默认值写入会话并返回,
-   * 此后会话模型不再跟随默认值变化。
-   * 角色自己也没有默认模型时无从固化,会话模型保持空并返回 null,由发送链路提示。
-   *
+   * 首次使用时固化会话模型，发送链路开头调用，会话已有模型就直接返回，否则取 Agent 当前的默认模型写入会话，此后不再跟随默认值变化
+   * 会话创建时不照抄默认模型，创建到首次发送之间 model 保持空，界面与发送链路在空值期间按 Agent 默认值回落
+   * 角色自己也没有默认模型时无从固化，model 保持空并返回 null，由发送链路提示
    * @param id - Session 唯一标识符
    * @param agentConfig - 会话所属 Agent 的配置
-   * @returns 固化后的模型配置,会话不存在或角色没有默认模型时返回 null
+   * @returns 固化后的模型配置，会话不存在或角色没有默认模型时返回 null
    */
   ensureModel(id: string, agentConfig: AgentConfig): ModelConfig | null {
     const session = this.getSession(id);
@@ -185,12 +160,11 @@ export class SessionManager {
     return updated?.model ?? agentConfig.defaultModel;
   }
 
-  /** Update session model */
   updateModel(id: string, model: ModelConfig | undefined): Session | null {
     return this.updateSessionField(id, { model });
   }
 
-  /** Update session pose (companion display) */
+  /** 更新会话的 pose，陪伴界面显示用 */
   updatePose(id: string, pose: string): Session | null {
     return this.updateSessionField(id, { currentPose: pose });
   }
@@ -198,9 +172,9 @@ export class SessionManager {
   /**
    * 更新会话未读标记。
    *
-   * 回合收尾置 true,客户端 viewed 上报置 false,幂等空写无害。
-   * 走 store 的窄更新,不触碰 updated_at,列表排序不随未读状态跳动。
-   * @returns `true` if the session row exists, `false` otherwise
+   * 回合收尾置 true，客户端 viewed 上报置 false，幂等空写无害。
+   * 走 store 的窄更新，不触碰 updated_at，列表排序不随未读状态跳动。
+   * @returns 会话行存在返回 true，否则返回 false
    */
   updateHasUnread(id: string, hasUnread: boolean): boolean {
     return this.store.setHasUnread(id, hasUnread);
@@ -270,10 +244,7 @@ export class SessionManager {
   }
 
   /**
-   * Generic session field update.
-   *
-   * Loads the session, applies the updates, then rewrites only the
-   * metadata columns of the session row, messages are left untouched.
+   * 通用的会话字段更新，载入会话、套上更新后只重写会话行的元信息列，消息不动
    */
   private updateSessionField(
     id: string,

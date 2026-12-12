@@ -1,11 +1,7 @@
 /**
- * @file src/renderer/components/memory/MemoryCard.tsx
- * @description 记忆条目的折叠卡片，参照酒馆世界书编辑器的折叠卡片流。
- *
- * 折叠头只放高频字段：启停开关、标题、类型副行；点开才编辑，类型选择在触发词
- * 上方，选常驻则触发词输入随之隐藏，全程不弹窗。展开编辑区带本地草稿，保存才
- * 落库，取消回滚。删除是两步确认，避免误触。entry 为 null 时是新增草稿形态，
- * 只渲染编辑区，保存走 onCreate。
+ * @fileoverview 记忆条目的折叠卡片，参照酒馆世界书编辑器的折叠卡片流，折叠头只放启停开关、标题与类型副行，点开才编辑，全程不弹窗。
+ * 展开编辑区带本地草稿，保存才落库，取消回滚，删除是两步确认。
+ * entry 为 null 时是新增草稿形态，只渲染编辑区，保存走 onCreate。
  */
 import { useEffect, useState } from 'react';
 import * as Collapsible from '@radix-ui/react-collapsible';
@@ -23,7 +19,6 @@ import type {
 import { Input } from '../ui/Input';
 import { Textarea } from '../ui/Textarea';
 
-/** 展开态草稿：标题、内容、类型与触发词四个可编辑字段 */
 interface CardDraft {
   title: string;
   content: string;
@@ -31,7 +26,7 @@ interface CardDraft {
   type: MemoryType;
 }
 
-/** 初始草稿：新增草稿与展开已有条目共用 */
+/** 新增草稿的初始值 */
 const EMPTY_DRAFT: CardDraft = {
   title: '',
   content: '',
@@ -47,15 +42,11 @@ export function MemoryCard({
   onDelete,
   onCreate,
 }: {
-  /** 条目，null 表示新增草稿形态 */
   entry: MemoryEntry | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 已有条目的保存通道 */
   onUpdate?: (uid: number, patch: MemoryUpdateInput) => Promise<void>;
-  /** 已有条目的删除通道 */
   onDelete?: (uid: number) => Promise<void>;
-  /** 新增草稿的保存通道 */
   onCreate?: (input: MemoryWriteInput) => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -155,7 +146,6 @@ export function MemoryCard({
         entry && !entry.enabled && 'opacity-55'
       )}
     >
-      {/* 折叠头：标题、类型副行、启停开关、展开箭头，新增草稿不渲染 */}
       {!isDraft && entry && (
         <div
           className="flex items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors hover:bg-muted/50"
@@ -187,7 +177,6 @@ export function MemoryCard({
         </div>
       )}
 
-      {/* 展开编辑区：标题、内容、类型、触发词、删除与保存 */}
       <Collapsible.Content className="collapsible-content">
         <div className="border-t border-border px-4 py-3.5 flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -246,7 +235,7 @@ export function MemoryCard({
             </div>
           </div>
 
-          {/* 触发词只对触发类型有意义，常驻条目每轮注入不经过匹配，编辑区随之隐藏 */}
+          {/* 触发词只对触发类型有意义，编辑区随之隐藏 */}
           {draft.type === 'triggered' && (
             <div className="flex flex-col gap-1.5">
               <span className="text-caption font-medium text-foreground">

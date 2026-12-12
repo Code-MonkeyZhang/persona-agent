@@ -1,11 +1,7 @@
 /**
- * @file src/renderer/components/shell/UpdateNotice.tsx
- * @description 右下角的更新卡片，以及两处更新卡片共用的小件
- * - 卡片在应用自己发现新版本以后出现，之后的下载、下载完成、正在重启和出错都在同一张卡片上变化
- * - 读的是 updateStore 里的同一份状态，设置页开着时不弹，那里的卡片就在眼前
- * - 卡片不会自己消失，没有关闭按钮，点卡片外面也不关。关掉它有两条路，点「忽略」记住这个版本，按 Esc 只是这一次运行里不再出
- * - 按钮都是普通按钮，不用主题蓝。「查看详情」打开这个版本的 Release 页面，应用里不显示更新日志
- * - ReleaseLink、UpdateProgress 与 failureText 通用设置的卡片也在用，放在这里两处不各写一遍
+ * @fileoverview 右下角的更新卡片，以及设置页的更新卡片也在用的 ReleaseLink、UpdateProgress 与 failureText。
+ * 卡片读 updateStore 里的同一份状态，从发现新版本起的下载、重启和出错都在同一张卡片上变化，设置页开着时不弹，那里的卡片就在眼前。
+ * 卡片不会自己消失，点卡片外面也不关，关掉只有两条路，点「忽略」记住这个版本，按 Esc 只在这一次运行里不再出。
  */
 
 import { useEffect } from 'react';
@@ -75,7 +71,6 @@ export function ReleaseLink({
   );
 }
 
-/** 下载进度条 */
 export function UpdateProgress({
   progress,
   className,
@@ -160,8 +155,8 @@ function LeadIcon({ state }: { state: NoticeState }) {
 }
 
 /**
- * 右下角的更新卡片。按钮里「忽略」只在发现新版本、正在下载、下载完成三种状态下有，
- * 正在重启只有变灰的正在重启，出错只有重试。Esc 的监听照 dsh-desktop，有弹窗开着时让给弹窗。
+ * 按钮都是不用主题蓝的普通按钮。「忽略」只在发现新版本、正在下载、下载完成三种状态下有，
+ * 正在重启只有变灰的正在重启，出错只有重试。
  */
 export function UpdateNotice() {
   const { t } = useTranslation();
@@ -174,14 +169,13 @@ export function UpdateNotice() {
   const retry = useUpdateStore((s) => s.retry);
   const settingsOpen = useViewStore((s) => s.currentView === 'settings');
 
-  /** 被收起的、设置页开着的时候都不出 */
   const notice =
     showsNotice(status) && !dismissed && !settingsOpen ? status : null;
 
   useEffect(() => {
     if (!notice) return;
     const onKey = (event: KeyboardEvent) => {
-      // 有别的弹窗开着时 Esc 让给弹窗，正在重启时安装已经在进行，不理 Esc
+      // Esc 的监听照 dsh-desktop，有别的弹窗开着时让给弹窗，正在重启时安装已经在进行，不理 Esc
       if (
         event.key !== 'Escape' ||
         document.querySelector('[role="dialog"]') ||

@@ -1,7 +1,6 @@
 /**
- * @file 消息内思考过程组件，与顶栏时间线同一套行语言
+ * @fileoverview 消息内思考过程组件，与顶栏时间线同一套行语言
  * 入口透明无底色，文案恒为思考过程不带步数，失败不改色
- * 展开后是平面行，身份图标加自然语言动向句，竖向连线把步骤串起来
  * 行可点开段式详情浮层，思考行看全文，工具行看输入输出，失败行多错误区
  */
 
@@ -116,8 +115,7 @@ const ThoughtItem = memo(function ThoughtItem({
 });
 
 /**
- * 消息内思考过程，默认收起，text 行不渲染与时间线口径一致
- * @param props.thoughts 该消息的思考步骤列表
+ * text 行不渲染与时间线口径一致
  * @param props.defaultExpanded 是否默认展开，默认 false
  */
 export function CollapsedThoughtProcess({

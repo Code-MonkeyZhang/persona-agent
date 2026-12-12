@@ -1,13 +1,8 @@
 /**
- * @file 启动引导的身份页
+ * @fileoverview 启动引导的身份页
  * 身份页按主角的底稿预填，草稿按模板名存在 reducer 里，收尾时只把与底稿不同的字段写回
  */
 
-/**
- * 角色卡片：左栏身份卡放头像、名字、简介、音色与朗读语言，右栏系统提示词撑满整栏。
- * 预填是 draft ?? character.profile，profile 是外壳从角色自己或模板取的那份底稿，这是与 demo 的差别，demo 没有模板预览这条路。
- * 任一字段改动经 onPatch 回传改过的字段，音色与朗读语言也走这条路，五个字段在同一格草稿里。
- */
 import type { IdentityDraft, LandingCharacter } from '../../lib/landing';
 import { cn } from '../../lib/utils';
 import { AgentAvatar } from '../common/AgentAvatar';
@@ -27,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 
 interface LandingIdentityPageProps {
   character: LandingCharacter;
-  /** 表单草稿，按模板名存在 reducer 里，没有时按底稿预填 */
+  /** 表单草稿，没有时按底稿预填 */
   draft: IdentityDraft | undefined;
   voices: VoiceOption[];
   onPatch: (patch: Partial<IdentityDraft>) => void;
@@ -36,6 +31,11 @@ interface LandingIdentityPageProps {
 /** 音色行试听按钮的宽度，朗读语言行右侧留同样宽的空位，两个下拉的右缘才对齐 */
 const PREVIEW_SLOT = 'w-10';
 
+/**
+ * 角色卡片：左栏身份卡放头像、名字、简介、音色与朗读语言，右栏系统提示词撑满整栏。
+ * 预填是 draft ?? character.profile，profile 是外壳从角色自己或模板取的那份底稿。
+ * 任一字段改动经 onPatch 回传改过的字段，音色与朗读语言也走这条路，五个字段在同一格草稿里。
+ */
 export function LandingIdentityPage({
   character,
   draft,
@@ -97,7 +97,7 @@ export function LandingIdentityPage({
           <h3 className="mb-1 text-[15px] font-bold text-foreground">
             {t('landing.voiceSection')}
           </h3>
-          {/* 两行都是标签 64 宽加控件，无分隔线，用上边距保持行距。音色行的下拉右侧是试听按钮，朗读语言行的下拉与音色下拉同宽，右侧留出同样宽的空位，两个下拉的右缘对齐 */}
+          {/* 两行都是标签 64 宽加控件，无分隔线，用上边距保持行距 */}
           <div className="mt-2 flex items-center gap-3">
             <span className="w-16 shrink-0 text-[13px] text-[#444]">
               {t('landing.voiceLabel')}

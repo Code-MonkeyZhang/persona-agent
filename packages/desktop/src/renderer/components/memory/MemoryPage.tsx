@@ -2,9 +2,10 @@
  * @file src/renderer/components/memory/MemoryPage.tsx
  * @description 记忆管理页，第二栏在聊天与工具之间的独立入口。
  *
- * 页面是头部固定加正文滚动的单列折叠卡片流：头部放标题、新增、搜索、
- * 类型筛选与条目总数，正文是条目卡片列表。数据走 HTTP 四接口，页面
- * 本地持有列表，增删改后重新拉取，记忆只在管理页消费无跨页共享。
+ * 页面是页头加固定筛选区加滚动正文的单列折叠卡片流：页头只放标题与
+ * 新增，搜索、类型筛选与条目总数在页头分隔线下方的固定区，不随正文
+ * 滚动，正文是条目卡片列表。数据走 HTTP 四接口，页面本地持有列表，
+ * 增删改后重新拉取，记忆只在管理页消费无跨页共享。
  * 新增走草稿表单，保存才落库，取消即丢弃不留残行。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,6 +13,7 @@ import { BookHeart, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
+import { PageHeader } from '../common/PageHeader';
 import { useAgentStore } from '../../stores/agentStore';
 import { toast } from '../../stores/toastStore';
 import type {
@@ -47,7 +49,6 @@ export function MemoryPage() {
   const [search, setSearch] = useState('');
   /** 当前展开的条目编号，一次只编辑一条 */
   const [expandedUid, setExpandedUid] = useState<number | null>(null);
-  /** 新增草稿表单是否展开 */
   const [draftOpen, setDraftOpen] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -115,22 +116,24 @@ export function MemoryPage() {
 
   return (
     <div className="h-full flex flex-col">
-      {/* 固定头部：标题、新增、搜索、筛选与总数 */}
-      <div className="shrink-0 border-b border-border px-6 pt-5 pb-4">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <BookHeart className="w-5 h-5 text-foreground" />
-              <h2 className="text-title-page font-semibold text-foreground">
-                {t('memory.title')}
-              </h2>
-            </div>
-            <Button size="sm" onClick={() => setDraftOpen(true)}>
-              <Plus className="w-4 h-4 mr-1" />
-              {t('memory.add')}
-            </Button>
-          </div>
+      {/* 固定页头：标题与新增，高度与会话侧栏头部一致 */}
+      <PageHeader
+        icon={BookHeart}
+        title={t('memory.title')}
+        actions={
+          <Button
+            size="sm"
+            icon={<Plus className="h-4 w-4" />}
+            onClick={() => setDraftOpen(true)}
+          >
+            {t('memory.add')}
+          </Button>
+        }
+      />
 
+      {/* 固定筛选区：搜索、类型筛选与总数在页头分隔线下方，不随正文滚动 */}
+      <div className="shrink-0 px-6 pt-4">
+        <div className="mx-auto flex max-w-3xl flex-col gap-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -166,7 +169,7 @@ export function MemoryPage() {
       </div>
 
       {/* 滚动正文：折叠卡片流 */}
-      <div className="flex-1 overflow-y-auto px-6 py-4">
+      <div className="flex-1 overflow-y-auto px-6 pt-3 pb-4">
         <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
           {draftOpen && (
             <MemoryCard

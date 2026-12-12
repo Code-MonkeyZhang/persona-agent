@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/Toast.tsx
- * @description Toast 提示组件，默认在页面右上角展示全局通知消息，紧凑变体在小窗里居中
+ * @fileoverview Toast 提示组件，默认在页面右上角展示全局通知消息，紧凑变体在小窗里居中
  */
 
 import React from 'react';
@@ -69,7 +68,7 @@ const ToastItem: React.FC<ToastItemProps> = ({
 };
 
 interface ToastContainerProps {
-  /** default 是主窗口右上角那一套。mini 是小窗里的紧凑变体，居中的一条短胶囊 */
+  /** default 是主窗口右上角那一套。mini 是小窗里的紧凑变体 */
   variant?: 'default' | 'mini';
 }
 

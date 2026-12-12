@@ -1,6 +1,4 @@
-/**
- * @fileoverview HTTP routes for chat operations.
- */
+/** @fileoverview 聊天相关的 HTTP 路由。 */
 
 import { Router } from 'express';
 import type { SessionManagersMap } from './agent.js';
@@ -10,20 +8,14 @@ import { AppError } from '../../util/errors.js';
 import { getAttachment, HASH_PATTERN } from '../services/attachment-store.js';
 import type { ContentBlock } from '@persona/shared';
 
-/** 单条消息的图片与文件合计上限 */
 const MAX_ATTACHMENTS_PER_MESSAGE = 20;
 
 /**
- * 校验聊天消息内容并收窄类型。
+ * 校验聊天消息内容并收窄类型，纯字符串与内容块数组两种形态放行。
  *
- * 纯字符串与内容块数组两种形态放行：
  * - 文本块要求 text 为字符串
  * - 图片与文件块要求哈希为 64 位十六进制且已在附件仓登记，图片块的登记格式还须为图片
- * - 图片与文件合计不超过二十个
- *
- * @param content - 请求体里的 content 字段
- * @returns 收窄后的消息内容
- * @throws {AppError} 任一块不合法时抛 400，原因携带块下标
+ * - 图片与文件合计不超过 MAX_ATTACHMENTS_PER_MESSAGE 个
  */
 export function validateChatContent(content: unknown): string | ContentBlock[] {
   if (typeof content === 'string') {
@@ -85,17 +77,9 @@ export function createChatRouter(sessionManagers: SessionManagersMap): Router {
   /**
    * POST /api/agents/:agentId/sessions/:sessionId/chat
    *
-   * 接口输入:
-   * - 路径参数 (URL):
-   *   - agentId: Agent 标识符
-   *   - sessionId: Session标识符
-   *
-   * - 请求体 (JSON):
-   *   - content: 用户消息内容，纯文本字符串或内容块数组
-   *
-   * 示例:
-   * - URL: POST /api/agents/my-agent/sessions/session-123/chat
-   * - Body: { "content": "你好，请帮我写一段代码" }
+   * 路径参数 agentId 是 Agent 标识符，sessionId 是 Session 标识符。
+   * 请求体 content 是用户消息内容，纯文本字符串或内容块数组。
+   * 示例是 POST /api/agents/my-agent/sessions/session-123/chat，请求体为 { "content": "你好，请帮我写一段代码" }。
    */
   router.post(
     '/',

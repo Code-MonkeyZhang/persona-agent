@@ -1,5 +1,5 @@
 /**
- * @file 聊天区拖放遮罩，形态照 dsh
+ * @fileoverview 聊天区拖放遮罩，形态照 dsh
  * 铺聊天区容器全域，压暗加深背景模糊，一百六十毫秒淡入，pointer-events none 不干扰拖拽判定
  * 中央插画加标题加上限行；禁止态换禁止图标隐藏上限行，与 dropEffect none 的语义一致
  * 挂载即播淡入动画，熄灭由父级卸载承担，不做退出动画
@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { Ban } from 'lucide-react';
 import { MAX_ATTACHMENTS, MAX_ATTACH_BYTES } from '../../lib/attachments';
 
-/** 三文件叠放插画，与施工计划预览的遮罩样品同款 */
+/** 三文件叠放插画 */
 function DropIllustration() {
   return (
     <svg
@@ -48,7 +48,6 @@ function DropIllustration() {
   );
 }
 
-/** 禁止态与接收态共用同一个遮罩底子，只有中央内容不同 */
 export function DropOverlay({ blocked }: { blocked: boolean }) {
   const { t } = useTranslation();
   return (

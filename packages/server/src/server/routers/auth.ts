@@ -1,13 +1,4 @@
-/**
- * @fileoverview HTTP routes for provider and auth management.
- *
- * Routes:
- * - GET    /api/providers            - List all providers with auth status
- * - GET    /api/auth/:provider       - Get auth info
- * - PUT    /api/auth/:provider       - Set auth info
- * - DELETE /api/auth/:provider       - Delete auth info
- * - POST   /api/auth/:provider/verify - Verify auth info
- */
+/** @fileoverview 供应商与鉴权管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import {
@@ -22,16 +13,11 @@ import { Logger } from '../../util/logger.js';
 import { asyncHandler, getParam, requireParam } from './utils.js';
 import { AppError, errorMessage } from '../../util/errors.js';
 
-/**
- * Creates router for provider management.
- *
- * Routes:
- *   GET /api/providers - List all providers with their auth status
- */
+/** 供应商管理的路由。 */
 export function createProviderRouter(): Router {
   const router = Router();
 
-  /** GET /api/providers - List all providers with auth status */
+  /** GET /api/providers，列出全部供应商及其鉴权状态 */
   router.get(
     '/',
     asyncHandler('AUTH', 'Error listing providers', (_req, res) => {
@@ -48,19 +34,11 @@ export function createProviderRouter(): Router {
   return router;
 }
 
-/**
- * Creates router for auth management.
- *
- * Routes:
- *   GET    /api/auth/:provider        - Get auth info for a provider
- *   PUT    /api/auth/:provider        - Set auth info for a provider
- *   DELETE /api/auth/:provider        - Delete auth info for a provider
- *   POST   /api/auth/:provider/verify - Verify API key validity for a provider
- */
+/** 鉴权管理的路由。 */
 export function createAuthRouter(): Router {
   const router = Router();
 
-  /** GET /api/auth/:provider - Get auth info from a provider */
+  /** GET /api/auth/:provider，读取某个供应商的鉴权信息 */
   router.get(
     '/:provider',
     asyncHandler('AUTH', 'Error getting auth', (req, res) => {
@@ -79,7 +57,7 @@ export function createAuthRouter(): Router {
     })
   );
 
-  /** PUT /api/auth/:provider - Set auth info for a provider */
+  /** PUT /api/auth/:provider，写入某个供应商的鉴权信息 */
   router.put(
     '/:provider',
     asyncHandler('AUTH', 'Error setting auth', (req, res) => {
@@ -101,7 +79,7 @@ export function createAuthRouter(): Router {
     })
   );
 
-  /** DELETE /api/auth/:provider - Delete auth info from a provider*/
+  /** DELETE /api/auth/:provider，删除某个供应商的鉴权信息 */
   router.delete(
     '/:provider',
     asyncHandler('AUTH', 'Error deleting auth', (req, res) => {
@@ -120,10 +98,9 @@ export function createAuthRouter(): Router {
   );
 
   /**
-   * POST /api/auth/:provider/verify - Verify auth info for a provider
+   * POST /api/auth/:provider/verify，校验某个供应商的鉴权信息是否可用。
    *
-   * Input:
-   *   Body: { apiKey?: string } - Optional. If omitted, uses stored key.
+   * 请求体 { apiKey?: string } 可省略，省略时用已存的 key。
    */
   router.post(
     '/:provider/verify',
@@ -133,7 +110,6 @@ export function createAuthRouter(): Router {
         'Provider'
       );
 
-      // use api key from req, if not use api key from storage
       const input = (req.body || {}) as { apiKey?: string };
       const apiKey = input.apiKey ?? getAuth(provider as Provider)?.apiKey;
 
@@ -157,7 +133,6 @@ export function createAuthRouter(): Router {
       // 列表不为空时第一项一定存在
       const testModel = providerModels[0];
 
-      // Send test request to verify API key
       let result;
       try {
         result = await models.completeSimple(

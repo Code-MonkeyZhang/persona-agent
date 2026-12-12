@@ -1,13 +1,7 @@
 /**
- * @file 实时步骤条的相位口径，步骤、文案、图标与相位推导，消息内思考过程、陪伴气泡与时间线都从这里取
+ * @fileoverview 实时步骤条的相位口径，步骤、文案、图标与相位推导，消息内思考过程、陪伴气泡与时间线都从这里取
  */
 
-/** 实时步骤条的一步，tool 为空串代表文字步，detail 是参数摘要或文字步正文
- *  input 与 output 是工具步的原始入参与原始输出 JSON 字符串，供详情浮层消费
- *  text 标记模型文字步，渲染时按后面跟不跟工具分中间解说行与回复内容行
- *  toolTitle 是模型自写的调用短标题，显示取值链第一优先
- *  iconUrl 是 MCP 工具所属服务的 logo 图址，缺失回退 Wrench
- *  failed 标记工具步失败，行渲染走红字加 circle-x，错误明细只进详情浮层 */
 import type { Thought } from '../../types/chat';
 import type { GeneratingPhase } from '../../stores/performanceEngine';
 import {
@@ -24,6 +18,14 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { shortToolName, stepPhrase, summarizeToolInput } from '@persona/shared';
 
+/**
+ * 实时步骤条的一步，tool 为空串代表文字步，detail 是参数摘要或文字步正文
+ * input 与 output 是工具步的原始入参与原始输出 JSON 字符串，供详情浮层消费
+ * text 标记模型文字步，渲染时按后面跟不跟工具分中间解说行与回复内容行
+ * toolTitle 是模型自写的调用短标题，显示取值链第一优先
+ * iconUrl 是 MCP 工具所属服务的 logo 图址，缺失回退 Wrench
+ * failed 标记工具步失败，行渲染走红字加 circle-x，错误明细只进详情浮层
+ */
 export interface LiveStep {
   tool: string;
   detail: string;
@@ -44,7 +46,6 @@ export interface LiveRunState {
   replying?: boolean;
 }
 
-/** 工具名到行前置位身份图标的映射，内置工具全量登记，未登记的第三方工具回退扳手 */
 const TOOL_ICONS: Record<string, LucideIcon> = {
   read_file: FileText,
   write_file: FilePlus,
@@ -134,8 +135,6 @@ export function deriveLivePhase(liveRun: LiveRunState | null): GeneratingPhase {
   return liveRun.replying ? 'replying' : 'thinking';
 }
 
-/** 展开区时间线的高度上限，超出内部滚动 */
-
 /** 运行指示的三颗呼吸圆点，紧跟文字右侧由行 gap 提供间距，主色 4px 单颗 1.2s 相位各差 0.2s，导出供陪伴气泡动向行复用 */
 export function Dots({ className = '' }: { className?: string }) {
   return (
@@ -149,8 +148,3 @@ export function Dots({ className = '' }: { className?: string }) {
     </span>
   );
 }
-
-/** 时间线行数据，kind 区分六类条目，live 标记运行期未闭合的活动行
- *  synthetic 标记思考间隙与写作期补出的活动行，文本渲染时取文案不存值
- *  note 是模型中间解说，reply 是回复内容，工具行带原始数据供详情浮层消费
- *  compress 是压缩记录行，一次压缩一条随会话持久化 */

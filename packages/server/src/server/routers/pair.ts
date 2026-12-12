@@ -1,9 +1,4 @@
-/**
- * @fileoverview HTTP route for mobile pairing.
- *
- * Route:
- * - POST /api/pair - Receive pair request from mobile, broadcast to desktop via WebSocket
- */
+/** @fileoverview 手机配对的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { broadcastToAll } from '../websocket-server.js';

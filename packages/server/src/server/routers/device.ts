@@ -1,9 +1,4 @@
-/**
- * @fileoverview HTTP routes for device management.
- *
- * Routes:
- * - GET  /api/devices - List known devices with online flag
- */
+/** @fileoverview 设备管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { listDevices } from '../services/device-store.js';
@@ -13,7 +8,7 @@ import { asyncHandler } from './utils.js';
 export function createDeviceRouter(): Router {
   const router = Router();
 
-  /** GET /api/devices - List known devices with online flag */
+  /** GET /api/devices - 列出已知设备并带在线标记 */
   router.get(
     '/',
     asyncHandler('DEVICE', 'Error listing devices', (_req, res) => {

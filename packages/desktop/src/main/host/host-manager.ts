@@ -1,6 +1,5 @@
 /**
- * @file main/host/host-manager.ts
- * @description 连接状态机 - 主进程持有连接事实的唯一来源，镜像库随连接开合，渲染层与镜像层只认连接不感知进程
+ * @fileoverview 连接状态机。主进程持有连接事实的唯一来源，镜像库随连接开合，渲染层与镜像层只认连接不感知进程
  */
 
 import log from 'electron-log';
@@ -42,12 +41,7 @@ export async function fetchHandshake(
   }
 }
 
-/**
- * 连接事实的唯一来源。
- * 本机连接由 provider 常驻提供，远程连接切换进入。
- * 切换点选即落位，开新库关旧库记身份广播在前，握手退到落位后核身，
- * 核身失败只置断连不回滚视图，镜像来源错配整库重建自愈。
- */
+/** 本机连接由 provider 常驻提供，远程连接切换进入。 */
 export class HostManager {
   private localConnection: HostConnection = {
     hostId: '',
@@ -56,12 +50,11 @@ export class HostManager {
   };
   private currentConnection: HostConnection = this.localConnection;
   private listeners: Array<(snapshot: ConnectionSnapshot) => void> = [];
-  /** 当前镜像库，随连接开合，切换窗口期短暂为 null */
+  /** 当前镜像库，本机连接建立前和本机身份未知时为 null */
   private cacheDb: CacheDb | null = null;
   /** 切换串行队列，前一次切换完成前不接纳下一次 */
   private switchChain: Promise<unknown> = Promise.resolve();
   private readonly deviceRegistry: DeviceRegistry;
-  /** 镜像库数据变化时通知全部窗口，由启动编排注入 */
   private readonly broadcastCacheChanged: () => void;
 
   constructor(
@@ -168,7 +161,7 @@ export class HostManager {
       if (!address) {
         return { ok: false, error: 'unreachable' };
       }
-      // 落位在前，界面立即切到目标主机的镜像，核身结果只回写连接状态
+      // 落位在前，界面立即切到目标主机的镜像
       await this.applyConnection(
         { hostId, address, status: 'connecting' },
         mirrorPathFor(this.dataDir, hostId)
@@ -195,17 +188,15 @@ export class HostManager {
     return result;
   }
 
-  /** 取连接事实快照，current 是当前连接，local 是本机常驻连接 */
   getSnapshot(): ConnectionSnapshot {
     return { current: this.currentConnection, local: this.localConnection };
   }
 
-  /** 取当前连接地址，未就绪时返回 null */
   getAddress(): string | null {
     return this.currentConnection.address;
   }
 
-  /** 取当前镜像库，切换窗口期为 null，调用方按未就绪处理 */
+  /** 取当前镜像库，为 null 时调用方按未就绪处理 */
   getCacheDb(): CacheDb | null {
     return this.cacheDb;
   }
@@ -237,7 +228,7 @@ export class HostManager {
     this.deviceRegistry.save(data);
   }
 
-  /** 改名只动本机的显示名 */
+  /** 改名只动本机保存的显示名 */
   renameDevice(hostId: string, name: string): void {
     const data = this.deviceRegistry.load();
     const entry = data.devices.find((d) => d.hostId === hostId);

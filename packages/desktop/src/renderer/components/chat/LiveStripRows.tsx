@@ -1,6 +1,4 @@
-/**
- * @file 会话时间线里各种行的渲染，工具行、压缩行与文字行
- */
+/** @fileoverview 会话时间线里各种行的渲染，工具行、压缩行与文字行 */
 
 import type { CompressionRecord } from '@persona/shared';
 import {
@@ -24,6 +22,7 @@ import { useState } from 'react';
 import { stepPhrase } from '@persona/shared';
 import { Dots, toolIcon } from './LiveStripModel';
 
+/** 工具行的行数据形状，供前置位组件收窄消费 */
 type ToolRow = Extract<TimelineRowData, { kind: 'tool' }>;
 
 /** 工具行前置位，MCP 工具显所属服务 logo，图址缺失或加载失败回退身份图标 */
@@ -152,7 +151,6 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
   const [expanded, setExpanded] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
 
-  // 压缩行换组件渲染，渲染所需全部在记录载荷里
   if (row.kind === 'compress') {
     return <CompressionRow record={row.record} />;
   }
@@ -316,7 +314,7 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
     );
   }
 
-  // 工具行：带原始入参的完成行点开调用详情浮层，失败行浮层多错误区，运行行与缺数据的旧行保持轻交互
+  // 工具行：带原始入参的完成行点开调用详情浮层，失败行浮层多错误区，运行行不可点，缺数据的旧行点按展开行内参数
   const canDetail = !live && !!row.input;
   return (
     <div

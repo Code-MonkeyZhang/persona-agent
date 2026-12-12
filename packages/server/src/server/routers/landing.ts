@@ -1,11 +1,4 @@
-/**
- * @fileoverview HTTP routes for the first-run landing.
- *
- * Routes:
- * - GET  /api/landing/status    - 初始角色记录文件
- * - GET  /api/landing/templates - 按语言读出的两份模板档案
- * - POST /api/landing/commit    - 引导提交，为每个角色建或改并写记录文件
- */
+/** @fileoverview 首次启动引导的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { INITIAL_AGENT_TEMPLATES, LandingCommitSchema } from '@persona/shared';
@@ -24,7 +17,7 @@ export function createLandingRouter(
 ): Router {
   const router = Router();
 
-  /** GET /api/landing/status - 记录文件，缺失或旧格式回默认值 */
+  /** GET /api/landing/status：记录文件，缺失或旧格式回默认值 */
   router.get(
     '/status',
     asyncHandler('LANDING', 'Error getting landing status', (_req, res) => {
@@ -32,7 +25,9 @@ export function createLandingRouter(
     })
   );
 
-  /** GET /api/landing/templates?lang= - 按语言读模板档案，lang 取 zh-CN 或 en，缺省 zh-CN，模板损坏直接 500 不降级 */
+  /**
+   * GET /api/landing/templates?lang=：按语言读模板档案，lang 取 zh-CN 或 en，缺省 zh-CN，模板损坏直接 500 不降级
+   */
   router.get(
     '/templates',
     asyncHandler('LANDING', 'Error reading templates', (req, res) => {
@@ -46,7 +41,9 @@ export function createLandingRouter(
     })
   );
 
-  /** POST /api/landing/commit - 执行引导提交，永远 200 加 errors 数组，部分失败的结果不丢在错误处理里 */
+  /**
+   * POST /api/landing/commit：执行引导提交，请求体合法时一律 200 加 errors 数组，部分失败的结果不丢在错误处理里
+   */
   router.post(
     '/commit',
     asyncHandler('LANDING', 'Error committing landing', (req, res) => {

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/DetailShell.tsx
- * @description 详情页右栏的外壳，灰底滚动区里一条居中限宽的内容列
+ * @fileoverview 详情页右栏的外壳，灰底滚动区里一条居中限宽的内容列
  * 技能、MCP 与工具三个详情面板共用，头部与各段落作为 children 传进来
  */
 

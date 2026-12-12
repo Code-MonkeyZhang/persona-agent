@@ -1,22 +1,9 @@
 /**
- * @file App.tsx
- * @description Electron前端渲染进程根组件
+ * @fileoverview Electron 渲染进程的根组件
  *
- * 布局自上而下：TitleBar + 下方横向布局。
- * currentView 决定顶层视图。
- * 主布局内部由 viewStore.activeNav 驱动 MainContent 区域切换：
- * - 'chat'             → 对话区
- * - 'agent-settings'   → Agent 编辑页面
- * - 'tools'            → MCP 工具分配视图
- * - 'skills'           → Skill 分配视图
- *
- * currentView 的非 chat 值以覆盖层盖住右侧内容区，基座三栏常驻不卸载：
- * - 'settings'    → 设置页
- * - 'marketplace' → 商城浏览页（罗盘进入，唯一安装入口）
- * 覆盖层由 overlayViews 注册表驱动，基座被盖住时写入 inert 阻断焦点与读屏。
- *
- * Session 栏折叠状态由 viewStore.sessionSidebarCollapsed 管理，
- * 折叠开关位于 TitleBar，不再需要独立的悬浮按钮。
+ * 布局自上而下是 TitleBar 和下方的横向布局。currentView 决定顶层视图，chat 以外的值用覆盖层盖住右侧内容区，覆盖层由 overlayViews 注册表驱动，基座被盖住时写入 inert 阻断焦点与读屏。
+ * 主布局内部由 viewStore.activeNav 切换右侧内容区，一共六个视图，分别是 chat、agent-settings、memory、tasks、tools、skills。
+ * Session 栏的折叠状态由 viewStore.sessionSidebarCollapsed 管理，折叠开关在 TitleBar 上。
  */
 import {
   useCallback,
@@ -155,7 +142,6 @@ function AppContent() {
     (s) => s.setSessionSidebarCollapsed
   );
 
-  /** 面板最新尺寸的缓存，onResize 持续更新，供用户拖拽结束时读取像素值 */
   const sessionPanelSizeRef = useRef<PanelSize | null>(null);
 
   /**
@@ -168,13 +154,10 @@ function AppContent() {
 
   /**
    * 拖拽分隔条时同步面板状态到 viewStore，由 zustand persist 持久化。
-   * 仅在用户实际操作后写入，避免初次挂载时把 Group 的 defaultLayout 又写回 store。
-   * `LayoutChangedMeta.isUserInteraction === true` 时表示分隔条拖拽与键盘调整；
-   * 初挂载、约束重算、defaultSize 应用、程序化收合展开都视为 false，不回写。
-   * 会话侧栏宽度单位是像素，Group 回调只报百分比，像素值取 onResize 缓存的 inPixels。
-   * 手机屏是百分比面板，回调值四舍五入后直接落库。
-   * 拖到极限触发库自动收起时宽度归零，此时只同步收起态，零值不落盘。
-   * 已收起面板的百分比值恒为零，收起分支靠闭包里的当前态挡掉重复写入与日志。
+   * 仅在用户实际操作后写入，避免初次挂载时把 Group 的初始布局又写回 store。
+   * `LayoutChangedMeta.isUserInteraction === true` 时表示分隔条拖拽与键盘调整，初挂载、约束重算、defaultSize 应用、程序化收合展开都视为 false，不回写。
+   * 会话侧栏宽度单位是像素，Group 回调只报百分比，像素值取 onResize 缓存的 inPixels。手机屏是百分比面板，回调值四舍五入后直接落库。
+   * 拖到极限触发库自动收起时宽度归零，此时只同步收起态，零值不落盘。已收起面板的百分比值恒为零，收起分支靠闭包里的当前态挡掉重复写入与日志。
    */
   const handleLayoutChanged = useCallback(
     (
@@ -288,14 +271,12 @@ function AppContent() {
 
   const OverlayView =
     currentView === 'chat' ? undefined : overlayViews[currentView];
-  /** 启动引导打开时独占内容区，首次打开与主动打开都盖在基座之上 */
   const landingOpen = useViewStore((s) => s.landing.mode !== null);
   const baseHostRef = useRef<HTMLDivElement>(null);
 
   /**
    * 视图覆盖期间给基座宿主写 inert，阻断键盘焦点与读屏进入被盖住的三栏。
    * 设置页等覆盖视图与启动引导都算盖住。
-   * React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性。
    */
   useEffect(() => {
     const covered = currentView !== 'chat' || landingOpen;
@@ -313,8 +294,8 @@ function AppContent() {
   const [floatingHeight, setFloatingHeight] = useState(0);
 
   /**
-   * 草稿暂存：新对话（懒创建、尚无会话）期间用户已选的模型/工作目录。
-   * 选择先暂存于此，待首条消息触发会话创建后转正写入并清空。
+   * 草稿暂存：新对话懒创建、尚无会话，这期间用户已选的模型/工作目录先暂存于此，
+   * 待首条消息触发会话创建后转正写入并清空。
    */
   const [pendingModel, setPendingModel] = useState<ModelConfig | null>(null);
   const [pendingWorkspace, setPendingWorkspace] = useState<
@@ -354,7 +335,6 @@ function AppContent() {
     );
   }, [companionVisible]);
 
-  /* 从Store中获取数据 */
   const currentSessionId = useChatStore((s) => s.currentSessionId);
   const currentSessionState = useChatStore((s) =>
     currentSessionId ? s.sessionStates.get(currentSessionId) : undefined
@@ -390,20 +370,16 @@ function AppContent() {
     useAgentStore();
   const { providers, loadProviders } = useProviderStore();
 
-  /**
-   * 删除指定 Agent
-   * @param id - 要删除的 Agent ID
-   */
   const handleDeleteAgent = async (id: string) => {
     await deleteAgentById(id);
   };
 
   /*  启动与连接恢复后的加载操作
-  - Agent 列表挂载即加载，HTTP 失败时回退本地缓存，连接建立后再取新
-  - Provider 列表连接成功后加载
-  - 选中 Agent 后加载其会话列表，读本地缓存不依赖连接
-  - 同步隧道状态（可能从上次 session 遗留 running）
-  */
+    - Agent 列表挂载即加载，HTTP 失败时回退本地缓存，连接建立后再取新
+    - Provider 列表连接成功后加载
+    - 选中 Agent 后加载其会话列表，读本地缓存不依赖连接
+    - 同步隧道状态，可能从上次 session 遗留 running
+    */
   const agentsInitialLoadedRef = useRef(false);
   useEffect(() => {
     // 挂载先试一次保离线可用，之后只在连接建立时重取
@@ -422,7 +398,7 @@ function AppContent() {
   /**
    * 启动引导的首次打开触发，判断逻辑收敛在 shouldAutoShowWizard。
    * 只在本机连接时读记录文件，读到先存进 viewStore 供设置页的说明行复用，未走完就自动弹出。
-   * 新模型下角色在提交时才建，这里不再依赖角色列表已加载。
+   * 新模型下角色在提交时才建，这里不依赖角色列表已加载。
    */
   const connectionSnapshot = useConnectionStore((s) => s.snapshot);
   useEffect(() => {
@@ -533,8 +509,8 @@ function AppContent() {
 
   /**
    * 前台会话的未读上报。
-   * 前台且带未读即发送 viewed,单一入口覆盖进入会话与广播置位两种来源,
-   * 广播把前台会话置未读时依赖变化触发补发,竞态自愈,服务端幂等空写无副作用。
+   * 前台且带未读即发送 viewed，单一入口覆盖进入会话与广播置位两种来源。
+   * 广播把前台会话置未读时依赖变化触发补发，竞态自愈，服务端幂等空写无副作用。
    */
   useEffect(() => {
     if (!currentSession?.hasUnread) return;
@@ -724,7 +700,7 @@ function AppContent() {
                             animate={{ x: companionVisible ? '-50%' : '0%' }}
                             transition={{ duration: 0.3, ease: 'easeOut' }}
                           >
-                            {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不再悬条 */}
+                            {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不悬条 */}
                             <div
                               className="relative w-1/2 h-full flex flex-col min-h-0"
                               {...bindDrop()}
@@ -834,9 +810,6 @@ function AppContent() {
   );
 }
 
-/**
- * 应用根组件，渲染主聊天界面
- */
 function App() {
   return (
     <WebSocketProvider>

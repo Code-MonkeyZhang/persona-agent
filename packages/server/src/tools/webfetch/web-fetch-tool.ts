@@ -1,9 +1,4 @@
-/**
- * @fileoverview WebFetch 工具 — 抓取网页内容并返回结构化结果。
- *
- * 核心流程：参数解析 → 缓存检查 → SSRF 检查 → HTTP GET →
- * Content-Type 分流 → 格式转换 → 截断 → 外部内容包装 → 缓存写入 → 返回 JSON。
- */
+/** @fileoverview WebFetch 工具，抓取网页内容并返回结构化结果。 */
 
 import type { Tool, ToolResult, JsonSchema } from '../base.js';
 import { errorMessage } from '../../util/errors.js';
@@ -39,19 +34,11 @@ const FETCH_HEADERS: Record<string, string> = {
   'Accept-Language': 'en-US,en;q=0.9',
 };
 
-// ---------------------------------------------------------------------------
-// Input type
-// ---------------------------------------------------------------------------
-
 type WebFetchInput = {
   url: string;
   extractMode?: 'markdown' | 'text';
   maxChars?: number;
 };
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 function normalizeContentType(
   value: string | null | undefined
@@ -84,10 +71,6 @@ function formatWebFetchErrorDetail(
   const truncated = truncateText(text.trim(), DEFAULT_ERROR_MAX_CHARS);
   return truncated.text;
 }
-
-// ---------------------------------------------------------------------------
-// Tool class
-// ---------------------------------------------------------------------------
 
 export class WebFetchTool implements Tool<WebFetchInput, ToolResult> {
   name = 'web_fetch';
@@ -280,10 +263,8 @@ export class WebFetchTool implements Tool<WebFetchInput, ToolResult> {
       }
     }
 
-    // - 不可见 Unicode 清洗
     text = stripInvisibleUnicode(text);
 
-    // - 外部内容包装
     const wrapped = wrapContentWithMetadata(text, maxChars);
 
     // - 构造结果
@@ -308,7 +289,6 @@ export class WebFetchTool implements Tool<WebFetchInput, ToolResult> {
         : {}),
     };
 
-    // - 写缓存
     writeCache(FETCH_CACHE, cacheKey, payload, DEFAULT_CACHE_TTL_MS);
 
     return { success: true, content: JSON.stringify(payload) };
@@ -355,7 +335,6 @@ export class WebFetchTool implements Tool<WebFetchInput, ToolResult> {
 
       const nextUrl = new URL(location, currentUrl).toString();
 
-      // 对重定向目标做 SSRF 检查
       try {
         await assertPublicUrl(nextUrl);
       } catch (error) {

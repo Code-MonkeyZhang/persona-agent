@@ -1,7 +1,6 @@
 /**
- * @file src/renderer/types/chat.ts
- * @description 聊天界面的视图模型类型。
- * WS 协议类型已迁移至 @persona/shared。
+ * @fileoverview 聊天界面的视图模型类型。
+ * WS 协议类型在 @persona/shared。
  */
 
 export type ConnectionStatus =
@@ -33,25 +32,19 @@ export interface UIAttachment {
 type MessageType = 'user' | 'assistant' | 'error';
 
 /**
- * Thought type for representing agent's reasoning process
- * - thinking: AI's internal reasoning
- * - text: AI's intermediate text response shown in timeline
- * - tool_use: Tool call with optional result
- * - error: System error
+ * Agent 推理过程里的一步
+ * - thinking: 内部推理
+ * - text: 显示在时间线上的中间文本回复
+ * - tool_use: 工具调用，可带结果
+ * - error: 系统错误
  */
 export type ThoughtType = 'thinking' | 'text' | 'tool_use' | 'error';
 
-/**
- * Tool result from execution
- */
 interface ToolResult {
   output: string;
   isError?: boolean;
 }
 
-/**
- * Single thought item in the reasoning process
- */
 export interface Thought {
   id: string;
   type: ThoughtType;

@@ -1,17 +1,4 @@
-/**
- * @fileoverview HTTP routes for agent management.
- *
- * Routes:
- * - GET    /api/agents              - List all agents
- * - GET    /api/agents/:id          - Get single agent
- * - POST   /api/agents              - Create agent
- * - PUT    /api/agents/:id          - Update agent
- * - DELETE /api/agents/:id          - Delete agent
- * - GET    /api/agents/:id/memory           - List memory entries
- * - POST   /api/agents/:id/memory           - Create memory entry
- * - PUT    /api/agents/:id/memory/:uid      - Update memory entry
- * - DELETE /api/agents/:id/memory/:uid      - Delete memory entry
- */
+/** @fileoverview 管理 Agent 配置与记忆条目的 HTTP 路由。 */
 
 import { Router } from 'express';
 import {
@@ -58,7 +45,7 @@ export function createAgentRouter(
 ): Router {
   const router = Router();
 
-  /** GET /api/agents - List all agent configs */
+  /** GET /api/agents - 列出全部 Agent 配置 */
   router.get(
     '/',
     asyncHandler('AGENT', 'Error listing agents', (_req, res) => {
@@ -67,7 +54,7 @@ export function createAgentRouter(
     })
   );
 
-  /** GET /api/agents/:id - Get a single agent config by ID */
+  /** GET /api/agents/:id - 按 ID 取单个 Agent 配置 */
   router.get(
     '/:id',
     asyncHandler('AGENT', 'Error getting agent', (req, res) => {
@@ -80,7 +67,7 @@ export function createAgentRouter(
     })
   );
 
-  /** POST /api/agents - Create a new agent config */
+  /** POST /api/agents - 新建 Agent 配置 */
   router.post(
     '/',
     asyncHandler('AGENT', 'Error creating agent', (req, res) => {
@@ -90,7 +77,6 @@ export function createAgentRouter(
 
       const agent = createAgentConfig(result.data);
 
-      // register new agent in SessionManager map
       if (sessionManagers) {
         registerSessionManager(agent.id, sessionManagers);
       }
@@ -100,7 +86,7 @@ export function createAgentRouter(
     })
   );
 
-  /** PUT /api/agents/:id - Update an existing agent config */
+  /** PUT /api/agents/:id - 更新已有的 Agent 配置 */
   router.put(
     '/:id',
     asyncHandler('AGENT', 'Error updating agent', (req, res) => {
@@ -119,7 +105,7 @@ export function createAgentRouter(
     })
   );
 
-  /** DELETE /api/agents/:id - Delete an agent config */
+  /** DELETE /api/agents/:id - 删除 Agent 配置 */
   router.delete(
     '/:id',
     asyncHandler('AGENT', 'Error deleting agent', (req, res) => {
@@ -132,7 +118,7 @@ export function createAgentRouter(
       deleteAgentConfig(id);
 
       if (sessionManagers) {
-        // 删 agent 目录不再连带清会话，这里显式删掉该 agent 的全部会话行
+        // 删 agent 目录不连带清会话，这里显式删掉该 agent 的全部会话行
         const manager = sessionManagers.get(id);
         if (manager) {
           for (const meta of manager.listSessions()) {

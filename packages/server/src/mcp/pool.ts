@@ -1,9 +1,6 @@
 /**
- * @fileoverview MCP Connection Pool - global singleton for managing MCP server connections.
- *
- * Manages server lifecycle including OAuth authentication for remote servers.
- * When a remote MCP server requires OAuth, the pool coordinates the full flow:
- * callback server → browser redirect → token exchange → reconnection.
+ * @fileoverview MCP 连接池，管理 MCP 服务连接的全局单例。
+ * 负责服务的生命周期，远程服务需要 OAuth 时由池协调整个流程，从回调服务、浏览器跳转、换令牌到重连。
  */
 
 import { Logger } from '../util/logger.js';
@@ -48,7 +45,6 @@ import type { Tool } from '../tools/base.js';
 
 const OAUTH_TIMEOUT_MS = 5 * 60 * 1000;
 
-/** 清单变化通知的防抖窗，短时多次合成一次对账 */
 const RECONCILE_DEBOUNCE_MS = 800;
 /** 配置文件变更的防抖窗，写文件的中间态不触发重载 */
 const CONFIG_RELOAD_DEBOUNCE_MS = 1000;
@@ -69,13 +65,9 @@ const pendingOAuth = new Set<string>();
 
 let initialized = false;
 
-/** 注册表变更订阅的退订句柄，整池收尾时释放 */
 let registryUnsubscribe: (() => void) | null = null;
-/** 配置文件监听句柄，整池收尾时关闭 */
 let configWatcher: fs.FSWatcher | null = null;
-/** 配置重载的防抖定时器 */
 let configReloadTimer: ReturnType<typeof setTimeout> | null = null;
-/** 每个服务的清单对账防抖定时器，键为服务名 */
 const listChangedTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 /**
@@ -133,9 +125,6 @@ function syncRegistryEntry(name: string): void {
   }
 }
 
-/**
- * 从 config 创建 connecting 状态的 entry，投影 agentApp / supportedUI 字段。
- */
 function createConnectingEntry(
   name: string,
   config: McpServerConfig
@@ -193,10 +182,6 @@ function applyConnectResult(name: string, result: ConnectResult): void {
   syncRegistryEntry(name);
 }
 
-/**
- * 取一个服务的池侧回调集合，装载、运行时新增与重连共用。
- * 断连落失败态，清单变化进防抖对账，App 通知经全局回调转发。
- */
 function handlersFor(name: string): ConnectHandlers {
   return {
     onAppNotification: (params) => appNotificationHandler?.(params, name),
@@ -359,9 +344,8 @@ async function reloadMcpConfigDiff(): Promise<void> {
 }
 
 /**
- * Initialize the MCP connection pool.
- * Reads config, then connects to all servers in parallel.
- * Safe to call multiple times - subsequent calls are no-ops.
+ * 初始化 MCP 连接池，读取配置后并发连接全部服务。
+ * 可重复调用，之后的调用直接返回。
  */
 export async function initMcpPool(): Promise<void> {
   if (initialized) return;
@@ -401,16 +385,10 @@ export async function initMcpPool(): Promise<void> {
   initialized = true;
 }
 
-/**
- * List all MCP server entries with their status and tools.
- */
 export function listMcpServers(): McpServerEntry[] {
   return Array.from(serverEntries.values());
 }
 
-/**
- * Get a specific MCP server entry by name.
- */
 export function getMcpServer(name: string): McpServerEntry | undefined {
   return serverEntries.get(name);
 }
@@ -423,10 +401,6 @@ export function getMcpDisplayName(name: string): string {
   return serverEntries.get(name)?.config.displayName ?? name;
 }
 
-/**
- * Get the HTTP port allocated for an Agent App.
- * Returns undefined for non-App servers or unknown names.
- */
 export function getAppPort(name: string): number | undefined {
   return appPorts.get(name);
 }
@@ -444,12 +418,11 @@ export function setAppNotificationHandler(
 }
 
 /**
- * Get the Tool instances of one connected MCP server.
- * Unknown or not-connected servers return an empty array with a log line,
- * callers treat the missing tools as skipped entries.
+ * 取一个已连接 MCP 服务的 Tool 实例。
+ * 服务不存在或未连接时返回空数组并记一条日志，调用方把缺的工具当作跳过的条目。
  *
- * @param name - MCP server name
- * @returns Tool instances of the server, empty when unavailable
+ * @param name - MCP 服务名
+ * @returns 该服务的 Tool 实例，不可用时为空数组
  */
 export function getMcpToolsForServer(name: string): Tool[] {
   const entry = serverEntries.get(name);
@@ -496,12 +469,11 @@ export function getMcpToolLogoUrl(toolName: string): string | undefined {
 }
 
 /**
- * Get MCP server status info for system prompt generation.
- * Returns server name -> status mapping for the specified names,
- * plus the server-level instructions (if declared at handshake).
+ * 取供生成 system prompt 用的 MCP 服务状态。
+ * 只看传入的服务名，逐个给出状态，外加握手时声明过的服务级 instructions。
  *
- * @param serverNames - List of MCP server names
- * @returns Array of { name, status, instructions? } for prompt inclusion
+ * @param serverNames - MCP 服务名列表
+ * @returns 供拼进提示词的 { name, status, instructions? } 数组
  */
 export function getMcpPromptInfo(
   serverNames: string[]
@@ -519,21 +491,14 @@ export function getMcpPromptInfo(
 }
 
 /**
- * Start the OAuth flow for a server that requires authentication.
+ * 为一个需要鉴权的服务发起 OAuth。
  *
- * This method:
- * - Starts a local callback server on a random port
- * - Creates a new connection with an OAuth provider
- * - Triggers the SDK's built-in OAuth discovery + PKCE flow
- * - Returns the authorization URL for the frontend to open in a browser
- * - In the background: waits for callback → finishAuth → reconnect → update status
+ * 在随机端口起本地回调服务，带 OAuth provider 新建连接，触发 SDK 内置的发现与 PKCE 流程，返回授权链接给前端。
+ * 后台等回调，依次完成换令牌、重连和状态更新。
+ * 前端用 shell.openExternal 打开授权链接，并轮询 getOAuthStatus 直到状态变成 connected。
  *
- * The frontend should:
- * - Call shell.openExternal(authorizationUrl) to open the browser
- * - Poll getOAuthStatus() until status becomes 'connected'
- *
- * @param name - MCP server name
- * @returns The authorization URL to open in the browser
+ * @param name - MCP 服务名
+ * @returns 待前端在浏览器打开的授权链接
  */
 export async function startOAuthFlow(name: string): Promise<{
   authorizationUrl: string;
@@ -617,8 +582,8 @@ export async function startOAuthFlow(name: string): Promise<{
 }
 
 /**
- * Background handler: wait for browser callback → finishAuth → reconnect.
- * All errors update the entry status instead of throwing.
+ * 后台等浏览器回调，换令牌后重连。
+ * 出错只更新 entry 状态，不抛异常。
  */
 async function handleOAuthCallback(
   name: string,
@@ -685,10 +650,9 @@ function buildToolMetaList(
 }
 
 /**
- * Get the current OAuth status for a server.
- * Used by the frontend to poll during the authorization flow.
+ * 取一个服务当前的 OAuth 状态，前端在授权流程中轮询用。
  *
- * @returns status and optional oauthUrl / error
+ * @returns status，以及可选的 oauthUrl 与 error
  */
 export function getOAuthStatus(name: string): {
   status: McpServerEntry['status'];
@@ -710,9 +674,8 @@ export function getOAuthStatus(name: string): {
 /**
  * 运行时添加一个 MCP 服务器并连接，商城安装后调用。
  *
- * 注册 entry，status=connecting，connectOne 连接，按结果更新状态。
- * 连接结果可能是 connected / needs_auth / failed——都不抛异常，
- * 由调用方根据返回后 getMcpServer(name) 的 status 决定怎么提示用户。
+ * 连接结果可能是 connected、needs_auth 或 failed，都不抛异常，
+ * 由调用方在返回后读 getMcpServer(name) 的 status 决定怎么提示用户。
  *
  * @param name server 名字
  * @param config server 配置，占位符已替换完毕
@@ -764,7 +727,6 @@ const reconnecting = new Map<string, Promise<void>>();
  *
  * 断开现有连接并清残留句柄，再按原配置重连，结果经
  * connectAndApply 落进池与 entry，不抛连接类异常。
- * in-flight 互斥在 pool 层做，同键并发调用只触发一次实际连接。
  *
  * @param name server 名字
  * @throws 服务不在池中时抛 not found，路由层映射 404
@@ -865,7 +827,7 @@ export async function shutdownMcpPool(): Promise<void> {
     toolRegistry.unregister(name);
   }
 
-  // 监听与订阅一并释放，定时器清空，池回到未初始化形态
+  // 监听与订阅一并释放，定时器清空
   configWatcher?.close();
   configWatcher = null;
   if (configReloadTimer) {

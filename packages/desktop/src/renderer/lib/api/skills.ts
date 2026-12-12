@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/api/skills.ts
- * @description 技能接口 - 已安装技能与商城技能的读取、安装与卸载
- */
+/** @fileoverview 技能接口，负责已安装技能与商城技能的读取、安装与卸载 */
 
 import type { MarketplaceEntry, SkillDetail, SkillInfo } from '@persona/shared';
 import {
@@ -23,7 +20,9 @@ interface ListMarketplaceSkillsResponse {
   skills: SkillMarketplaceItem[];
 }
 
-/** GET /skills 每条多了 logoUrl, 后端拼的 CDN 地址, 无 logo 时为 undefined */
+/**
+ * GET /api/marketplace/skills 的每条多一个 logoUrl，后端拼的 CDN 地址，无 logo 时为 undefined
+ */
 export interface SkillMarketplaceItem extends MarketplaceEntry {
   logoUrl?: string;
 }
@@ -80,7 +79,7 @@ export async function installMarketplaceSkill(name: string): Promise<void> {
 }
 
 /**
- * 卸载一个本地 Skill。阶段 5 用。
+ * 卸载一个本地 Skill。
  * @param name - Skill 文件夹名
  */
 export async function uninstallSkill(name: string): Promise<void> {

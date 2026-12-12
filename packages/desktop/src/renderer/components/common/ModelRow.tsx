@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/ModelRow.tsx
- * @description 模型行，模型标、名字、容量徽章与看图图标的一种排法，聊天页的模型选择器与启动引导的可用模型清单共用
+ * @fileoverview 模型行，模型标、名字、容量徽章与看图图标的一种排法，聊天页的模型选择器与启动引导的可用模型清单共用
  */
 
 import { useTranslation } from 'react-i18next';
@@ -18,7 +17,7 @@ interface ModelRowProps {
 
 /**
  * 模型标贴左缘整行垂直居中，名字在上，容量徽章与看图图标在第二行与名字左缘对齐
- * 带对钩槽位时选中态由外层 SelectItem 的 data-state 驱动，对钩圆底只在选中行亮起，其余行留同宽空位
+ * 带对钩槽位时对钩圆底只在选中行亮起，其余行留同宽空位
  */
 export function ModelRow({ provider, modelId, check = false }: ModelRowProps) {
   const { t } = useTranslation();
