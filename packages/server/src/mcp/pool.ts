@@ -190,6 +190,10 @@ function handlersFor(name: string): ConnectHandlers {
   };
 }
 
+function toConnection(serverConn: MCPServerConnection): McpConnection {
+  return { tools: serverConn.tools, disconnect: () => serverConn.disconnect() };
+}
+
 /**
  * 把一条连接的当前工具表包成池侧句柄，取工具与断开只认这份句柄。
  */
