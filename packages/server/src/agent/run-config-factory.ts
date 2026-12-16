@@ -37,8 +37,17 @@ export interface TurnOverrides {
 }
 
 /**
+ * 立绘规则的系统提示词段。
+ * schema 里的工具说明对模型只是软提示，这里作为第二通道把每轮设立绘的要求再说一遍，
+ * 只在 Agent 分配了立绘工具且确有立绘资产时并入 core 段。
+ */
+const POSE_SEGMENT = `## 立绘
+
+你的立绘显示在陪伴界面，用户每一轮都能看到。你要确保当前的立绘、动作和情绪气泡能够反映你在当前对话中的情绪。回复前先看上下文里的当前立绘，判断这一轮你的情绪，调用 show_pose 设定立绘，然后再写文字。同一轮里不要反复设定同一个立绘。`;
+
+/**
  * 拼出带环境信息与技能清单的 system prompt，分 core 与 skills 两段。
- * core 段依次是基础提示词、环境信息和启用时才有的工具叙述说明，常驻记忆块由 assembleAgentParts 并入。
+ * core 段依次是基础提示词、环境信息和启用时才有的工具叙述说明，常驻记忆块与立绘规则段由 assembleAgentParts 并入。
  * skills 段是技能清单声明与各技能正文。
  * 分段供占用面板的三段估算取数，createAgentRunConfig 把两段 join 成整串填进 systemPrompt。
  * 外部服务的清单与状态不在本函数注入，由 runtime-context 的首份清单与变化通知走动态通道承担。
@@ -171,9 +180,16 @@ export function assembleAgentParts(
   const pinnedSegment = buildPinnedSegment(
     new MemoryStore(agentConfig.id).listPinnedEnabled()
   );
-  const core = pinnedSegment
-    ? `${segments.core}\n\n${pinnedSegment}`
-    : segments.core;
+
+  // 立绘规则段与常驻记忆同走 core 段尾部，条件与下方工具装配同源，
+  // 分配了立绘工具但目录里没有立绘时工具不装配，规则段也不并入
+  const poseSegment =
+    assignment.has(POSE_TOOLSET_ID) && hasPoseAssets(agentConfig.id)
+      ? POSE_SEGMENT
+      : '';
+  const core = [segments.core, pinnedSegment, poseSegment]
+    .filter(Boolean)
+    .join('\n\n');
 
   const builtinDeps: BuiltinToolDeps = {
     workspaceDir,
