@@ -195,13 +195,6 @@ function toConnection(serverConn: MCPServerConnection): McpConnection {
 }
 
 /**
- * 把一条连接的当前工具表包成池侧句柄，取工具与断开只认这份句柄。
- */
-function toConnection(serverConn: MCPServerConnection): McpConnection {
-  return { tools: serverConn.tools, disconnect: () => serverConn.disconnect() };
-}
-
-/**
  * 连接一个服务并把结果落进池与 entry，运行时新增与重连共用。
  * 连接失败不抛异常，由调用方读 entry 状态决定怎么提示。
  */
