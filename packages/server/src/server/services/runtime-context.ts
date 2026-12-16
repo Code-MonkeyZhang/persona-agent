@@ -1,7 +1,8 @@
 /**
- * @fileoverview 运行时上下文注入：每次请求前组装时间、服务清单、环境变化与相关记忆。
+ * @fileoverview 运行时上下文注入：每次请求前组装时间、服务清单、环境变化、当前立绘状态与相关记忆。
  * 设计文档：docs/设计文档/v3版本/新AgentCore/设计/System Prompt/运行时上下文注入.md
- * 产出按寿命分流：时间、首份服务清单与环境变化落盘、以 context 角色进会话库，前端不渲染；相关记忆节临时拼出随请求走，用完即弃不进聊天记录。
+ * 产出按寿命分流：时间、首份服务清单与环境变化落盘、以 context 角色进会话库，前端不渲染；
+ * 当前立绘状态行与相关记忆节临时拼出随请求走，用完即弃不进聊天记录。
  */
 
 import { getMcpPromptInfo } from '../../mcp/index.js';
@@ -18,6 +19,8 @@ import {
 import {
   BUILTIN_TOOLSETS,
   BUILTIN_TOOLSET_ID_SET,
+  POSE_TOOLSET_ID,
+  hasPoseAssets,
   toolRegistry,
   type ToolEntryKind,
 } from '../../tools/index.js';
@@ -237,13 +240,31 @@ function diffLines(prev: EnvSnapshot, curr: EnvSnapshot): string[] {
 }
 
 /**
+ * 产出当前立绘的状态行，每轮随临时尾巴进请求末尾。
+ *
+ * 只在 Agent 分配了立绘工具且目录里确有立绘时产出，条件与 run-config-factory 装配 show_pose 的条件同源；
+ * 当前立绘取会话元数据，无记录时视为 default。这一行只报状态不催调用，调不调由模型按工具描述与系统提示词判断。
+ *
+ * @param session - 当前 Session，当前立绘取其元数据
+ * @param toolNames - Agent 的有效工具分配，含立绘工具时才产出行
+ * @returns 状态行文本，不满足条件时为空串
+ */
+function poseLine(session: Session, toolNames?: string[]): string {
+  if (!toolNames?.includes(POSE_TOOLSET_ID)) return '';
+  if (!hasPoseAssets(session.agentId)) return '';
+  const current = session.currentPose ?? 'default';
+  return `[system] 当前立绘：${current}。`;
+}
+
+/**
  * 组装本次请求的运行时上下文，按寿命分流为落盘与临时两部分。
  * 先取旧快照并立刻写入新快照，快照缺失时不产变化行，改发首份服务清单。
  * 任一节非空即发，时间节不足十分钟被节流时，清单节或记忆节命中仍发对应部分，指令行只随时间节出现。
+ * 当前立绘状态行每轮都进临时段，不受时间节节流影响，Agent 没分配立绘工具或没有立绘资产时不产。
  * @param sessionId - Session 唯一标识符，快照表的 key
- * @param session - 当前 Session，提供模型配置与派生时间戳，触发记忆经其 agentId 取存储
+ * @param session - 当前 Session，提供模型配置与派生时间戳，触发记忆经其 agentId 取存储，当前立绘取其元数据
  * @param workspaceDir - 调用方已解析的工作目录
- * @param toolNames - Agent 的有效工具分配，派生外部观察集合并参与变化对比
+ * @param toolNames - Agent 的有效工具分配，派生外部观察集合并参与变化对比，含立绘工具时才产当前立绘状态行
  * @param skillNames - Agent 配置的技能名列表，变化时产出通知行
  * @param now - 当前时间，测试可注入
  * @returns persisted 与 ephemeral 两段文本，空串表示对应寿命无内容
@@ -266,6 +287,9 @@ export function buildRuntimeContext(
   const stale =
     prevContextAt === undefined || now.getTime() - prevContextAt >= REFRESH_MS;
 
+  // 当前立绘状态行：每轮随临时尾巴走，当前立绘取会话元数据，无记录时视为 default
+  const pose = poseLine(session, toolNames);
+
   // 相关记忆节：扫描最近两条消息命中触发条目，每轮独立判定
   const triggered = new MemoryStore(session.agentId).listTriggeredEnabled();
   const hits = matchTriggered(triggered, buildScanText(session.messages));
@@ -276,19 +300,18 @@ export function buildRuntimeContext(
       total: triggered.length,
     });
   }
-  const ephemeral =
+  const ephemeral = [
+    pose,
     hits.length > 0
       ? [MEMORY_HEADER, ...hits.map(formatEntryLine)].join('\n')
-      : '';
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
-  if (
-    !stale &&
-    changes.length === 0 &&
-    hits.length === 0 &&
-    baseline.length === 0
-  ) {
+  if (!stale && changes.length === 0 && baseline.length === 0) {
     Logger.log('CTX', 'Skipped', { sessionId, reason: 'within-threshold' });
-    return { persisted: '', ephemeral: '' };
+    return { persisted: '', ephemeral };
   }
 
   const sections: string[] = [];
@@ -316,6 +339,7 @@ export function buildRuntimeContext(
     hasTimeLine: stale,
     hasBaseline: baseline.length > 0,
     changeCount: changes.length,
+    hasPoseLine: pose !== '',
     memoryHits: hits.length,
   });
   return { persisted: sections.join('\n\n'), ephemeral };
