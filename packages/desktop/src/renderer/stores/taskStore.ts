@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/stores/taskStore.ts
- * @description 定时任务的列表状态，按 Agent 分组。
+ * @fileoverview 定时任务的列表状态，按 Agent 分组。
  * 任务会被另一端、Agent 和调度器改动，变更流带来整份列表时直接覆盖，
  * 所以要进 store，不像记忆页那样只在页面里用 useState 持有。
  */

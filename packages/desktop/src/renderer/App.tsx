@@ -1,22 +1,10 @@
 /**
- * @file App.tsx
- * @description Electron前端渲染进程根组件
+ * @fileoverview Electron 渲染进程的根组件
  *
- * 布局自上而下：TitleBar + 下方横向布局。
- * currentView 决定顶层视图。
- * 主布局内部由 viewStore.activeNav 驱动 MainContent 区域切换：
- * - 'chat'             → 对话区
- * - 'agent-settings'   → Agent 编辑页面
- * - 'tools'            → MCP 工具分配视图
- * - 'skills'           → Skill 分配视图
- *
- * currentView 的非 chat 值以覆盖层盖住右侧内容区，基座三栏常驻不卸载：
- * - 'settings'    → 设置页
- * - 'marketplace' → 商城浏览页（罗盘进入，唯一安装入口）
- * 覆盖层由 overlayViews 注册表驱动，基座被盖住时写入 inert 阻断焦点与读屏。
- *
- * Session 栏折叠状态由 viewStore.sessionSidebarCollapsed 管理，
- * 折叠开关位于 TitleBar，不再需要独立的悬浮按钮。
+ * 布局自上而下是 TitleBar 和下方的横向布局。currentView 决定顶层视图，chat 以外的值用覆盖层盖住右侧内容区，覆盖层由 overlayViews 注册表驱动，基座被盖住时写入 inert 阻断焦点与读屏。
+ * 主布局内部由 viewStore.activeNav 切换右侧内容区，一共六个视图，分别是 chat、agent-settings、memory、tasks、tools、skills。
+ * Session 栏的折叠状态由 viewStore.sessionSidebarCollapsed 管理，折叠开关在 TitleBar 上。
+ * 聊天与手机预览屏住在舞台这一层 Group 里，舞台是 Session 栏以右的区域。手机预览屏可以盖住聊天，盖住与让位的开关在 TitleBar 上，接线在 usePhonePanelLayout。
  */
 import {
   useCallback,
@@ -59,6 +47,7 @@ import { ToastContainer } from './components/Toast';
 import { WebSocketProvider } from './components/WebSocketProvider';
 import { useChatStore } from './stores/chatStore';
 import { useChatDrop } from './hooks/useChatDrop';
+import { usePhonePanelLayout } from './hooks/usePhonePanelLayout';
 import { DropOverlay } from './components/chat/DropOverlay';
 import type { InputBoxRef } from './components/chat/InputBox';
 import type { UIAttachment } from './types/chat';
@@ -69,14 +58,13 @@ import { useCompanionStore } from './stores/companionStore';
 import { usePerformanceStore } from './stores/performanceStore';
 import { useSettingsStore } from './stores/settingsStore';
 import {
-  PHONE_PANEL_MAX_PERCENT,
-  PHONE_PANEL_MIN_PX,
   SESSION_SIDEBAR_MAX_PX,
   SESSION_SIDEBAR_MIN_PERCENT,
   useViewStore,
 } from './stores/viewStore';
 import { useTunnelStore } from './stores/tunnelStore';
 import { useConnectionStore } from './stores/connectionStore';
+import { PHONE_PANEL_MIN_PX } from './lib/phonePanelLayout';
 import { logger } from './lib/logger';
 import { cn } from './lib/utils';
 import { getSeedStatus } from './lib/api';
@@ -144,8 +132,7 @@ function AppContent() {
   const activeNav = useViewStore((s) => s.activeNav);
   const phonePanelCollapsed = useViewStore((s) => s.phonePanelCollapsed);
   const phonePanelSize = useViewStore((s) => s.phonePanelSize);
-  const setPhonePanelSize = useViewStore((s) => s.setPhonePanelSize);
-  const setPhonePanelCollapsed = useViewStore((s) => s.setPhonePanelCollapsed);
+  const phonePanelCover = useViewStore((s) => s.phonePanelCover);
   const sessionSidebarCollapsed = useViewStore(
     (s) => s.sessionSidebarCollapsed
   );
@@ -154,8 +141,25 @@ function AppContent() {
   const setSessionSidebarCollapsed = useViewStore(
     (s) => s.setSessionSidebarCollapsed
   );
+  const {
+    stageGroupRef,
+    stageElementRef,
+    rowElementRef,
+    chatMinSize,
+    stageStyle,
+    coverTransitioning,
+    handleStageLayoutChanged,
+    onSeparatorPointerDown,
+  } = usePhonePanelLayout();
+  const chatHostRef = useRef<HTMLDivElement>(null);
 
-  /** 面板最新尺寸的缓存，onResize 持续更新，供用户拖拽结束时读取像素值 */
+  /** 盖住时聊天宽度为零，照基座被覆盖时的做法写 inert，阻断键盘焦点与读屏进入 */
+  useEffect(() => {
+    if (chatHostRef.current) {
+      chatHostRef.current.inert = phonePanelCover;
+    }
+  }, [phonePanelCover]);
+
   const sessionPanelSizeRef = useRef<PanelSize | null>(null);
 
   /**
@@ -167,14 +171,12 @@ function AppContent() {
   }, []);
 
   /**
-   * 拖拽分隔条时同步面板状态到 viewStore，由 zustand persist 持久化。
-   * 仅在用户实际操作后写入，避免初次挂载时把 Group 的 defaultLayout 又写回 store。
-   * `LayoutChangedMeta.isUserInteraction === true` 时表示分隔条拖拽与键盘调整；
-   * 初挂载、约束重算、defaultSize 应用、程序化收合展开都视为 false，不回写。
+   * 拖拽分隔条时同步会话侧栏状态到 viewStore，由 zustand persist 持久化。
+   * 仅在用户实际操作后写入，避免初次挂载时把 Group 的初始布局又写回 store。
+   * `LayoutChangedMeta.isUserInteraction === true` 时表示分隔条拖拽与键盘调整，初挂载、约束重算、defaultSize 应用、程序化收合展开都视为 false，不回写。
    * 会话侧栏宽度单位是像素，Group 回调只报百分比，像素值取 onResize 缓存的 inPixels。
-   * 手机屏是百分比面板，回调值四舍五入后直接落库。
    * 拖到极限触发库自动收起时宽度归零，此时只同步收起态，零值不落盘。
-   * 已收起面板的百分比值恒为零，收起分支靠闭包里的当前态挡掉重复写入与日志。
+   * 聊天与手机预览屏不在这层 Group 里，它们的结果由 usePhonePanelLayout 接管。
    */
   const handleLayoutChanged = useCallback(
     (
@@ -184,50 +186,30 @@ function AppContent() {
       if (!meta.isUserInteraction) return;
 
       const sessionNext = layout['session-sidebar'];
-      if (typeof sessionNext === 'number') {
-        if (sessionNext <= 0.5) {
-          setSessionSidebarCollapsed(true);
-        } else {
-          const px = sessionPanelSizeRef.current?.inPixels;
-          if (typeof px === 'number') {
-            const rounded = Math.round(px);
-            if (rounded !== sessionSidebarWidth) {
-              setSessionSidebarWidth(rounded);
-              logger.info(`[App] session sidebar width saved: ${rounded}px`);
-            }
-          }
-        }
-      }
-
-      const phoneNext = layout['phone-panel'];
-      if (typeof phoneNext !== 'number') return;
-      if (phoneNext <= 0.5) {
-        if (!phonePanelCollapsed) {
-          setPhonePanelCollapsed(true);
-          logger.info('[App] phone panel collapsed by drag');
-        }
+      if (typeof sessionNext !== 'number') return;
+      if (sessionNext <= 0.5) {
+        setSessionSidebarCollapsed(true);
         return;
       }
-      const percent = Math.round(phoneNext);
-      if (percent !== phonePanelSize) {
-        setPhonePanelSize(percent);
-        logger.info(`[App] phone panel size saved: ${percent}%`);
+      const px = sessionPanelSizeRef.current?.inPixels;
+      if (typeof px !== 'number') return;
+      const rounded = Math.round(px);
+      if (rounded !== sessionSidebarWidth) {
+        setSessionSidebarWidth(rounded);
+        logger.info(`[App] session sidebar width saved: ${rounded}px`);
       }
     },
-    [
-      sessionSidebarWidth,
-      setSessionSidebarWidth,
-      setSessionSidebarCollapsed,
-      phonePanelCollapsed,
-      phonePanelSize,
-      setPhonePanelSize,
-      setPhonePanelCollapsed,
-    ]
+    [sessionSidebarWidth, setSessionSidebarWidth, setSessionSidebarCollapsed]
   );
 
   const sessionPanelRef = usePanelRef();
   const phonePanelRef = usePanelRef();
-  const [panelsAnimating, setPanelsAnimating] = useState(false);
+  /**
+   * 两个面板各自的程序化收合动画标记，任一为真时 Group 挂过渡类。
+   * 手机预览屏的标记还决定聊天与它之间的分隔条何时挂载，见舞台里的注释。
+   */
+  const [sessionAnimating, setSessionAnimating] = useState(false);
+  const [phoneAnimating, setPhoneAnimating] = useState(false);
   const panelAnimationTimerRef = useRef<number | undefined>(undefined);
   const sessionPanelMountedRef = useRef(false);
   const phonePanelMountedRef = useRef(false);
@@ -238,12 +220,14 @@ function AppContent() {
    * 程序化收合展开期间给 Group 挂过渡类，flex-grow 由 CSS 缓动补间；
    * 手动拖拽不经过这里，保持零延迟跟手。
    * 首次挂载按持久化状态直接就位，不播动画。
+   * setAnimating 记下正在动画的是哪个面板，两个面板分开记，一个面板的动画不牵连另一个面板旁边的分隔条。
    */
   const syncPanelCollapsed = useCallback(
     (
       panelRef: ReturnType<typeof usePanelRef>,
       mountedRef: { current: boolean },
-      collapsed: boolean
+      collapsed: boolean,
+      setAnimating: (animating: boolean) => void
     ) => {
       const panel = panelRef.current;
       if (!panel) return;
@@ -253,17 +237,17 @@ function AppContent() {
         return;
       }
       if (collapsed === panel.isCollapsed()) return;
-      setPanelsAnimating(true);
+      setAnimating(true);
       if (collapsed) {
         panel.collapse();
       } else {
         panel.expand();
       }
       window.clearTimeout(panelAnimationTimerRef.current);
-      panelAnimationTimerRef.current = window.setTimeout(
-        () => setPanelsAnimating(false),
-        PANEL_COLLAPSE_TRANSITION_MS
-      );
+      panelAnimationTimerRef.current = window.setTimeout(() => {
+        setSessionAnimating(false);
+        setPhoneAnimating(false);
+      }, PANEL_COLLAPSE_TRANSITION_MS);
     },
     []
   );
@@ -272,7 +256,8 @@ function AppContent() {
     syncPanelCollapsed(
       sessionPanelRef,
       sessionPanelMountedRef,
-      sessionSidebarCollapsed
+      sessionSidebarCollapsed,
+      setSessionAnimating
     );
     return () => window.clearTimeout(panelAnimationTimerRef.current);
   }, [sessionSidebarCollapsed, sessionPanelRef, syncPanelCollapsed]);
@@ -281,21 +266,20 @@ function AppContent() {
     syncPanelCollapsed(
       phonePanelRef,
       phonePanelMountedRef,
-      phonePanelCollapsed
+      phonePanelCollapsed,
+      setPhoneAnimating
     );
     return () => window.clearTimeout(panelAnimationTimerRef.current);
   }, [phonePanelCollapsed, phonePanelRef, syncPanelCollapsed]);
 
   const OverlayView =
     currentView === 'chat' ? undefined : overlayViews[currentView];
-  /** 启动引导打开时独占内容区，首次打开与主动打开都盖在基座之上 */
   const landingOpen = useViewStore((s) => s.landing.mode !== null);
   const baseHostRef = useRef<HTMLDivElement>(null);
 
   /**
    * 视图覆盖期间给基座宿主写 inert，阻断键盘焦点与读屏进入被盖住的三栏。
    * 设置页等覆盖视图与启动引导都算盖住。
-   * React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性。
    */
   useEffect(() => {
     const covered = currentView !== 'chat' || landingOpen;
@@ -313,8 +297,8 @@ function AppContent() {
   const [floatingHeight, setFloatingHeight] = useState(0);
 
   /**
-   * 草稿暂存：新对话（懒创建、尚无会话）期间用户已选的模型/工作目录。
-   * 选择先暂存于此，待首条消息触发会话创建后转正写入并清空。
+   * 草稿暂存：新对话懒创建、尚无会话，这期间用户已选的模型/工作目录先暂存于此，
+   * 待首条消息触发会话创建后转正写入并清空。
    */
   const [pendingModel, setPendingModel] = useState<ModelConfig | null>(null);
   const [pendingWorkspace, setPendingWorkspace] = useState<
@@ -354,7 +338,6 @@ function AppContent() {
     );
   }, [companionVisible]);
 
-  /* 从Store中获取数据 */
   const currentSessionId = useChatStore((s) => s.currentSessionId);
   const currentSessionState = useChatStore((s) =>
     currentSessionId ? s.sessionStates.get(currentSessionId) : undefined
@@ -390,20 +373,16 @@ function AppContent() {
     useAgentStore();
   const { providers, loadProviders } = useProviderStore();
 
-  /**
-   * 删除指定 Agent
-   * @param id - 要删除的 Agent ID
-   */
   const handleDeleteAgent = async (id: string) => {
     await deleteAgentById(id);
   };
 
   /*  启动与连接恢复后的加载操作
-  - Agent 列表挂载即加载，HTTP 失败时回退本地缓存，连接建立后再取新
-  - Provider 列表连接成功后加载
-  - 选中 Agent 后加载其会话列表，读本地缓存不依赖连接
-  - 同步隧道状态（可能从上次 session 遗留 running）
-  */
+    - Agent 列表挂载即加载，HTTP 失败时回退本地缓存，连接建立后再取新
+    - Provider 列表连接成功后加载
+    - 选中 Agent 后加载其会话列表，读本地缓存不依赖连接
+    - 同步隧道状态，可能从上次 session 遗留 running
+    */
   const agentsInitialLoadedRef = useRef(false);
   useEffect(() => {
     // 挂载先试一次保离线可用，之后只在连接建立时重取
@@ -422,7 +401,7 @@ function AppContent() {
   /**
    * 启动引导的首次打开触发，判断逻辑收敛在 shouldAutoShowWizard。
    * 只在本机连接时读记录文件，读到先存进 viewStore 供设置页的说明行复用，未走完就自动弹出。
-   * 新模型下角色在提交时才建，这里不再依赖角色列表已加载。
+   * 新模型下角色在提交时才建，这里不依赖角色列表已加载。
    */
   const connectionSnapshot = useConnectionStore((s) => s.snapshot);
   useEffect(() => {
@@ -533,8 +512,8 @@ function AppContent() {
 
   /**
    * 前台会话的未读上报。
-   * 前台且带未读即发送 viewed,单一入口覆盖进入会话与广播置位两种来源,
-   * 广播把前台会话置未读时依赖变化触发补发,竞态自愈,服务端幂等空写无副作用。
+   * 前台且带未读即发送 viewed，单一入口覆盖进入会话与广播置位两种来源。
+   * 广播把前台会话置未读时依赖变化触发补发，竞态自愈，服务端幂等空写无副作用。
    */
   useEffect(() => {
     if (!currentSession?.hasUnread) return;
@@ -691,9 +670,10 @@ function AppContent() {
           >
             <Group
               orientation="horizontal"
+              elementRef={rowElementRef}
               className={cn(
                 'flex-1 min-w-0',
-                panelsAnimating && 'panels-animating'
+                (sessionAnimating || phoneAnimating) && 'panels-animating'
               )}
               onLayoutChanged={handleLayoutChanged}
             >
@@ -710,106 +690,137 @@ function AppContent() {
                 <SessionSidebar onNewChat={handleNewChat} />
               </Panel>
               {!sessionSidebarCollapsed && <ResizeSeparator />}
-              <Panel id="chat" minSize="40">
-                <div className="h-full overflow-hidden">
-                  {activeNav === 'chat' && (
-                    <div className="h-full flex flex-col">
-                      <Header />
-                      <div className="flex-1 min-h-0 relative">
-                        {/* 双 pane 横向滑动容器，整屏滑动同一时间只看到一个 pane */}
-                        <div className="absolute inset-0 overflow-hidden">
-                          <motion.div
-                            className="flex h-full w-[200%]"
-                            initial={false}
-                            animate={{ x: companionVisible ? '-50%' : '0%' }}
-                            transition={{ duration: 0.3, ease: 'easeOut' }}
-                          >
-                            {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不再悬条 */}
+              {/* 舞台：内层 Group 在这里分聊天与手机预览屏。盖住只发生在这一层，聊天是首面板，
+                  库不会把拖拽的余量转给会话侧栏，会话侧栏的分隔条也不会被库配错面板 */}
+              <Panel id="stage" className="h-full">
+                <Group
+                  groupRef={stageGroupRef}
+                  elementRef={stageElementRef}
+                  orientation="horizontal"
+                  className="h-full w-full"
+                  style={stageStyle}
+                  data-stage-transition={coverTransitioning ? '' : undefined}
+                  onLayoutChanged={handleStageLayoutChanged}
+                >
+                  {/* 聊天面板声明成 collapsible，缩到下限后分隔条停住，拉过下限一半当场折叠成盖住。
+                  盖住时置为 disabled，折叠的首面板就不会被库留出边缘拖拽区，回来走标题栏的显示聊天或主内容区的换页 */}
+                  <Panel
+                    id="chat"
+                    collapsible
+                    minSize={chatMinSize}
+                    disabled={phonePanelCover}
+                  >
+                    <div ref={chatHostRef} className="h-full overflow-hidden">
+                      {activeNav === 'chat' && (
+                        <div className="h-full flex flex-col">
+                          <Header />
+                          <div className="flex-1 min-h-0 relative">
+                            {/* 双 pane 横向滑动容器，整屏滑动同一时间只看到一个 pane */}
+                            <div className="absolute inset-0 overflow-hidden">
+                              <motion.div
+                                className="flex h-full w-[200%]"
+                                initial={false}
+                                animate={{
+                                  x: companionVisible ? '-50%' : '0%',
+                                }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
+                              >
+                                {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不悬条 */}
+                                <div
+                                  className="relative w-1/2 h-full flex flex-col min-h-0"
+                                  {...bindDrop()}
+                                >
+                                  {/* 顶栏时间线浮层，浮在聊天 pane 消息区上方不占布局，输入浮层保持更高层级 */}
+                                  <LiveStrip />
+                                  <MessageList
+                                    ref={messageListRef}
+                                    key={currentSession?.id ?? 'no-session'}
+                                    messages={messages}
+                                    isLoading={isLoading}
+                                    sessionId={currentSession?.id ?? null}
+                                    hasAgent={!!currentAgent}
+                                    agent={currentAgent}
+                                    bottomPadding={floatingHeight}
+                                  />
+                                </div>
+                                {/* Pane 2: 陪伴展示 */}
+                                <div className="w-1/2 h-full">
+                                  <CompanionContent agent={currentAgent} />
+                                </div>
+                              </motion.div>
+                            </div>
+
+                            {/* 浮层：常驻底部，聊天态与陪伴态共用同一个 InputBox */}
                             <div
-                              className="relative w-1/2 h-full flex flex-col min-h-0"
+                              className="absolute bottom-0 left-0 right-0 z-20"
                               {...bindDrop()}
                             >
-                              {/* 顶栏时间线浮层，浮在聊天 pane 消息区上方不占布局，输入浮层保持更高层级 */}
-                              <LiveStrip />
-                              <MessageList
-                                ref={messageListRef}
-                                key={currentSession?.id ?? 'no-session'}
-                                messages={messages}
-                                isLoading={isLoading}
-                                sessionId={currentSession?.id ?? null}
-                                hasAgent={!!currentAgent}
-                                agent={currentAgent}
-                                bottomPadding={floatingHeight}
-                              />
+                              {companionVisible && (
+                                <CompanionReplyBubble
+                                  agentId={currentAgent?.id ?? null}
+                                />
+                              )}
+                              <div
+                                ref={floatingRef}
+                                className={
+                                  companionVisible
+                                    ? ''
+                                    : 'bg-background/80 backdrop-blur-md'
+                                }
+                              >
+                                <InputBox
+                                  ref={inputBoxRef}
+                                  onSend={handleSend}
+                                  onAbort={() => abortGeneration()}
+                                  isLoading={isLoading}
+                                  disabled={!currentAgent}
+                                  providers={providers}
+                                  currentModelId={currentModelId}
+                                  currentProviderId={currentProviderId}
+                                  agentDefaultProviderId={
+                                    currentAgent?.defaultModel?.provider
+                                  }
+                                  onModelChange={handleModelChange}
+                                  workspacePath={currentWorkspacePath}
+                                  onWorkspaceChange={handleWorkspaceChange}
+                                />
+                              </div>
                             </div>
-                            {/* Pane 2: 陪伴展示 */}
-                            <div className="w-1/2 h-full">
-                              <CompanionContent agent={currentAgent} />
-                            </div>
-                          </motion.div>
-                        </div>
 
-                        {/* 浮层：常驻底部，聊天态与陪伴态共用同一个 InputBox */}
-                        <div
-                          className="absolute bottom-0 left-0 right-0 z-20"
-                          {...bindDrop()}
-                        >
-                          {companionVisible && (
-                            <CompanionReplyBubble
-                              agentId={currentAgent?.id ?? null}
-                            />
-                          )}
-                          <div
-                            ref={floatingRef}
-                            className={
-                              companionVisible
-                                ? ''
-                                : 'bg-background/80 backdrop-blur-md'
-                            }
-                          >
-                            <InputBox
-                              ref={inputBoxRef}
-                              onSend={handleSend}
-                              onAbort={() => abortGeneration()}
-                              isLoading={isLoading}
-                              disabled={!currentAgent}
-                              providers={providers}
-                              currentModelId={currentModelId}
-                              currentProviderId={currentProviderId}
-                              agentDefaultProviderId={
-                                currentAgent?.defaultModel?.provider
-                              }
-                              onModelChange={handleModelChange}
-                              workspacePath={currentWorkspacePath}
-                              onWorkspaceChange={handleWorkspaceChange}
-                            />
+                            {/* 拖放遮罩铺聊天区，视觉范围与接收范围一致 */}
+                            {dragOver && <DropOverlay blocked={connBlocked} />}
                           </div>
                         </div>
-
-                        {/* 拖放遮罩铺聊天区，视觉范围与接收范围一致 */}
-                        {dragOver && <DropOverlay blocked={connBlocked} />}
-                      </div>
+                      )}
+                      {activeNav === 'agent-settings' && (
+                        <AgentEditor onDelete={handleDeleteAgent} />
+                      )}
+                      {activeNav === 'memory' && <MemoryPage />}
+                      {activeNav === 'tasks' && <TasksView />}
+                      {activeNav === 'tools' && <AgentToolsView />}
+                      {activeNav === 'skills' && <SkillsView />}
                     </div>
-                  )}
-                  {activeNav === 'agent-settings' && (
-                    <AgentEditor onDelete={handleDeleteAgent} />
-                  )}
-                  {activeNav === 'memory' && <MemoryPage />}
-                  {activeNav === 'tasks' && <TasksView />}
-                  {activeNav === 'tools' && <AgentToolsView />}
-                  {activeNav === 'skills' && <SkillsView />}
-                </div>
-              </Panel>
-              {!phonePanelCollapsed && <ResizeSeparator />}
-              <Panel
-                id="phone-panel"
-                defaultSize={`${phonePanelSize}`}
-                minSize={`${PHONE_PANEL_MIN_PX}px`}
-                maxSize={`${PHONE_PANEL_MAX_PERCENT}`}
-                collapsible
-                panelRef={phonePanelRef}
-              >
-                <PhonePanel />
+                  </Panel>
+                  {/* 盖住态不画分隔条，回来走标题栏的显示聊天或主内容区的换页。
+                      分隔条在注册时按几何位置配对相邻面板。它靠负外边距叠在手机预览屏的起点上，展开动画开头手机预览屏比分隔条还窄，
+                      库会把它排到面板后面配不上对。所以等收合动画与让位的过渡都走完再挂载 */}
+                  {!phonePanelCollapsed &&
+                    !phoneAnimating &&
+                    !phonePanelCover &&
+                    !coverTransitioning && (
+                      <ResizeSeparator onPointerDown={onSeparatorPointerDown} />
+                    )}
+                  {/* 手机预览屏不设上限，并排上限由聊天下限守着，聊天折叠时多出的宽度才有面板接住 */}
+                  <Panel
+                    id="phone-panel"
+                    defaultSize={`${phonePanelSize}`}
+                    minSize={`${PHONE_PANEL_MIN_PX}px`}
+                    collapsible
+                    panelRef={phonePanelRef}
+                  >
+                    <PhonePanel />
+                  </Panel>
+                </Group>
               </Panel>
             </Group>
           </div>
@@ -834,9 +845,6 @@ function AppContent() {
   );
 }
 
-/**
- * 应用根组件，渲染主聊天界面
- */
 function App() {
   return (
     <WebSocketProvider>

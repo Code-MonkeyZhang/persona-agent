@@ -143,13 +143,12 @@ export function describeScheduleShort(schedule: TaskSchedule): string {
   }
 }
 
-/** 时间戳在本机时区的 yyyy-MM-dd HH:mm，没有下一次时写一个短横 */
 export function formatRunAt(ts: number | null): string {
   return ts === null ? '-' : format(new Date(ts), 'yyyy-MM-dd HH:mm');
 }
 
 /** 迟到多久才值得告诉 Agent。正常巡检最多晚 15 秒触发，不到一分钟不算迟到 */
-export const LATE_NOTICE_THRESHOLD_MS = 60_000;
+const LATE_NOTICE_THRESHOLD_MS = 60_000;
 
 /**
  * 迟到的说明句，例如 原定 09:00，迟到了 14 小时。

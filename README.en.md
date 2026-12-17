@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="assets/logo-rounded.png" width="150" height="150" alt="Persona Agent" />
+<img src="assets/header-banner.png" width="800" alt="Persona Agent" />
 
 # Persona Agent
 
@@ -15,30 +15,66 @@
 
 **Persona Agent is an AI chat app that blends AI role-play with a personal agent, with native clients for macOS, Windows, iOS, and Android.**
 
-[🌐 Website](https://code-monkeyzhang.github.io/persona-agent/) · [📥 Desktop Download](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 Mobile Download](#-mobile) · [🛒 Agent Marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 Report a Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
+[🌐 Website](https://code-monkeyzhang.github.io/persona-agent/) · [📥 Desktop Download](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 Mobile Download](#-mobile-app) · [🛒 Agent Marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 Report a Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
 </div>
 
 ---
 
-## 📷 Screenshots
+## 📢 Recent Updates
+
+- **2026-12-07 `v1.22.1`** Remote MCP servers such as Notion no longer hang for 60 seconds and fail on networks where IPv6 to some sites is unreachable, and the marketplace list loads again. The embedded runtime only tried IPv6 on such networks, and the runtime upgrade restores parallel IPv4 and IPv6 connections.
+- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. Give an Agent a prompt, a model and a time, once or repeating by day, week or month, and it runs in the target session on time. The mini window gets a context menu and an always on top setting, the tray menu follows, and the app remembers whether the window was open.
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
+
+<details>
+<summary>Update History</summary>
+
+- **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
+- **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
+- **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
+- **2026-11-07 `v1.15.0`** Long-term memory for AI characters with triggered and persistent recall. Images and files can be sent directly in chat.
+- **2026-10-10 `v1.12.0`** Multi-device connections with device management, offline conversation mirror with automatic catch-up, content-hash caching for images and assets, live connection status, sessions migrated to SQLite.
+- **2026-08-17 `v1.7.0`** Agent Apps — a new App tab in the marketplace for one-click install of mini-apps, with an app panel and app notifications.
+- **2026-06-28 `v1.5.0`** New Agent Marketplace for browsing and installing skills & MCP tools; unified HTTP error handling; design system rollout.
+- **2026-06-23 `v1.4.0`** Redesigned desktop UI (TitleBar + dual sidebars), agent chat with multi-session management, dedicated skill/tool assignment views.
+- **2026-05-24 `v1.2.1`** Windows platform support, bilingual (CN/EN) UI.
+- **2026-04-27 `v1.0.x`** First public release of Persona Agent (MVP).
+
+</details>
+
+→ [Full release history](https://github.com/Code-MonkeyZhang/persona-agent/releases)
+
+## 🖥️ Desktop App
 
 <table>
   <tr>
-    <td align="center"><b>💬 Classic chat view</b></td>
-    <td align="center"><b>🌸 Switch to the companion view, portraits follow the conversation mood</b></td>
+    <td><img src="assets/preview-1.jpg" width="360" /></td>
+    <td><img src="assets/preview-2.jpg" width="360" /></td>
+    <td><img src="assets/preview-3.jpg" width="360" /></td>
+    <td><img src="assets/preview-4.jpg" width="360" /></td>
   </tr>
+</table>
+
+## 📱 Mobile App
+
+<table>
   <tr>
-    <td><img src="assets/preview-chat.jpg" width="400" /></td>
-    <td><img src="assets/preview-companion.jpg" width="400" /></td>
+    <td><img src="assets/mobile-preview-1.png" width="230" /></td>
+    <td><img src="assets/mobile-preview-2.png" width="230" /></td>
+    <td><img src="assets/mobile-preview-3.png" width="230" /></td>
+    <td><img src="assets/mobile-preview-4.png" width="230" /></td>
+    <td><img src="assets/mobile-preview-5.png" width="230" /></td>
   </tr>
+</table>
+
+## 🧸 Desktop Pet Mode
+
+<table>
   <tr>
-    <td align="center"><b>🛒 Built-in marketplace, one-click install of characters, skills, MCP tools, and mini-apps</b></td>
-    <td align="center"><b>🎨 Agent editor with fully customizable portraits, voice, and persona</b></td>
-  </tr>
-  <tr>
-    <td><img src="assets/preview-marketplace.jpg" width="400" /></td>
-    <td><img src="assets/preview-agent-editor.jpg" width="400" /></td>
+    <td><img src="assets/pet-preview-1.jpg" width="205" height="320" /></td>
+    <td><img src="assets/pet-preview-2.jpg" width="190" height="320" /></td>
+    <td><img src="assets/pet-preview-3.jpg" width="230" height="320" /></td>
   </tr>
 </table>
 
@@ -54,26 +90,12 @@
 
 ### 1. Download and install the desktop app
 
-Grab the installer for your platform from [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases):
-
-| Platform | Download | Install |
-| --- | --- | --- |
-| **macOS (Apple Silicon)** | [Download installer](https://github.com/Code-MonkeyZhang/persona-agent/releases) | Open the DMG and drag into Applications (signed and notarized) |
-| **macOS (Intel)** | [Download installer](https://github.com/Code-MonkeyZhang/persona-agent/releases) | Open the DMG and drag into Applications (signed and notarized) |
-| **Windows (x64)** | [Download installer](https://github.com/Code-MonkeyZhang/persona-agent/releases) | Run the exe installer and follow the prompts |
+Grab the installer for your platform from [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases): macOS (Apple Silicon and Intel, signed and notarized) — open the DMG and drag into Applications; Windows (x64) — run the installer and follow the prompts.
 
 > [!NOTE]
 > The Windows installer is currently unsigned, so SmartScreen may block it on first launch with a "Windows protected your PC" warning. Click **"More info" → "Run anyway"** to continue the install.
 
-### 2. Three steps to your first conversation
-
-1. **Configure a model with the wizard**: the setup wizard opens automatically on first launch; pick a provider and enter your API Key as prompted (common providers are pinned at the top, and a starter Agent is preinstalled, so you can start chatting right after setup).
-2. **Chat anywhere by pairing your phone**: install the iOS or Android client on your phone, scan the QR code on the desktop to pair, and stay connected with your character even when you are out.
-3. **Browse the marketplace or craft your own OC**: open the built-in **Agent Marketplace** to one-click install ready-made characters, skills, MCP tools, and mini-apps, or use the **Agent Editor** to upload character portraits and backgrounds and set up a voice.
-
----
-
-## 📱 Mobile
+### 2. Download the mobile app
 
 Native iOS and Android clients (source at [persona-agent-mobile](https://github.com/Code-MonkeyZhang/persona-agent-mobile)) connect straight to the desktop through a built-in Cloudflare Tunnel, with no LAN restriction, so the conversation continues wherever you are.
 
@@ -82,27 +104,11 @@ Native iOS and Android clients (source at [persona-agent-mobile](https://github.
 | **iOS** | [Download on the App Store](https://apps.apple.com/us/app/persona-agent/id6793809721) |
 | **Android** | [Download APK](https://github.com/Code-MonkeyZhang/persona-agent-mobile/releases) |
 
-<table>
-  <tr>
-    <td align="center"><b>Mobile demo</b></td>
-    <td align="center"><b>Normal conversation</b></td>
-    <td align="center"><b>Agent details</b></td>
-  </tr>
-  <tr>
-    <td><img src="assets/mobile-agent.gif" width="250" /></td>
-    <td><img src="assets/normal-conversation.gif" width="250" /></td>
-    <td><img src="assets/agent-detail.gif" width="250" /></td>
-  </tr>
-</table>
+### 3. Three steps to your first conversation
 
-## 🛒 Agent Marketplace
-
-The built-in marketplace is powered by the open-source [persona-agent-marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) repo. Every extension installs in one click and can be assigned to specific agents as needed, with no manual config writing:
-
-- **🎭 Agent templates** — curated character personas and prompts, ready to use right after install
-- **📚 Skills** — give characters domain-specific knowledge and workflows
-- **🔌 Tools (MCP)** — connect external services like music playback, Notion, and GitHub, with native OAuth support
-- **🧩 Mini-apps (Agent App)** — dedicated interaction panels for a character, operable in-app with notification support
+1. **Configure a model with the wizard**: the setup wizard opens automatically on first launch; pick a provider and enter your API Key as prompted (common providers are pinned at the top, and a starter Agent is preinstalled, so you can start chatting right after setup).
+2. **Chat anywhere by pairing your phone**: install the iOS or Android client on your phone, scan the QR code on the desktop to pair, and stay connected with your character even when you are out.
+3. **Browse the marketplace or craft your own OC**: open the built-in **Agent Marketplace** to one-click install ready-made characters, skills, MCP tools, and mini-apps, or use the **Agent Editor** to upload character portraits and backgrounds and set up a voice.
 
 ## 🎨 Agent Customization
 
@@ -131,53 +137,16 @@ Assign a portrait to each emotion. With the companion view enabled, the characte
 
 Voice synthesis is powered by **MiniMax TTS**: pick straight from the built-in preset voices, or clone an exclusive voice from a recording, with custom renaming supported.
 
----
+## 🛒 Agent Marketplace
 
-## 📢 Recent Updates
+The built-in marketplace is powered by the open-source [persona-agent-marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) repo. Every extension installs in one click and can be assigned to specific agents as needed, with no manual config writing:
 
-- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. Give an Agent a prompt, a model and a time, once or repeating by day, week or month, and it runs in the target session on time. The mini window gets a context menu and an always on top setting, the tray menu follows, and the app remembers whether the window was open.
-- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
-- **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
-- **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
+- **🎭 Agent templates** — curated character personas and prompts, ready to use right after install
+- **📚 Skills** — give characters domain-specific knowledge and workflows
+- **🔌 Tools (MCP)** — connect external services like music playback, Notion, and GitHub, with native OAuth support
+- **🧩 Mini-apps (Agent App)** — dedicated interaction panels for a character, operable in-app with notification support
 
-<details>
-<summary>Earlier releases (v1.0.x – v1.20.1)</summary>
-
-- **2026-11-25 `v1.20.1`** Model selector grouped by provider, context badges on model rows, frequent providers pinned to the top. Performance engine and thinking bubble for the companion, avatar breathing animation, gathered into chat settings. Settings hints moved to tooltips, expression switching fixed.
-- **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
-- **2026-11-17 `v1.16.0`** Live step-by-step progress in the timeline. Automatic context compression with a live usage shell. Agent tool management rebuilt. Closing the window keeps the app in the tray.
-- **2026-11-07 `v1.15.0`** Long-term memory for AI characters with triggered and persistent recall. Images and files can be sent directly in chat. Image cache structure rebuilt.
-- **2026-11-01 `v1.14.1`** Timeline shows model self-notes and reply phase, agent avatars get a breathing running ring.
-- **2026-10-23 `v1.14.0`** Unread badges on agent avatars, running status broadcast across devices, bilingual handbook on the website.
-- **2026-10-17 `v1.13.0`** Website landing page and demo animations rebuilt, live device reachability indicators.
-- **2026-10-10 `v1.12.0`** Multi-device connections with device management, offline conversation mirror with automatic catch-up, content-hash caching for images and assets, live connection status, sessions migrated to SQLite.
-- **2026-09-23 `v1.10.1`** App-wide visual refresh, collapsible session sidebar with animation and width memory, cloned voice renaming, permanently active input box.
-- **2026-09-19 `v1.10.0`** Global Inter font and unified type scale, per-turn assistant message bubbles, redesigned provider config panel, edge-fade scroll indicators.
-- **2026-09-09 `v1.9.2`** Desktop logs persisted to the user data directory for easier troubleshooting.
-- **2026-09-08 `v1.9.1`** Interjections while generating, draggable session sidebar width, project adopted the MIT License.
-- **2026-08-29 `v1.9.0`** First-launch setup wizard with a preinstalled starter Agent, GLM-5.3-Flash and GLM-5.3-Highspeed model support.
-- **2026-08-24 `v1.8.0`** Official brand icons for providers and models, bilingual voice preview texts, unified marketplace card heights.
-- **2026-08-19 `v1.7.1`** Automatic retry on transient LLM connection errors, automatic fallback for invalid workspaces, message previews in the session list, GLM-5.3 support.
-- **2026-08-17 `v1.7.0`** Agent Apps — a new App tab in the marketplace for one-click install of mini-apps, with an app panel and app notifications.
-- **2026-07-23 `v1.6.5`** In-app update checker, macOS code signing and notarization, companion panel rebuilt as a sliding pane, abort generation support.
-- **2026-07-19 `v1.6.4`** Intel Mac support, QR scan-to-pair remote connection, Kimi K3 support, cross-fade pose transitions, redesigned thought-process timeline.
-- **2026-07-04 `v1.6.0`** Merged multi-step thinking, persistent API error messages, Git Bash on Windows, one-click uv runtime download, optimistic chat loading.
-- **2026-06-28 `v1.5.0`** New Agent Marketplace for browsing and installing skills & MCP tools; unified HTTP error handling; design system rollout.
-- **2026-06-23 `v1.4.0`** Redesigned desktop UI (TitleBar + dual sidebars), agent chat with multi-session management, dedicated skill/tool assignment views.
-- **2026-06-04 `v1.2.3`** Fixed message leaking and cross-session voice playback on session switch; improved skill path resolution and system prompt editing.
-- **2026-05-24 `v1.2.1`** Windows platform support, bilingual (CN/EN) UI.
-- **2026-05-20 `v1.2.0`** Agent portrait & background management, companion panel animations and window drag-region fixes.
-- **2026-05-18 `v1.1.9`** Pose management in Agent Editor, window drag support.
-- **2026-05-17 `v1.1.8`** Voice cloning, Web Fetch tool, multi-language TTS translation.
-- **2026-05-12 `v1.1.5`** Web Fetch tool, MCP entry, global icon refresh.
-- **2026-05-03 `v1.1.0`** First iterative release, foundational agent architecture and CI/CD.
-- **2026-04-27 `v1.0.x`** First public release of Persona Agent (MVP).
-
-</details>
-
-→ [Full release history](https://github.com/Code-MonkeyZhang/persona-agent/releases)
-
-## 📚 Docs & Links
+## 🔗 Related Links
 
 | Content | Link |
 | --- | --- |
@@ -205,7 +174,3 @@ Voice synthesis is powered by **MiniMax TTS**: pick straight from the built-in p
 - [Model Context Protocol](https://modelcontextprotocol.io/) — MCP tool extension protocol
 - [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) — Secure tunneling for remote access
 - [MiniMax](https://www.minimaxi.com/) — TTS voice synthesis
-
-## 📄 License
-
-This project is open source under the [MIT License](LICENSE). Feel free to use, modify, and submit Pull Requests.

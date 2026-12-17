@@ -36,7 +36,7 @@ const ERROR_PHRASES: readonly { test: RegExp; phrase: string }[] = [
 const FALLBACK_PHRASE = '上一回合模型调用失败';
 
 /** 过滤统计，供调用方留痕排查 */
-export interface SanitizeStats {
+interface SanitizeStats {
   /** 换成净化短语的 error 消息数 */
   errors: number;
   /** 换成占位文字的附件块数 */

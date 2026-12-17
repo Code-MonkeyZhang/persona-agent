@@ -4,7 +4,7 @@
  * Mock 策略：MCP 池状态与记忆存储均用测试替身，fakeTriggered 控制
  * 触发条目命中，文件系统不参与。
  * 覆盖：时间与指令行、首份服务清单、寿命分流、节流解绑、相关记忆节格式
- * 与升序、环境变化节头、变化行各形态、时长格式。
+ * 与升序、环境变化节头、变化行各形态、时长格式、当前立绘状态行的产出条件与排列。
  */
 
 import { describe, it, expect, mock, beforeAll, afterAll } from 'bun:test';
@@ -23,6 +23,9 @@ const fakeMcpInstructions: Record<string, string> = {};
 /** 记忆存储的测试替身：当前会返回的触发条目 */
 let fakeTriggered: MemoryEntry[] = [];
 
+/** 立绘目录的测试替身根路径，beforeAll 里指向临时目录，只有 pose-agent 下放了立绘文件 */
+let poseRoot = '';
+
 mock.module('../src/mcp/index.js', () => ({
   getMcpPromptInfo: (serverNames: string[]) =>
     serverNames.map((name) => ({
@@ -34,6 +37,7 @@ mock.module('../src/mcp/index.js', () => ({
 
 mock.module('../src/util/paths.js', () => ({
   getAgentMemoryDir: (id: string) => path.join(os.tmpdir(), `ctx-test-${id}`),
+  getAgentAssetsPoseDir: (id: string) => path.join(poseRoot, id, 'pose'),
 }));
 
 mock.module('../src/agent/memory/memory-store.js', () => ({
@@ -100,6 +104,10 @@ describe('buildRuntimeContext', () => {
 
   beforeAll(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'runtime-ctx-test-'));
+    poseRoot = tempDir;
+    const poseDir = path.join(poseRoot, 'pose-agent', 'pose');
+    fs.mkdirSync(poseDir, { recursive: true });
+    fs.writeFileSync(path.join(poseDir, 'default.png'), 'x');
   });
 
   afterAll(() => {
@@ -573,6 +581,103 @@ describe('buildRuntimeContext', () => {
     );
     expect(out.persisted).toContain('当前时间');
     expect(out.ephemeral).toContain('[system] 长期记忆');
+    fakeTriggered = [];
+  });
+
+  /** 立绘状态行：分配了立绘工具且有资产时每轮进 ephemeral，不受时间节节流影响，只报状态不催调用 */
+  it('puts the current pose line into ephemeral every turn when pose tool is assigned', () => {
+    const now = new Date('2026-08-18T10:30:00');
+    const out = buildRuntimeContext(
+      's-pose',
+      createSession({
+        agentId: 'pose-agent',
+        currentPose: '开心',
+        lastContextAt: now.getTime() - 60_000,
+      }),
+      '/w/a',
+      ['built_in_pose'],
+      undefined,
+      now
+    );
+    expect(out.persisted).toBe('');
+    expect(out.ephemeral).toBe('[system] 当前立绘：开心。');
+  });
+
+  /** 立绘状态行：会话没有当前立绘记录时写 default */
+  it('falls back to default in the pose line when session has no pose record', () => {
+    const out = buildRuntimeContext(
+      's-pose-default',
+      createSession({ agentId: 'pose-agent' }),
+      '/w/a',
+      ['built_in_pose'],
+      undefined,
+      new Date('2026-08-18T10:30:00')
+    );
+    expect(out.ephemeral).toContain('[system] 当前立绘：default。');
+  });
+
+  /** 立绘状态行：没分配立绘工具时不产，临时段保持为空 */
+  it('omits the pose line when pose tool is not assigned', () => {
+    const now = new Date('2026-08-18T10:30:00');
+    const out = buildRuntimeContext(
+      's-pose-unassigned',
+      createSession({
+        agentId: 'pose-agent',
+        currentPose: '开心',
+        lastContextAt: now.getTime() - 60_000,
+      }),
+      '/w/a',
+      ['built_in_web'],
+      undefined,
+      now
+    );
+    expect(out.ephemeral).toBe('');
+  });
+
+  /** 立绘状态行：分配了工具但目录里没有立绘时不产，条件与工具装配同源 */
+  it('omits the pose line when agent has no pose assets', () => {
+    const now = new Date('2026-08-18T10:30:00');
+    const out = buildRuntimeContext(
+      's-pose-no-assets',
+      createSession({
+        agentId: 'test-agent',
+        currentPose: '开心',
+        lastContextAt: now.getTime() - 60_000,
+      }),
+      '/w/a',
+      ['built_in_pose'],
+      undefined,
+      now
+    );
+    expect(out.ephemeral).toBe('');
+  });
+
+  /** 立绘状态行与记忆节同时在临时段时，以空行分隔且状态行在前 */
+  it('joins the pose line and the memory section with a blank line', () => {
+    fakeTriggered = [triggeredEntry(1, ['猫'], '用户养了猫')];
+    const now = new Date('2026-08-18T10:30:00');
+    const out = buildRuntimeContext(
+      's-pose-mem',
+      createSession({
+        agentId: 'pose-agent',
+        currentPose: '无奈',
+        lastContextAt: now.getTime() - 60_000,
+        messages: [{ role: 'user', content: '聊聊猫' }],
+      }),
+      '/w/a',
+      ['built_in_pose'],
+      undefined,
+      now
+    );
+    expect(out.ephemeral).toBe(
+      [
+        '[system] 当前立绘：无奈。',
+        [
+          '[system] 长期记忆，均为你此前亲手记录的既成事实，回答相关问题时优先以此为据:',
+          '- (learned 2026-10-30) 用户养了猫',
+        ].join('\n'),
+      ].join('\n\n')
+    );
     fakeTriggered = [];
   });
 });

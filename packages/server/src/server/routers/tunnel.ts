@@ -1,11 +1,4 @@
-/**
- * @fileoverview HTTP routes for Cloudflare Tunnel management.
- *
- * Routes:
- * - POST /api/tunnel/start  - Start the tunnel (async, returns 202 while starting)
- * - POST /api/tunnel/stop   - Stop the tunnel
- * - GET  /api/tunnel/status - Query current tunnel state
- */
+/** @fileoverview Cloudflare Tunnel 管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import {
@@ -22,10 +15,7 @@ import { AppError } from '../../util/errors.js';
 export function createTunnelRouter(): Router {
   const router = Router();
 
-  /**
-   * POST /api/tunnel/start
-   * Start the cloudflared tunnel. Returns immediately with current status.
-   */
+  /** POST /api/tunnel/start，启动 cloudflared 隧道，立即返回当前状态。 */
   router.post(
     '/start',
     asyncHandler('TUNNEL', 'Failed to handle /start', async (_req, res) => {
@@ -46,7 +36,7 @@ export function createTunnelRouter(): Router {
         throw new AppError(500, 'Server is not listening');
       }
 
-      // Fire-and-forget: startTunnel runs async, client polls /status
+      // startTunnel 异步执行不等待，客户端轮询 /status 获取进展
       void startTunnel(addr.port).catch((err: unknown) => {
         Logger.log('TUNNEL', 'Background start failed', err);
       });
@@ -55,10 +45,7 @@ export function createTunnelRouter(): Router {
     })
   );
 
-  /**
-   * POST /api/tunnel/stop
-   * Stop the running cloudflared tunnel.
-   */
+  /** POST /api/tunnel/stop，停止运行中的 cloudflared 隧道。 */
   router.post(
     '/stop',
     asyncHandler('TUNNEL', 'Failed to handle /stop', async (_req, res) => {
@@ -67,10 +54,7 @@ export function createTunnelRouter(): Router {
     })
   );
 
-  /**
-   * GET /api/tunnel/status
-   * Return the current tunnel state and online devices for client polling.
-   */
+  /** GET /api/tunnel/status，返回当前隧道状态与在线设备，供客户端轮询。 */
   router.get('/status', (_req, res) => {
     const current = getTunnelStatus();
     res.json({

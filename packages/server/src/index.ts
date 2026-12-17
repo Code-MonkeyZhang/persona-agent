@@ -1,6 +1,4 @@
-/**
- * @fileoverview Server startup entry point.
- */
+/** @fileoverview 服务端启动入口。 */
 
 import { Command } from 'commander';
 import type { Server } from 'node:http';

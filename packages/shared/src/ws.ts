@@ -1,8 +1,7 @@
 /**
- * WebSocket 消息协议 — desktop 与 server 之间的实时通信契约。
+ * @fileoverview desktop 与 server 之间 WebSocket 消息的实时通信契约。
  *
- * ServerMessage 是 server→client 的 closed union，替换了服务端原来开放的 WSEvent。
- * ClientMessage 是 client→server 的 closed union，让 handleClientMessage 不再需要 as 强转。
+ * ServerMessage 是 server 发给 client 的封闭联合类型，ClientMessage 是 client 发给 server 的封闭联合类型，handleClientMessage 靠它们区分消息，不需要 as 强转。
  */
 
 /** 设备类型，用于设备身份注册 */
@@ -216,8 +215,7 @@ interface AbortedMessage {
 /**
  * App 通知触发的服务端回合开始信号。
  * 服务端在 Agent 循环开始前广播，客户端据此创建 AI 占位气泡并切换为生成状态。
- * 注意：这是 WS 事件，不是存储层消息；存储层的同名概念见 schema.ts 的
- * AppNotificationMessage（role: 'app_notification'），两者刻意区分命名。
+ * 这是 WS 事件，不是存储层消息。存储层的同名概念是 schema.ts 里 role 为 app_notification 的 AppNotificationMessage，两者刻意区分命名。
  */
 interface AppNotificationEvent {
   type: 'app_notification';
@@ -229,8 +227,7 @@ interface AppNotificationEvent {
 /**
  * 定时任务触发的服务端回合开始信号。
  * 服务端在 Agent 循环开始前广播，客户端据此把会话切到生成态，首条 step_complete 现场创建助手气泡。
- * 注意：这是 WS 事件，不是存储层消息；存储层的同名概念见 schema.ts 的
- * TaskTriggerMessage（role: 'task_trigger'），两者刻意区分命名。
+ * 这是 WS 事件，不是存储层消息。存储层的同名概念是 schema.ts 里 role 为 task_trigger 的 TaskTriggerMessage，两者刻意区分命名。
  */
 interface TaskTriggerEvent {
   type: 'task_trigger';
@@ -319,8 +316,8 @@ export interface RunningSessionEntry {
 }
 
 interface RunsSnapshotMessage {
-  /** 连接建立时的运行中会话全量列表，晚接入与重连端据此补态，保留给旧端读取 */
   type: 'runs_snapshot';
+  /** 连接建立时的运行中会话全量列表，晚接入与重连端据此补态，保留给旧端读取 */
   sessionIds: string[];
   /** 带归属的同一份全量，新端据此维护 Agent 级运行集合 */
   runs: RunningSessionEntry[];
@@ -330,7 +327,7 @@ interface RunsSnapshotMessage {
  * 占用快照推送。
  * 模型报数落账后、压缩落定后、配置变化的刷新与报数缺席的补位各推一次，
  * 订阅回执后补推一次当前值，
- * 数字随事件到客户端，前端零计算。source 区分快照跟着哪类事件到达。
+ * 数字随事件到客户端，前端零计算。
  */
 interface ContextUsageEvent {
   type: 'context_usage';

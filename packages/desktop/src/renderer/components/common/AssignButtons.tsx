@@ -1,12 +1,8 @@
-/**
- * @file src/renderer/components/common/AssignButtons.tsx
- * @description 行尾的分配加号与解绑减号按钮
- */
+/** @fileoverview 行尾的分配加号与解绑减号按钮 */
 
 import { Minus, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-/** 行尾分配按钮，方角加号，hover 泛主色 */
 export function AssignButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (
@@ -20,7 +16,6 @@ export function AssignButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** 行尾解绑按钮，圆形减号，hover 泛灰 */
 export function UnassignButton({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
   return (

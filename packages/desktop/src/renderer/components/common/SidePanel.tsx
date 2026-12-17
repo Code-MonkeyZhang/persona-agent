@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/SidePanel.tsx
- * @description 列表详情布局的左栏外壳、列头与空态占位
- */
+/** @fileoverview 列表详情布局的左栏外壳、列头与空态占位 */
 
 import type { ReactNode } from 'react';
 import { FolderOpen, type LucideIcon } from 'lucide-react';
@@ -114,6 +111,17 @@ export function EmptyPane({ text }: { text: string }) {
     <div className="h-full flex-1 overflow-y-auto bg-general-bg">
       <div className="mx-auto max-w-2xl px-6">
         <EmptyHint text={text} />
+      </div>
+    </div>
+  );
+}
+
+/** 右栏没有选中项时的占位，居中一句灰字，设置页的管理面板用 */
+export function DetailPlaceholder({ text }: { text: string }) {
+  return (
+    <div className="min-h-0 min-w-0 flex-1">
+      <div className="flex h-full items-center justify-center text-body text-muted-foreground">
+        {text}
       </div>
     </div>
   );

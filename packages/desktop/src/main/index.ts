@@ -1,6 +1,5 @@
 /**
- * @file main/index.ts
- * @description Electron 主进程入口文件 - 负责应用生命周期管理、单实例锁、窗口创建、托盘驻留和 IPC 通信
+ * @fileoverview Electron 主进程入口文件，负责应用生命周期管理、单实例锁、窗口创建、托盘驻留和 IPC 通信
  */
 
 import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
@@ -17,6 +16,7 @@ import {
   shouldHideOnClose,
   shouldPromptOnClose,
 } from './close-behavior';
+import { isHttpUrl } from './external-url';
 import { TrayController } from './tray';
 import { MiniWindowController } from './mini-window';
 import { registerCacheIpc } from './cache/cache-ipc';
@@ -47,6 +47,33 @@ const { autoUpdater } = pkg;
 
 const isMac = process.platform === 'darwin';
 
+/**
+ * 把外部地址交给系统默认程序，只放行 http 与 https
+ * file 与自定义协议的地址能直接拉起本机程序，来路不可信，一律拒绝
+ * 地址不合规或打开失败都只记日志，不向调用方抛错
+ */
+function openExternal(url: string): Promise<void> {
+  if (!isHttpUrl(url)) {
+    log.warn(`[openExternal] blocked url outside http and https: ${url}`);
+    return Promise.resolve();
+  }
+  log.info(`[openExternal] ${url}`);
+  return shell.openExternal(url).catch((error: unknown) => {
+    log.error(`[openExternal] failed to open ${url}`, error);
+  });
+}
+
+/**
+ * 新窗口请求一律不建窗，地址改交系统浏览器
+ * 主窗口、小窗与小手机里的 webview 共用这一条规则
+ */
+function handleWindowOpen(
+  details: Electron.HandlerDetails
+): Electron.WindowOpenHandlerResponse {
+  void openExternal(details.url);
+  return { action: 'deny' };
+}
+
 // 单实例锁：锁不到说明已有实例在跑，本实例直接退出不初始化任何资源
 if (!app.requestSingleInstanceLock()) {
   log.info('[tray] duplicate launch detected, quitting this instance');
@@ -71,7 +98,6 @@ function bootstrapApp(): void {
   /** 单个日志文件的体积上限，与服务端的 agent-server.log 一致 */
   const LOG_MAX_BYTES = 5 * 1024 * 1024;
 
-  /** 本机服务端的提供方式，HostManager 通过它拿到本机那条连接 */
   const localProvider = new LocalHostProvider();
 
   /** 向所有还活着的窗口推一条消息，镜像变更、连接变更、更新状态、小窗的开关和两项设置都走这里 */
@@ -164,7 +190,9 @@ function bootstrapApp(): void {
     trayController.refreshMenu();
   };
 
-  /** 小窗控制器：开关、位置记忆、悬停显示和小窗置顶在 electron-store，主窗口位置与建窗经依赖注入。开关和两项设置一变就推给所有窗口 */
+  /**
+   * 小窗控制器：开关、位置记忆、悬停显示和小窗置顶在 electron-store，主窗口位置与建窗经依赖注入
+   */
   const miniWindowController = new MiniWindowController({
     store: initStore(),
     getMainWindowBounds: () => mainWindow?.getBounds() ?? null,
@@ -235,7 +263,6 @@ function bootstrapApp(): void {
     if (mainWindow) trayController.showMainWindow();
   });
 
-  /** 应用主入口 */
   app.whenReady().then(async () => {
     // 附件缓存命中读当前连接设备目录，未命中经当前连接地址下载校验落盘
     registerImageProtocol(imageCacheForCurrentHost, () =>
@@ -298,7 +325,6 @@ function bootstrapApp(): void {
 
     electronApp.setAppUserModelId('com.persona.desktop');
 
-    // 监听窗口创建事件，自动优化窗口快捷键
     app.on('browser-window-created', (_, window) => {
       optimizer.watchWindowShortcuts(window);
     });
@@ -474,7 +500,7 @@ function bootstrapApp(): void {
     ipcMain.handle(IPC.APP_QUIT, () => trayController.quit());
 
     // IPC：代理 HTTP 请求，绕过渲染进程的 CORS 限制
-    // 主进程运行在 Node.js 环境，可直接使用全局 fetch，不受浏览器 CORS 策略约束
+    // 主进程运行在 Node.js 环境，可以直接用全局 fetch
     ipcMain.handle(
       IPC.PROXY_FETCH,
       async (_event, url: string, options: ProxyFetchOptions) => {
@@ -501,10 +527,9 @@ function bootstrapApp(): void {
       }
     );
 
-    // IPC：使用系统默认浏览器打开指定 URL
-    ipcMain.handle(IPC.OPEN_EXTERNAL, (_event, url: string) => {
-      return shell.openExternal(url);
-    });
+    ipcMain.handle(IPC.OPEN_EXTERNAL, (_event, url: string) =>
+      openExternal(url)
+    );
 
     ipcMain.handle(IPC.OPEN_PATH, async (_event, filePath: string) => {
       const resolved = filePath.replace(/^~/, homedir());
@@ -556,7 +581,6 @@ function bootstrapApp(): void {
   /**
    * 创建主应用窗口
    * 初始化 BrowserWindow、加载渲染进程内容、配置 WebPreferences
-   * 建好赋给 mainWindow，真关闭时置回 null 并连带关掉小窗
    */
   function createWindow(): BrowserWindow {
     const win = new BrowserWindow({
@@ -587,7 +611,6 @@ function bootstrapApp(): void {
       win.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, false);
     });
 
-    // 窗口准备好显示时触发，此时内部资源已加载完成
     win.on('ready-to-show', () => {
       win.show();
     });
@@ -632,14 +655,16 @@ function bootstrapApp(): void {
       win.on('restore', restoreAppearance);
     }
 
-    // 处理窗口内打开新链接的行为，调用系统默认浏览器打开
-    win.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url);
-      return { action: 'deny' };
-    });
+    win.webContents.setWindowOpenHandler(handleWindowOpen);
 
-    // 根据环境决定加载页面
-    // 开发环境加载 dev server URL，生产环境加载打包后的静态文件
+    /**
+     * 小手机的 webview 开了 allowpopups，页面里的新窗口请求才会送到主进程
+     * guest 的 webContents 要等挂载后才拿得到，挂上同一条规则后 App 页面里的外链交给系统浏览器，不另建窗口
+     */
+    win.webContents.on('did-attach-webview', (_event, guest) =>
+      guest.setWindowOpenHandler(handleWindowOpen)
+    );
+
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
       win.loadURL(process.env['ELECTRON_RENDERER_URL']);
     } else {
@@ -690,10 +715,7 @@ function bootstrapApp(): void {
     });
 
     // 回复里的链接用系统浏览器打开，不在小窗里导航走
-    win.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url);
-      return { action: 'deny' };
-    });
+    win.webContents.setWindowOpenHandler(handleWindowOpen);
 
     // 和主窗口同一个 bundle，地址多一个窗口身份的参数
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {

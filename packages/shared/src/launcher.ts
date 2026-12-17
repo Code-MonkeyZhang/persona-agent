@@ -6,10 +6,9 @@
  * 移动端无法依赖本包，照 sync-shapes 先例手工抄录。
  */
 
-/** 应用 id 的合法形状，小写字母数字加连字符分组，与商城条目 id 同源 */
+/** 与商城条目 id 同源 */
 export const APP_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** 系统槽位 id 的保留形状，slot 前缀后接小写字母开头的词 */
 export const SLOT_ID_PATTERN = /^slot:[a-z][a-z0-9-]*$/;
 
 /** 排列文档，稀疏数组元素是应用 id、槽位 id 或显式空位 */
@@ -32,7 +31,6 @@ export interface WallpaperDoc {
   customs: WallpaperCustom[];
 }
 
-/** launcher_prefs 表的两行键名 */
 export type LauncherPrefKey = 'appOrder' | 'wallpaper';
 
 /** 空位占位 id 的保留前缀，不与应用 id 及 slot 前缀撞名 */
@@ -43,19 +41,13 @@ export interface GridItem {
   id: string;
 }
 
-/**
- * 把补格后的槽位数组转成网格条目，空位按当前下标合成占位 id。
- * 槽位模型到拖拽库模型的唯一桥，两端共用。
- */
+/** 槽位模型到拖拽库模型的唯一桥，两端共用 */
 export function toGridItems(cells: (string | null)[]): GridItem[] {
   return cells.map((id, index) => ({
     id: id ?? `${EMPTY_ID_PREFIX}${index}`,
   }));
 }
 
-/**
- * 把网格条目还原成槽位数组，占位 id 还原为 null，末尾连续空位收掉。
- */
 export function itemsToOrder(items: GridItem[]): (string | null)[] {
   const order = items.map(({ id }) =>
     id.startsWith(EMPTY_ID_PREFIX) ? null : id

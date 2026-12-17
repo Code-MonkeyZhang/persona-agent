@@ -5,7 +5,7 @@
  * 收到全部 Agent，经真实订阅通路驱动 agents_invalidated 与 tools_invalidated
  * 与 session_updated 与 session_deleted 四类信号，断言快照推送与去重与
  * 按主语圈定与防抖收集与清理行为。
- * mock.module 隔离 websocket-server，独立进程运行。
+ * mock.module 隔离 websocket-server 与 MCP 连接池，独立进程运行。
  */
 
 import { describe, it, expect, beforeAll, afterAll, mock } from 'bun:test';
@@ -33,6 +33,20 @@ mock.module('../src/util/paths.js', () => ({
   getAgentMemoryDir: (id: string) => path.join(agentsDir, id, 'memory'),
   getWorkspaceDir: () => path.join(tempDir, 'workspace'),
   getDbPath: () => path.join(tempDir, 'persona.db'),
+}));
+
+// 占用信号不涉及 MCP，连接池换成空实现，引入 http-server 时不再初始化真实的连接池
+mock.module('../src/mcp/pool.js', () => ({
+  initMcpPool: async () => {},
+  setAppNotificationHandler: () => {},
+  listMcpServers: () => [],
+  getMcpServer: () => undefined,
+  getMcpDisplayName: (name: string) => name,
+  getMcpToolsForServer: () => [],
+  getMcpToolLogoUrl: () => undefined,
+  getMcpPromptInfo: () => [],
+  addServer: async () => {},
+  removeServer: async () => {},
 }));
 
 mock.module('../src/server/websocket-server.js', () => ({

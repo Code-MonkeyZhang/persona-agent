@@ -1,26 +1,15 @@
-/**
- * @fileoverview Avatar image processing utility.
- *
- * Decodes via the shared image decode entry, then resizes uploaded avatar
- * images to a fixed 256x256 square, applying center-crop scaling via the
- * `cover` operation.
- */
+/** @fileoverview 头像图片处理工具，把上传的头像统一成 256x256 的 PNG。 */
 
 import { decodeImage } from './image-decode.js';
 
-/** Avatar images are normalized to this square size */
 const AVATAR_SIZE = 256;
 
 /**
- * Process an avatar image buffer into a standardized 256x256 PNG.
- *
- * Decoding goes through the shared decode entry, so an invalid buffer
- * fails as a 400 AppError instead of an opaque 500. Applies center-crop
- * scaling (equivalent to CSS `object-fit: cover`) to produce a square
- * output, and encodes the result as PNG.
- *
- * @param buffer - Raw image bytes in a supported format
- * @returns PNG-encoded Buffer of the 256x256 avatar
+ * 把头像图片字节处理成规范的 256x256 PNG。
+ * 解码走共享的解码入口，无效字节以 400 AppError 失败，而不是含义不明的 500。
+ * 用 cover 操作居中裁切缩放成正方形，效果等同 CSS 的 object-fit: cover，结果编码成 PNG。
+ * @param buffer - 受支持格式的原始图片字节
+ * @returns 256x256 头像的 PNG 字节
  */
 export async function processAvatar(buffer: Buffer): Promise<Buffer> {
   const image = await decodeImage(buffer, 'avatar', 'AVATAR');

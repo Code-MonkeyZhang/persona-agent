@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/ImageAddTile.tsx
- * @description 虚线加号磁贴，点击触发图片选择并读成 dataURL 上抛
- */
+/** @fileoverview 虚线加号磁贴，点击触发图片选择并读成 dataURL 上抛 */
 
 import React from 'react';
 import { Plus } from 'lucide-react';
@@ -15,10 +12,8 @@ interface ImageAddTileProps {
 }
 
 /**
- * 图片添加磁贴：虚线边框 + 加号，尺寸由 width/height 指定。
+ * 图片添加磁贴，尺寸由 width 和 height 指定。
  * 内部持有隐藏的文件 input，选择后由 hook 读取并上抛。
- * @param width - 磁贴宽度
- * @param height - 磁贴高度
  * @param onPick - 拿到原始文件与其 dataURL 的回调
  */
 export const ImageAddTile: React.FC<ImageAddTileProps> = ({

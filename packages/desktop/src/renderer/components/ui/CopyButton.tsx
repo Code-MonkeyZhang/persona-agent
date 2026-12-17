@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/CopyButton.tsx
- * @description 通用复制按钮组件，点击后将文本写入剪贴板并短暂显示勾选图标
- */
+/** @fileoverview 通用复制按钮组件，点击后将文本写入剪贴板并短暂显示勾选图标 */
 
 import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
@@ -22,10 +19,7 @@ interface CopyButtonProps extends Omit<
   children?: (copied: boolean) => React.ReactNode;
 }
 
-/**
- * 复制按钮组件，点击后经 copyText 写入剪贴板，默认 2 秒内显示勾选图标。
- * 不传 children 时默认渲染 Copy/Check 图标切换。
- */
+/** 不传 children 时默认渲染 Copy/Check 图标切换。 */
 export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
   (
     {

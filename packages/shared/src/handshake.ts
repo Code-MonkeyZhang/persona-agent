@@ -1,6 +1,4 @@
-/**
- * @fileoverview 握手契约 — 客户端连接主机前的身份识别。
- */
+/** @fileoverview 握手契约，客户端连接主机前的身份识别。 */
 
 /** GET /api/handshake 的响应，hostId 是主机身份，隧道地址变化不影响它 */
 export interface HandshakeInfo {

@@ -1,6 +1,5 @@
 /**
- * @file stores/settingsStore.ts
- * @description 渲染层界面偏好设置，localStorage 持久化，跨重启保留。小窗的开关、悬停显示和小窗置顶除外，它们的事实在主进程，这里只是镜像
+ * @fileoverview 渲染层界面偏好设置，localStorage 持久化，跨重启保留。小窗的开关、悬停显示和小窗置顶除外，它们的事实在主进程，这里只是镜像
  */
 
 import { create } from 'zustand';
@@ -86,17 +85,17 @@ export const useSettingsStore = create<SettingsStore>()(
         logger.info(`[Settings] mini breath animation: ${enabled}`);
       },
 
-      /** 悬停显示的事实只在主进程，这里只把新值报过去，值等主进程推回来才变，日志也记在主进程 */
+      /** 日志在主进程记，这里不记 */
       setMiniHoverReveal: (enabled) => {
         void window.api?.miniWindow.setHoverReveal(enabled);
       },
 
-      /** 小窗置顶的事实只在主进程，这里只把新值报过去，值等主进程推回来才变，日志也记在主进程 */
+      /** 日志在主进程记，这里不记 */
       setMiniAlwaysOnTop: (enabled) => {
         void window.api?.miniWindow.setAlwaysOnTop(enabled);
       },
 
-      /** 小窗的开关只在主进程，开走切换，关走隐藏，值等主进程推回来才变 */
+      /** 开走切换，关走隐藏 */
       setMiniOpen: (open) => {
         const mini = window.api?.miniWindow;
         if (!mini) return;

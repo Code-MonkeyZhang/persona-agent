@@ -1,8 +1,6 @@
 /**
- * @fileoverview WebSocket server for real-time event broadcasting.
- *
- * Clients connect, subscribe to sessionIds, and receive events.
- * This module only handles broadcasting - no chat triggering.
+ * @fileoverview 实时事件广播的 WebSocket 服务端
+ * 客户端连上后订阅 session 并接收事件，本模块只管广播，不负责触发聊天
  */
 
 import { WebSocket, WebSocketServer } from 'ws';
@@ -49,7 +47,6 @@ const clients = new Map<string, WebSocketClient>();
 let wss: WebSocketServer | null = null;
 let probeTimer: ReturnType<typeof setInterval> | null = null;
 let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
-/** 变更流订阅是否生效，防止重复初始化造成重复推送 */
 let changeSubscribed = false;
 /** viewed 消息的处理回调，由 http-server 装配时注入以访问 sessionManagers */
 let viewedHandler: ((sessionId: string) => void) | null = null;
@@ -58,20 +55,11 @@ let contextUsageProvider:
   | ((sessionId: string) => import('@persona/shared').UsageSnapshot | null)
   | null = null;
 
-/**
- * 注入 viewed 消息的处理回调。
- *
- * 本模块不持有 sessionManagers，未读清除的落库能力经此回调由装配方提供。
- */
+/** 未读清除的落库经此回调由装配方完成 */
 export function setViewedHandler(handler: (sessionId: string) => void): void {
   viewedHandler = handler;
 }
 
-/**
- * 注入占用快照补态回调。
- *
- * 订阅回执后补推一次当前快照，中途接入端立即拿到数字。
- */
 export function setContextUsageProvider(
   provider: (
     sessionId: string
@@ -84,7 +72,7 @@ export function initWebSocket(server: import('http').Server): WebSocketServer {
   const instance = new WebSocketServer({ noServer: true });
   wss = instance;
 
-  // Manually route /ws upgrades so non-/ws paths (e.g. /apps/) are not rejected
+  // 手动接管 /ws 的 upgrade，非 /ws 的路径例如 /apps/ 不会被拒掉
   server.on('upgrade', (req, socket, head) => {
     const idx = req.url ? req.url.indexOf('?') : -1;
     const pathname = idx !== -1 ? req.url!.slice(0, idx) : req.url;
@@ -297,9 +285,6 @@ function handleClientDisconnect(client: WebSocketClient): void {
   }
 }
 
-/**
- * 向除 sender 外的所有已连接客户端广播消息。
- */
 function broadcastToOthers(
   sender: WebSocketClient,
   event: ServerMessage
@@ -340,7 +325,6 @@ export function broadcastToAll(event: ServerMessage): void {
   }
 }
 
-/** 返回当前已注册的在线设备列表 */
 export function getOnlineDevices(): Array<{
   deviceId: string;
   deviceType: DeviceType;

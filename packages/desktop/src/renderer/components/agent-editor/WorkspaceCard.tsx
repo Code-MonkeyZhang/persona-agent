@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/WorkspaceCard.tsx
- * @description 工作空间卡片，默认工作目录选择
- */
+/** @fileoverview 工作空间卡片，默认工作目录选择 */
 
 import React from 'react';
 import { Folder } from 'lucide-react';
@@ -15,7 +12,6 @@ interface WorkspaceCardProps {
   onChange: (path: string | undefined) => void;
 }
 
-/** 工作空间卡片：默认工作目录选择 */
 export const WorkspaceCard: React.FC<WorkspaceCardProps> = ({
   value,
   onChange,

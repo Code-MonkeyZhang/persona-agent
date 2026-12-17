@@ -1,6 +1,5 @@
 /**
- * @file stores/appPanelStore.ts
- * @description 小手机预览屏的领域状态。
+ * @fileoverview 小手机预览屏的领域状态。
  * 管理 Agent App 清单加载与当前打开的应用，面板可见性与宽度归 viewStore。
  */
 

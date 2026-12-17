@@ -1,9 +1,8 @@
 /**
- * @fileoverview OAuthClientProvider implementation for MCP remote servers.
+ * @fileoverview MCP 远程服务器的 OAuthClientProvider 实现。
  *
- * Each remote MCP server gets its own provider instance bound to persistent storage.
- * When SDK requires a browser redirect, the authorization URL is saved to a field
- * instead of opening the browser directly — the pool layer handles browser launching.
+ * 每个远程 MCP 服务器各有一个 provider 实例，绑定各自的持久化存储。
+ * SDK 要求跳转浏览器授权时只把授权地址存进字段，浏览器拉起由 pool 层负责。
  */
 
 import type {
@@ -20,15 +19,11 @@ export class McpOAuthProvider implements OAuthClientProvider {
   private serverName: string;
   private filePath: string;
 
-  /**
-   * Set by setRedirectUrl() after the callback server starts.
-   * The port is unknown until the server binds to a random port.
-   */
+  /** 由 setRedirectUrl() 在回调服务器起好之后写入，在那之前端口号是未知的。 */
   private _redirectUrl: string | undefined;
 
   /**
-   * Saved by redirectToAuthorization().
-   * The pool layer reads this via getAuthorizationUrl() to open the browser.
+   * 由 redirectToAuthorization() 写入，pool 层经 getAuthorizationUrl() 读走并拉起浏览器。
    */
   private _authorizationUrl: string | undefined;
 
@@ -52,34 +47,39 @@ export class McpOAuthProvider implements OAuthClientProvider {
   }
 
   clientInformation(): OAuthClientInformationMixed | undefined {
-    return storage.loadClientInfo(this.filePath, this.serverName);
+    return storage.loadEntry(this.filePath, this.serverName).clientInfo;
   }
 
   saveClientInformation(clientInformation: OAuthClientInformationMixed): void {
-    storage.saveClientInfo(this.filePath, this.serverName, clientInformation);
+    storage.saveEntry(
+      this.filePath,
+      this.serverName,
+      { clientInfo: clientInformation },
+      'client info'
+    );
   }
 
   tokens(): OAuthTokens | undefined {
-    return storage.loadTokens(this.filePath, this.serverName);
+    return storage.loadEntry(this.filePath, this.serverName).tokens;
   }
 
   saveTokens(tokens: OAuthTokens): void {
-    storage.saveTokens(this.filePath, this.serverName, tokens);
+    storage.saveEntry(this.filePath, this.serverName, { tokens }, 'tokens');
   }
 
   codeVerifier(): string {
-    return storage.loadCodeVerifier(this.filePath, this.serverName) ?? '';
+    return storage.loadEntry(this.filePath, this.serverName).codeVerifier ?? '';
   }
 
   saveCodeVerifier(codeVerifier: string): void {
-    storage.saveCodeVerifier(this.filePath, this.serverName, codeVerifier);
+    storage.saveEntry(
+      this.filePath,
+      this.serverName,
+      { codeVerifier },
+      'code verifier'
+    );
   }
 
-  /**
-   * Called by SDK when user needs to visit the authorization page.
-   * Instead of opening the browser here, we save the URL for the pool
-   * layer to pick up and handle browser launching.
-   */
   redirectToAuthorization(authorizationUrl: URL): void {
     this._authorizationUrl = authorizationUrl.toString();
     Logger.log(
@@ -88,15 +88,12 @@ export class McpOAuthProvider implements OAuthClientProvider {
     );
   }
 
+  /**
+   * SDK 要求的接口。按范围清理尚未实现，任何 scope 都清掉该服务的全部凭证。
+   */
   invalidateCredentials(
-    scope: 'all' | 'client' | 'tokens' | 'verifier' | 'discovery'
+    _scope: 'all' | 'client' | 'tokens' | 'verifier' | 'discovery'
   ): void {
-    if (scope === 'all') {
-      storage.clearOAuthData(this.filePath, this.serverName);
-      return;
-    }
-    // Partial scope clearing will be implemented in Stage 6.
-    // For now, fall through to full clear.
     storage.clearOAuthData(this.filePath, this.serverName);
   }
 

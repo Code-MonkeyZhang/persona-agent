@@ -1,9 +1,7 @@
 /**
- * @file 聊天区文件拖放捕获
- * 机制照 dsh：dragenter 与 dragleave 用计数器配对，dragover 里用 dropEffect 表达可否接收，
- * drop 与 window dragend 双路归零兜底，非文件拖拽直接放行浏览器原生行为
- * 挂载照 cindy：同一组处理器展开到多个容器元素共用一个计数器，这里挂消息 pane 与输入浮层两处
- * 另设 window 级守卫对文件拖拽静默 preventDefault，捕获面外松手不会被浏览器当作打开文件
+ * @fileoverview 聊天区文件拖放捕获
+ * 机制照 dsh，dragenter 与 dragleave 用计数器配对，dragover 里用 dropEffect 表达可否接收，drop 与 window dragend 双路归零兜底，非文件拖拽直接放行浏览器原生行为。
+ * 挂载照 cindy，同一组处理器展开到多个容器元素共用一个计数器，这里挂消息 pane 与输入浮层两处。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { logger } from '../lib/logger';
@@ -49,7 +47,7 @@ export function useChatDrop({ canAccept, onDropFiles }: UseChatDropOptions) {
     };
   }, []);
 
-  /** 处理器每次渲染生成新对象，展开到多个容器共用同一个计数器 */
+  /** 处理器随依赖变化重建，展开到多个容器共用同一个计数器 */
   const bind = useCallback(
     () => ({
       onDragEnter: (e: React.DragEvent) => {

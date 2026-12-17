@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/platform.ts
- * @description 平台检测工具，判断当前运行环境为 macOS/Windows/Linux
+ * @fileoverview 平台检测工具，判断当前运行环境为 macOS/Windows/Linux，另外给出 persona-agent 数据目录的几个固定路径。
  */
 const platform = window.electron?.process?.platform;
 

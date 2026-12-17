@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/common/SettingRow.tsx
- * @description 通用设置行组件，提供左标签 + 右控件的统一布局
- */
+/** @fileoverview 通用设置行组件，提供左标签 + 右控件的统一布局 */
 
 import type { ReactNode } from 'react';
 import { LabelWithTooltip } from './LabelWithTooltip';
@@ -20,8 +17,7 @@ interface SettingRowProps {
 }
 
 /**
- * 设置行组件，左侧显示标签和描述，右侧放置控件。
- * 提供 tooltip 时标签由 LabelWithTooltip 渲染并附带帮助提示。
+ * 左侧显示标签和描述，右侧放置控件，提供 tooltip 时标签附带帮助提示。
  * @param label - 设置项标签
  * @param desc - 可选的描述内容，可以是一段文字，也可以是带状态图标的节点
  * @param descClassName - 描述文字的额外 className

@@ -1,9 +1,4 @@
-/**
- * @fileoverview HTTP routes for full sync.
- *
- * Routes:
- * - GET /api/sync/snapshot - Full mirror for cold-start clients
- */
+/** @fileoverview 全量同步的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { buildSnapshot } from '../../sync/sync-service.js';
@@ -14,7 +9,7 @@ export function createSyncRouter(): Router {
   const router = Router();
 
   /**
-   * GET /api/sync/snapshot - Full mirror for cold-start clients
+   * GET /api/sync/snapshot，为冷启动客户端提供全量镜像。
    *
    * 构建代价随库增长，日志记录会话数与耗时便于排查慢查询。
    *

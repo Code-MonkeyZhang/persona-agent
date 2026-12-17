@@ -1,10 +1,7 @@
 /**
- * @fileoverview pi-ai 0.80 改成了实例化 API，本文件维护全局唯一的 `Models` 集合。
- *
- * pi-ai 0.80 把全局函数 `stream` / `getModel` / `getModels` / `completeSimple`
- * 全部下沉到 `Models` 接口的实例方法上。本项目只在 server 进程内共享一个实例，
- * 注册所有内置供应商；凭证仍由 `auth/store.ts` 自己管理，调用时通过
- * `options.apiKey` 显式传入，不走 pi-ai 的 `CredentialStore`。
+ * @fileoverview 维护 server 进程内全局唯一的 pi-ai `Models` 集合。
+ * pi-ai 0.80 的 `stream` / `getModel` / `getModels` / `completeSimple` 都是 `Models` 接口的实例方法。
+ * 凭证仍由 `auth/store.ts` 自己管理，调用时通过 `options.apiKey` 显式传入，不走 pi-ai 的 `CredentialStore`。
  */
 
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';

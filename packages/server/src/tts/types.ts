@@ -1,32 +1,24 @@
-/**
- * @fileoverview TTS type definitions, constants, and preset voices.
- */
+/** @fileoverview TTS 的类型、常量与预设音色。 */
 
-import type { ClonedVoice, TtsModel, VoiceOption } from '@persona/shared';
+import type { TtsModel, VoiceOption } from '@persona/shared';
 
-// 线上 DTO 已迁移至 @persona/shared
-export type { TtsModel, ClonedVoice, VoiceOption } from '@persona/shared';
+// 线上 DTO 在 @persona/shared，配置形状与线上传输同源，存储与路由共用这一份
+export type {
+  TtsModel,
+  ClonedVoice,
+  VoiceOption,
+  TtsConfig,
+} from '@persona/shared';
 
-/**
- * TTS 配置，存储与线上传输共用同一形状。
- * summaryThreshold 原存于 config.yaml，现已搬迁至此。
- */
-export interface TtsConfig {
-  apiKey: string;
-  model: string;
-  clonedVoices: ClonedVoice[];
-  summaryThreshold: number;
-}
-
-/** TTS models supported by MiniMax (Speech 2.8 only — Token Plan compatible) */
+/** MiniMax 支持的 TTS 模型，只有 Speech 2.8，兼容 Token Plan。 */
 export const TTS_MODELS: TtsModel[] = [
   { id: 'speech-2.8-hd', name: 'Speech 2.8 HD' },
   { id: 'speech-2.8-turbo', name: 'Speech 2.8 Turbo' },
 ];
 
 /**
- * 54 preset voices (Chinese Mandarin).
- * Source: https://platform.minimaxi.com/docs/faq/system-voice-id
+ * 58 个预设音色，中文普通话。
+ * 来源 https://platform.minimaxi.com/docs/faq/system-voice-id
  */
 export const PRESET_VOICES: VoiceOption[] = [
   {

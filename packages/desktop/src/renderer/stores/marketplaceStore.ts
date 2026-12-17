@@ -1,10 +1,7 @@
 /**
- * @file stores/marketplaceStore.ts
- * @description 商城系统统一状态。承载三类商品(Skill / MCP / Agent)的浏览清单、安装态，
- * 以及设置页管理所需的 Skill 列表与卸载。
- *
- * 安装语义：商城的唯一入口是左下角罗盘，安装一律入全局池，不再自动分配给某个 Agent；
- * 用户装完后自行去各 Agent 的工具页/技能页勾选。Agent 安装特殊：克隆出新 Agent 并切换过去。
+ * @fileoverview 商城系统的统一状态，承载 Skill、MCP、Agent 三类商品的浏览清单、安装态，以及设置页管理所需的 Skill 列表与卸载。
+ * 商城的唯一入口是左下角罗盘，安装一律入全局池，不自动分配给某个 Agent，用户装完后自行去各 Agent 的工具页或技能页勾选。
+ * Agent 安装特殊，克隆出新 Agent 并切换过去。
  */
 
 import { create } from 'zustand';
@@ -33,25 +30,25 @@ import { toast } from './toastStore';
 import i18n from '../i18n';
 
 interface MarketplaceStore {
-  // —— 浏览: Skill ——
+  // 浏览：Skill
   skillEntries: SkillMarketplaceItem[];
   skillInstalled: Set<string>;
   skillLoading: boolean;
   skillError: string | null;
-  // —— 浏览: MCP ——
+  // 浏览：MCP
   mcpEntries: McpMarketplaceItem[];
   mcpInstalled: Set<string>;
   mcpLoading: boolean;
   mcpError: string | null;
-  // —— 浏览: Agent ——
+  // 浏览：Agent
   agentEntries: AgentMarketplaceItem[];
   agentInstalledSources: Set<string>;
   agentLoading: boolean;
   agentError: string | null;
-  // 正在安装的文件夹名集合（三类共用，驱动卡片的"安装中"态）
+  // 正在安装的文件夹名集合，三类共用，驱动卡片的"安装中"态
   installing: Set<string>;
 
-  // —— 管理: Skill ——
+  // 管理：Skill
   skillsManage: SkillInfo[];
   skillsManageLoading: boolean;
   skillsManageError: string | null;

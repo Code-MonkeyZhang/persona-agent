@@ -1,12 +1,9 @@
-/**
- * @fileoverview Public API for the auth module.
- */
+/** @fileoverview auth 模块的公开 API。 */
 
 export {
   setAuth,
   deleteAuth,
   getAuth,
   listProvidersWithAuth,
-  hasAuth,
 } from './store.js';
 export type { Provider, Auth } from './types.js';

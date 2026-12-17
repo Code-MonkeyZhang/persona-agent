@@ -1,12 +1,7 @@
 /**
- * @file src/renderer/components/shell/AgentSidebar.tsx
- * @description 左侧 Agent 列表侧边栏，展示所有 Agent 头像、添加按钮、小窗入口、设备入口、远程访问入口和设置入口。
- * 选中态使用 framer-motion 共享布局动画，切换 Agent 时白色卡片和蓝色竖条弹性滑动，新建 Agent 时滑到添加按钮。
- * 名下有会话运行的头像外挂全圈呼吸运行圈，数据来自运行族广播维护的 runningAgents。
- * 两颗连接入口用图标本身的颜色做指示：设备图标跟当前连接且本机恒灰，路由器图标跟本机隧道的四态。
- * 底部齿轮在有新版本或下载完成时右上角亮未读点，数据来自 updateStore。
- * 启动引导期间只渲染真实角色，不为引导造预览条目。首次打开不可跳过，头像点击不响应，加号与底部入口不渲染。
- * 主动打开时任何入口都先关引导再走原来的路。高亮只落在主角对应的真实角色上，主角还是模板预览时谁也不高亮。
+ * @fileoverview 左侧 Agent 列表侧边栏，从上到下是 Agent 头像、添加按钮、小窗、商城、设备、远程访问和设置入口，启动引导期间只渲染真实角色，不为引导造预览条目。
+ * 选中高亮用 framer-motion 共享布局动画弹性滑动，名下有会话运行的头像外挂呼吸运行圈，数据来自运行族广播维护的 runningAgents，底部齿轮有新版本或下载完成时亮未读点，数据来自 updateStore。
+ * 设备与远程访问两颗入口用图标颜色指示连接状态。
  */
 import React, { useState } from 'react';
 import {
@@ -49,7 +44,6 @@ const springTransition = {
 /** 选中态白色卡片与蓝色竖条，layoutId 让高亮在 Agent 头像与添加按钮之间弹性滑动 */
 const SelectedHighlight: React.FC = () => (
   <>
-    {/* 选中态白色卡片，通过 layoutId 在 Agent 头像与添加按钮之间弹性滑动 */}
     <motion.div
       layoutId="agent-selected-bg"
       transition={springTransition}
@@ -71,7 +65,7 @@ const connToneClass: Record<ConnTone, string> = {
   idle: 'text-muted-foreground',
   ok: 'text-green-500',
   busy: 'text-yellow-500',
-  error: 'text-red-500',
+  error: 'text-destructive',
 };
 
 /** 路由图标的隧道状态档位，灰为未启动，橙为地址不可达，黄为等手机，绿为全就绪 */
@@ -115,10 +109,6 @@ function deriveTunnelIconStatus(
   return 'all_good';
 }
 
-/**
- * Agent 列表侧边栏组件，渲染 Agent 头像列表并提供切换和添加操作。
- * 选中 Agent 时通过 framer-motion layoutId 实现弹性滑动切换动画。
- */
 export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   const { t } = useTranslation();
   const { agents, currentAgent, switchAgent, unreadAgentIds } = useAgentStore();
@@ -130,7 +120,6 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   );
   /** 新建 Agent 时选中态让给添加按钮，只订阅这一个布尔值，草稿字段的输入不重渲染本组件 */
   const isCreating = useViewStore((s) => s.agentDraft?.agentId === null);
-  /** 引导打开时只读不写，主角只在第一页换 */
   const landingMode = useViewStore((s) => s.landing.mode);
   const landingStatus = useViewStore((s) => s.landing.status);
   const landingCharacter = useViewStore((s) => s.landing.character);
@@ -163,10 +152,6 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
         ? 'busy'
         : 'error';
 
-  /**
-   * 路由图标的取色由隧道状态、健康度与手机在线合成。
-   * 未启动恒灰，跑通后按健康度与手机在线分橙黄绿。
-   */
   const tunnelIcon =
     tunnelIconConfig[
       deriveTunnelIconStatus(tunnelStatus, tunnelHealth, mobileOnline)
@@ -190,6 +175,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
 
   /**
    * 点击 Agent 头像切换到对应 Agent，如果在非聊天视图则同时切回聊天。编辑期间经离开守卫。
+   * 切换成功后主内容区换了 Agent，手机预览屏盖着时顺带让它露出来。
    * 首次打开时不响应并落日志，主动打开时先关引导。
    */
   const handleAgentClick = (id: string) => {
@@ -204,7 +190,9 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
       if (currentView !== 'chat') {
         setView('chat');
       }
-      void switchAgent(id);
+      void switchAgent(id).then((agent) => {
+        if (agent) useViewStore.getState().revealMainContent();
+      });
     });
   };
 
@@ -214,7 +202,6 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
     requestLeaveAgentEditor(() => openAgentEditor(null));
   };
 
-  /** 切换到设置视图 */
   const handleOpenSettings = () => {
     leaveLanding();
     setView('settings');
@@ -245,7 +232,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                 >
                   {isSelected && <SelectedHighlight />}
                   <div className="relative z-10 inline-flex">
-                    {/* 运行圈外扩 3pt 绝对定位，全圈呼吸，运行族广播起停 */}
+                    {/* 运行圈外扩 3px 绝对定位，全圈呼吸，运行族广播起停 */}
                     {isRunning && (
                       <svg
                         viewBox="0 0 46 46"
@@ -276,7 +263,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
           {!firstRun && (
             <button
               onClick={handleAddClick}
-              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-accent"
+              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-muted"
             >
               {isCreating && <SelectedHighlight />}
               <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">

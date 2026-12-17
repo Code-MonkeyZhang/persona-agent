@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for tools module.
- */
+/** @fileoverview 工具模块的对外出口。 */
 
 export type { ToolResult, Tool } from './base.js';
 
@@ -27,7 +25,6 @@ export {
   toFullName,
   splitFullName,
   type BuiltinToolDeps,
-  type ToolsetDefinition,
 } from './builtin-toolsets.js';
 
 export {
@@ -41,9 +38,6 @@ export {
   toolRegistry,
   pickDisplayText,
   type RegistryEntry,
-  type RegistryEntryMeta,
-  type RegistryFunction,
   type ToolEntryKind,
-  type ToolEntryStatus,
   type DisplayLang,
 } from './registry.js';

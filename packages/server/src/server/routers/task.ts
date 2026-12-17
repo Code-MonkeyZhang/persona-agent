@@ -1,14 +1,5 @@
 /**
- * @fileoverview HTTP routes for the scheduled tasks of one agent.
- *
- * Routes:
- * - GET    /api/agents/:agentId/tasks             - List tasks
- * - POST   /api/agents/:agentId/tasks             - Create task
- * - PUT    /api/agents/:agentId/tasks/:id         - Update task
- * - PUT    /api/agents/:agentId/tasks/:id/enabled - Turn a task on or off
- * - POST   /api/agents/:agentId/tasks/:id/run     - Run a task now
- * - DELETE /api/agents/:agentId/tasks/:id         - Delete task
- *
+ * @fileoverview 单个 Agent 定时任务的 HTTP 路由，挂在 /api/agents/:agentId/tasks 下。
  * 校验只在服务端做，每一次拒绝都带错误码，表单拿码查自己的语言文件。
  */
 
@@ -70,7 +61,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
   /**
    * 校验并收窄请求体。
    * 先过 shared 的 zod 形状，再过时间上的合法性，最后看绑定的会话在不在。
-   * 任一层不过抛 AppError 400，消息用校验函数给的英文句子，code 用它给的错误码。
+   * 任一层不过抛 AppError 400，消息是英文句子，code 用 TASK_ERROR_CODES 里对应的错误码。
    */
   function parseTaskDraft(req: Request, agentId: string): TaskDraft {
     const parsed = TaskDraftSchema.safeParse(req.body);
@@ -96,6 +87,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     return parsed.data;
   }
 
+  /** GET /api/agents/:agentId/tasks - 列出这个 Agent 的全部定时任务 */
   router.get(
     '/',
     asyncHandler('TASK', 'Error listing tasks', (req, res) => {
@@ -103,6 +95,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     })
   );
 
+  /** POST /api/agents/:agentId/tasks - 新建定时任务 */
   router.post(
     '/',
     asyncHandler('TASK', 'Error creating task', (req, res) => {
@@ -123,6 +116,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     })
   );
 
+  /** PUT /api/agents/:agentId/tasks/:id - 修改定时任务 */
   router.put(
     '/:id',
     asyncHandler('TASK', 'Error updating task', (req, res) => {
@@ -137,6 +131,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     })
   );
 
+  /** PUT /api/agents/:agentId/tasks/:id/enabled - 打开或关闭定时任务 */
   router.put(
     '/:id/enabled',
     asyncHandler('TASK', 'Error toggling task', (req, res) => {
@@ -153,6 +148,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     })
   );
 
+  /** POST /api/agents/:agentId/tasks/:id/run - 立刻运行一次定时任务 */
   router.post(
     '/:id/run',
     asyncHandler('TASK', 'Error running task', (req, res) => {
@@ -168,6 +164,7 @@ export function createTaskRouter(sessionManagers: SessionManagersMap): Router {
     })
   );
 
+  /** DELETE /api/agents/:agentId/tasks/:id - 删除定时任务 */
   router.delete(
     '/:id',
     asyncHandler('TASK', 'Error deleting task', (req, res) => {

@@ -1,7 +1,4 @@
-/**
- * @file components/ui/SegmentedControl.tsx
- * @description 几项里选一项的分段控件，样式照通用设置里选语言的那一排
- */
+/** @fileoverview 几项里选一项的分段控件 */
 
 import { cn } from '../../lib/utils';
 

@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/Switch.tsx
- * @description 开关组件，基于 @radix-ui/react-switch 封装
- */
+/** @fileoverview 开关组件，基于 @radix-ui/react-switch 封装 */
 
 import * as React from 'react';
 import * as SwitchPrimitives from '@radix-ui/react-switch';

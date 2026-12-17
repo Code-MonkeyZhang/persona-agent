@@ -1,13 +1,14 @@
 /**
- * @file 设备管理页，设备清单浮层的管理入口进来。
- * 上半是设备条目，名字与地址旁的铅笔就地编辑，垃圾桶在行尾删除。
- * 下方新建连接按握手 hostId 认主机，连过的机器更新地址，没连过的建立新条目。
- * 连接过程按地址可达、握手识别、条目落位、切换同步推进，失败保留输入内容。
+ * @fileoverview 设备管理页，设备清单浮层的管理入口进来。
+ * 上半是设备条目，下方新建连接。
+ * 连接过程按地址可达、握手识别、条目落位、切换同步推进。
  */
 import { useState } from 'react';
-import { Plus, Loader2, X, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { StatusDot } from '../ui/StatusDot';
+import { ModalShell } from '../common/ModalShell';
+import { InlineEdit } from '../ui/InlineEdit';
 import { toast } from '../../stores/toastStore';
 import {
   useConnectionStore,
@@ -17,13 +18,15 @@ import {
   type ConnectError,
 } from '../../stores/connectionStore';
 import { deviceStatusDot } from './DeviceListPopover';
+import { Input } from '../ui/Input';
+import { Button } from '../ui/Button';
+import { ActionButton } from '../ui/ActionButton';
 
 interface DeviceManageModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-/** 新建连接失败原因到提示文案的映射 */
 const CONNECT_ERROR_KEYS: Record<ConnectError, string> = {
   unreachable: 'device.toast.unreachable',
   handshake_failed: 'device.toast.handshakeFailed',
@@ -53,69 +56,48 @@ export function DeviceManageModal({ isOpen, onClose }: DeviceManageModalProps) {
   };
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/20 z-40" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center">
-        <div
-          className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-6 pt-6 pb-0">
-            <div className="flex items-center justify-between">
-              <h3 className="text-foreground">
-                {t('server.deviceManageTitle')}
-              </h3>
-              <button
-                onClick={onClose}
-                className="p-1 hover:bg-secondary rounded text-muted-foreground"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('server.deviceManageTitle')}
+    >
+      <div className="space-y-6">
+        <DeviceSection />
+
+        {/* 新建连接：握手 hostId 认主机，旧设备更新地址，新设备建立条目 */}
+        <section>
+          <div className="text-xs text-muted-foreground mb-2">
+            {t('device.newConnect')}
+          </div>
+          <div className="rounded-[16px] border border-border bg-white p-4">
+            <div className="flex gap-2">
+              <Input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleConnect()}
+                placeholder={t('device.addressPlaceholder')}
+                className="flex-1 min-w-0"
+              />
+              <Button
+                onClick={handleConnect}
+                disabled={!address.trim()}
+                loading={pending}
+                icon={<Plus className="w-3.5 h-3.5" />}
+                size="sm"
+                className="shrink-0 rounded-lg px-4"
               >
-                <X className="w-5 h-5" />
-              </button>
+                {t('device.connectAction')}
+              </Button>
             </div>
+            {connectError && (
+              <p className="text-xs text-destructive mt-2">
+                {t(CONNECT_ERROR_KEYS[connectError])}
+              </p>
+            )}
           </div>
-
-          <div className="mt-4 overflow-y-auto px-6 pb-6 space-y-6">
-            {/* 设备条目：地址就在行内可看可改，不用进二级层 */}
-            <DeviceSection />
-
-            {/* 新建连接：握手 hostId 认主机，旧设备更新地址，新设备建立条目 */}
-            <section>
-              <div className="text-xs text-muted-foreground mb-2">
-                {t('device.newConnect')}
-              </div>
-              <div className="rounded-[16px] border border-border bg-white p-4">
-                <div className="flex gap-2">
-                  <input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleConnect()}
-                    placeholder={t('device.addressPlaceholder')}
-                    className="flex-1 min-w-0 text-sm rounded-lg border border-border bg-white px-3 py-2 outline-none focus:ring-1 focus:ring-primary/40"
-                  />
-                  <button
-                    onClick={handleConnect}
-                    disabled={!address.trim() || pending}
-                    className="shrink-0 text-sm px-4 rounded-lg bg-primary text-primary-foreground disabled:opacity-50 flex items-center gap-1.5"
-                  >
-                    {pending ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Plus className="w-3.5 h-3.5" />
-                    )}
-                    {t('device.connectAction')}
-                  </button>
-                </div>
-                {connectError && (
-                  <p className="text-xs text-red-500 mt-2">
-                    {t(CONNECT_ERROR_KEYS[connectError])}
-                  </p>
-                )}
-              </div>
-            </section>
-          </div>
-        </div>
+        </section>
       </div>
-    </>
+    </ModalShell>
   );
 }
 
@@ -135,7 +117,6 @@ function DeviceSection() {
   const updateDeviceAddress = useConnectionStore((s) => s.updateDeviceAddress);
 
   useDeviceProbing();
-  /** 行内编辑态，field 区分正在改名字还是改地址 */
   const [editing, setEditing] = useState<{
     hostId: string;
     field: 'name' | 'address';
@@ -194,22 +175,19 @@ function DeviceSection() {
                 <div className="flex-1 min-w-0">
                   {editingThis === 'name' ? (
                     <div className="flex gap-1.5">
-                      <input
-                        autoFocus
+                      <InlineEdit
                         value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commit();
-                          if (e.key === 'Escape') setEditing(null);
-                        }}
+                        onChange={setDraft}
+                        onConfirm={commit}
+                        onCancel={() => setEditing(null)}
                         className="flex-1 min-w-0 text-sm rounded-lg border border-border bg-white px-2 py-1 outline-none focus:ring-1 focus:ring-primary/40"
                       />
-                      <button
+                      <ActionButton
                         onClick={commit}
-                        className="shrink-0 text-xs px-2.5 rounded-lg bg-primary text-primary-foreground"
+                        className="shrink-0 rounded-lg text-xs"
                       >
                         {t('device.save')}
-                      </button>
+                      </ActionButton>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5 min-w-0">
@@ -240,7 +218,7 @@ function DeviceSection() {
                   <button
                     onClick={() => handleRemove(device.hostId)}
                     title={t('device.delete')}
-                    className="shrink-0 p-1 rounded text-red-500/80 hover:text-red-500 transition-colors"
+                    className="shrink-0 p-1 rounded text-destructive/80 hover:text-destructive transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -254,23 +232,20 @@ function DeviceSection() {
                 </div>
               ) : editingThis === 'address' ? (
                 <div className="pl-[26px] flex gap-1.5">
-                  <input
-                    autoFocus
+                  <InlineEdit
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') commit();
-                      if (e.key === 'Escape') setEditing(null);
-                    }}
+                    onChange={setDraft}
+                    onConfirm={commit}
+                    onCancel={() => setEditing(null)}
                     placeholder={t('device.addressPlaceholder')}
                     className="flex-1 min-w-0 text-xs font-mono rounded-lg border border-border bg-white px-2 py-1 outline-none focus:ring-1 focus:ring-primary/40"
                   />
-                  <button
+                  <ActionButton
                     onClick={commit}
-                    className="shrink-0 text-xs px-2.5 rounded-lg bg-primary text-primary-foreground"
+                    className="shrink-0 rounded-lg text-xs"
                   >
                     {t('device.save')}
-                  </button>
+                  </ActionButton>
                 </div>
               ) : (
                 <div className="pl-[26px] space-y-0.5">
@@ -308,7 +283,7 @@ function DeviceSection() {
   );
 }
 
-/** 上次连接时间的相对文案，久远或未知时不显示 */
+/** 上次连接时间的相对文案，没有记录时返回空串 */
 function formatLastConnected(
   ts: number | null,
   t: (key: string, options?: Record<string, unknown>) => string

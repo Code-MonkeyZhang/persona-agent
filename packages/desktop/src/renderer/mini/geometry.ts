@@ -1,6 +1,5 @@
 /**
- * @file mini/geometry.ts
- * @description 小窗渲染层自己的几何常量。宽高不在这里，在 @shared/mini-window，主进程建窗也用那份
+ * @fileoverview 小窗渲染层自己的几何常量。宽高不在这里，在 @shared/mini-window，主进程建窗也用那份
  */
 
 import { MINI_WINDOW } from '@shared/mini-window';

@@ -3,6 +3,7 @@ import { startTunnel, stopTunnel, getTunnelStatus } from '@/lib/api';
 
 /**
  * Stub window.api so getBaseUrl() resolves to a known URL.
+ * log is required too because a failed request is reported through it.
  */
 const TEST_BASE_URL = 'http://localhost:9999';
 
@@ -17,6 +18,7 @@ function setupWindowApi() {
     value: {
       api: {
         getConnection: vi.fn().mockResolvedValue(TEST_SNAPSHOT),
+        log: vi.fn(),
       },
     },
     writable: true,
@@ -54,6 +56,7 @@ describe('API Tunnel Functions', () => {
         vi.fn().mockResolvedValue({
           ok: false,
           status: 500,
+          json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
         })
       );
 
@@ -127,6 +130,7 @@ describe('API Tunnel Functions', () => {
         vi.fn().mockResolvedValue({
           ok: false,
           status: 400,
+          json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
         })
       );
 

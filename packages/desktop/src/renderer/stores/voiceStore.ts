@@ -1,6 +1,5 @@
 /**
- * @file stores/voiceStore.ts
- * @description 语音状态机，意图、能力、动画三样状态收口于此
+ * @fileoverview 语音状态机，意图、能力、动画三样状态收口于此
  *
  * voiceEnabled 表达想不想听，持久化在 localStorage；
  * voiceReady 缓存能力是否齐备，由点击现查与 speak 事件回写；
@@ -29,11 +28,9 @@ import i18n from '../i18n';
 export type SpeakStage = 'idle' | 'pending' | 'speaking';
 
 interface VoiceStore {
-  /** 意图，想不想听 */
   voiceEnabled: boolean;
   /** 能力缓存，null 未查 true 齐备 false 缺失 */
   voiceReady: boolean | null;
-  /** 动画段 */
   speakStage: SpeakStage;
 
   toggleVoice: () => Promise<void>;

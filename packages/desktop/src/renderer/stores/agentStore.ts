@@ -1,6 +1,5 @@
 /**
- * @file stores/agentStore.ts
- * @description Agent 状态管理，维护 Agent 列表与当前选中 Agent，所有增删改操作先调后端 API 再更新本地缓存
+ * @fileoverview Agent 状态管理，维护 Agent 列表与当前选中 Agent，所有增删改操作先调后端 API 再更新本地缓存
  */
 
 import { create } from 'zustand';
@@ -32,7 +31,6 @@ interface AgentStore {
   unreadAgentIds: string[];
 
   loadAgents: () => Promise<void>;
-  /** 从镜像库重取未读 agent 聚合并更新清单 */
   refreshUnread: () => Promise<void>;
   switchAgent: (id: string) => Promise<AgentConfig | null>;
   createNewAgent: (input: AgentConfigInput) => Promise<AgentConfig | null>;
@@ -40,7 +38,6 @@ interface AgentStore {
     id: string,
     input: AgentConfigUpdate
   ) => Promise<AgentConfig>;
-  /** 重取单个 agent 补正 store 身份，头像上传后调用 */
   refreshAgentById: (id: string) => Promise<void>;
   deleteAgentById: (id: string) => Promise<boolean>;
   assignSkill: (agentId: string, skillName: string) => Promise<void>;
@@ -76,7 +73,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
         )
       );
       set({ agents });
-      // 角色列表进缓存，离线回退用
       void window.api?.cache.putAgents(agents);
 
       if (agents.length > 0) {
@@ -214,12 +210,10 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     }
   },
 
-  /** 仅更新 Agent 的 Skill 分配 */
   updateAgentSkillNames: async (agentId: string, skillNames: string[]) => {
     await get().updateAgentById(agentId, { skillNames });
   },
 
-  /** 给 Agent 追加一个技能，已分配过则跳过，失败时 toast 提示 */
   assignSkill: async (agentId: string, skillName: string) => {
     const agent = get().agents.find((a) => a.id === agentId);
     if (!agent || agent.skillNames.includes(skillName)) return;
@@ -237,7 +231,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     }
   },
 
-  /** 从 Agent 移除一个技能，未分配则跳过，失败时 toast 提示 */
   unassignSkill: async (agentId: string, skillName: string) => {
     const agent = get().agents.find((a) => a.id === agentId);
     if (!agent || !agent.skillNames.includes(skillName)) return;

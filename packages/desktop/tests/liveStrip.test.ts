@@ -12,7 +12,7 @@ vi.mock('@/lib/api', () => ({
   createMessage: (
     type: 'user' | 'assistant' | 'error',
     content: string,
-    extra: Record<string, unknown> = {},
+    extra: Record<string, unknown> = {}
   ) => ({
     id: crypto.randomUUID(),
     type,
@@ -41,15 +41,17 @@ import type { CompressionRecord } from '@persona/shared';
 import { FileText, Lightbulb, MessageSquare } from 'lucide-react';
 import {
   activeToolStep,
-  buildRows,
   deriveLivePhase,
-  idleLabel,
   liveRunLabel,
   phaseIcon,
   type LiveRunState,
   type LiveStep,
+} from '@/components/chat/LiveStripModel';
+import {
+  buildRows,
+  idleLabel,
   type Translate,
-} from '@/components/chat/LiveStrip';
+} from '@/components/chat/LiveStripTimeline';
 import type { UIMessage, Thought } from '@/types/chat';
 
 /** 测试用文案表，插值按 i18n 的 {{name}} 形态替换 */
@@ -65,7 +67,7 @@ const dict: Record<string, string> = {
 const t: Translate = (key, opts) =>
   Object.entries(opts ?? {}).reduce(
     (s, [k, v]) => s.replaceAll(`{{${k}}}`, String(v)),
-    dict[key] ?? key,
+    dict[key] ?? key
   );
 
 /** 便捷构造一条思考步骤 */
@@ -77,7 +79,9 @@ const thought = (partial: Partial<Thought>): Thought => ({
 });
 
 /** 便捷构造一条消息 */
-const message = (partial: Partial<UIMessage> & { type: UIMessage['type'] }): UIMessage => ({
+const message = (
+  partial: Partial<UIMessage> & { type: UIMessage['type'] }
+): UIMessage => ({
   id: crypto.randomUUID(),
   content: '',
   timestamp: new Date(),
@@ -101,9 +105,16 @@ function broadcastStep(sessionId: string): void {
     sessionId,
     stepIndex: 0,
     thinking: '先查文件',
-    toolCalls: [{ id: 'tc1', name: 'read_file', arguments: { path: '/a/b/app.ts' } }],
+    toolCalls: [
+      { id: 'tc1', name: 'read_file', arguments: { path: '/a/b/app.ts' } },
+    ],
     toolResults: [
-      { toolCallId: 'tc1', toolName: 'read_file', result: 'file body', success: true },
+      {
+        toolCallId: 'tc1',
+        toolName: 'read_file',
+        result: 'file body',
+        success: true,
+      },
     ],
   });
 }
@@ -118,7 +129,7 @@ describe('liveRun 缓冲的事件推进', () => {
       agentId: 'test-agent',
     });
     expect(
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun,
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun
     ).toEqual({ steps: [] });
   });
 
@@ -135,7 +146,8 @@ describe('liveRun 缓冲的事件推进', () => {
     enterLoading(sessionId);
     broadcastStep(sessionId);
     const steps =
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.steps ?? [];
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.steps ??
+      [];
     expect(steps).toHaveLength(2);
     expect(steps[0]).toMatchObject({
       tool: '',
@@ -180,7 +192,7 @@ describe('liveRun 缓冲的事件推进', () => {
       sessionId,
     });
     expect(
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun,
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun
     ).toEqual({ steps: [], replying: true });
   });
 
@@ -192,15 +204,17 @@ describe('liveRun 缓冲的事件推进', () => {
     ] as const) {
       enterLoading(sessionId);
       broadcastStep(sessionId);
-      useChatStore.getState().handleWsMessage(
-        end === 'error'
-          ? { type: 'error', sessionId, message: 'boom' }
-          : end === 'aborted'
-            ? { type: 'aborted', sessionId, reason: 'user_cancel' }
-            : { type: 'round_complete', sessionId },
-      );
+      useChatStore
+        .getState()
+        .handleWsMessage(
+          end === 'error'
+            ? { type: 'error', sessionId, message: 'boom' }
+            : end === 'aborted'
+              ? { type: 'aborted', sessionId, reason: 'user_cancel' }
+              : { type: 'round_complete', sessionId }
+        );
       expect(
-        useChatStore.getState().sessionStates.get(sessionId)?.liveRun,
+        useChatStore.getState().sessionStates.get(sessionId)?.liveRun
       ).toBeNull();
     }
   });
@@ -214,7 +228,7 @@ describe('liveRun 缓冲的事件推进', () => {
       sessionId,
     });
     expect(
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun,
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun
     ).toEqual({ steps: [] });
     useChatStore.getState().handleWsMessage({
       type: 'step_complete',
@@ -223,7 +237,8 @@ describe('liveRun 缓冲的事件推进', () => {
       thinking: '继续处理插话',
     });
     const steps =
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.steps ?? [];
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.steps ??
+      [];
     expect(steps).toHaveLength(1);
     expect(steps[0]).toMatchObject({ tool: '', detail: '继续处理插话' });
   });
@@ -298,21 +313,32 @@ describe('buildRows 行推导', () => {
           ],
         }),
       ],
-      null,
+      null
     );
     expect(failed[0]).toMatchObject({ kind: 'tool', failed: true });
   });
 
   it('liveRun 步骤作活动尾巴且思考间隙补思考中行', () => {
-    const rows = buildRows([], { steps: [{ tool: '', detail: '想着', startedAt: 1, endedAt: 1 }] });
+    const rows = buildRows([], {
+      steps: [{ tool: '', detail: '想着', startedAt: 1, endedAt: 1 }],
+    });
     // 步骤全闭合，处于思考间隙，末尾补一条活动思考行
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ kind: 'think', live: false });
-    expect(rows[1]).toMatchObject({ kind: 'think', live: true, synthetic: true });
+    expect(rows[1]).toMatchObject({
+      kind: 'think',
+      live: true,
+      synthetic: true,
+    });
 
     const withActiveTool = buildRows([], {
       steps: [
-        { tool: 'bash', detail: 'npm test', startedAt: 1, input: '{"command":"npm test"}' },
+        {
+          tool: 'bash',
+          detail: 'npm test',
+          startedAt: 1,
+          input: '{"command":"npm test"}',
+        },
       ],
     });
     expect(withActiveTool).toHaveLength(1);
@@ -348,7 +374,7 @@ describe('tool_started 与相位恢复', () => {
       paramSummary: 'npm test',
     });
     expect(
-      useChatStore.getState().sessionStates.get(idleId)?.liveRun,
+      useChatStore.getState().sessionStates.get(idleId)?.liveRun
     ).toBeNull();
   });
 
@@ -405,9 +431,7 @@ describe('tool_started 与相位恢复', () => {
       type: 'step_complete',
       sessionId,
       stepIndex: 0,
-      toolCalls: [
-        { id: 'tc1', name: 'bash', arguments: { command: 'ls' } },
-      ],
+      toolCalls: [{ id: 'tc1', name: 'bash', arguments: { command: 'ls' } }],
       toolResults: [
         { toolCallId: 'tc1', toolName: 'bash', result: 'a b', success: true },
       ],
@@ -454,9 +478,9 @@ describe('tool_started 与相位恢复', () => {
       isGenerating: true,
       currentActivity: { kind: 'thinking' },
     });
-    expect(
-      useChatStore.getState().sessionStates.get(thinkId)?.liveRun,
-    ).toEqual({ steps: [] });
+    expect(useChatStore.getState().sessionStates.get(thinkId)?.liveRun).toEqual(
+      { steps: [] }
+    );
 
     const replyingId = 'live-restore-replying';
     useChatStore.getState().initSessionState(replyingId, []);
@@ -467,7 +491,7 @@ describe('tool_started 与相位恢复', () => {
       currentActivity: { kind: 'replying' },
     });
     expect(
-      useChatStore.getState().sessionStates.get(replyingId)?.liveRun,
+      useChatStore.getState().sessionStates.get(replyingId)?.liveRun
     ).toEqual({ steps: [], replying: true });
   });
 
@@ -480,12 +504,12 @@ describe('tool_started 与相位恢复', () => {
       stepIndex: 0,
     });
     expect(
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun,
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun
     ).toEqual({ steps: [], replying: true });
 
     broadcastStep(sessionId);
     expect(
-      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.replying,
+      useChatStore.getState().sessionStates.get(sessionId)?.liveRun?.replying
     ).toBe(false);
 
     const idleId = 'live-content-idle';
@@ -496,7 +520,7 @@ describe('tool_started 与相位恢复', () => {
       stepIndex: 0,
     });
     expect(
-      useChatStore.getState().sessionStates.get(idleId)?.liveRun,
+      useChatStore.getState().sessionStates.get(idleId)?.liveRun
     ).toBeNull();
   });
 });
@@ -510,7 +534,7 @@ describe('stepPhrase 三级取值', () => {
         toolTitle: '读配置确认端口',
         startedAt: 0,
         endedAt: 1,
-      }),
+      })
     ).toBe('读配置确认端口');
     expect(
       stepPhrase(t, {
@@ -518,7 +542,7 @@ describe('stepPhrase 三级取值', () => {
         detail: '/a/b/app.ts',
         startedAt: 0,
         endedAt: 1,
-      }),
+      })
     ).toBe('正在读取 app.ts');
   });
 });
@@ -737,8 +761,9 @@ describe('idleLabel 感知失败轮', () => {
         }),
       ],
     });
-    expect(idleLabel(t, [clean, message({ type: 'error', content: 'boom' })]))
-      .toEqual({ text: '本轮失败', failed: true });
+    expect(
+      idleLabel(t, [clean, message({ type: 'error', content: 'boom' })])
+    ).toEqual({ text: '本轮失败', failed: true });
   });
 
   it('有失败工具步的轮仍走既有步骤统计句式', () => {
@@ -753,13 +778,18 @@ describe('idleLabel 感知失败轮', () => {
         }),
       ],
     });
-    expect(idleLabel(t, [withFail, message({ type: 'error', content: 'x' })]))
-      .toEqual({ text: '执行了 1 个步骤 · 1 步失败', failed: true });
+    expect(
+      idleLabel(t, [withFail, message({ type: 'error', content: 'x' })])
+    ).toEqual({ text: '执行了 1 个步骤 · 1 步失败', failed: true });
   });
 
   it('零输出失败轮回退链上仍优先本轮失败', () => {
-    expect(idleLabel(t, [message({ type: 'user', content: '你好' }), message({ type: 'error', content: 'boom' })]))
-      .toEqual({ text: '本轮失败', failed: true });
+    expect(
+      idleLabel(t, [
+        message({ type: 'user', content: '你好' }),
+        message({ type: 'error', content: 'boom' }),
+      ])
+    ).toEqual({ text: '本轮失败', failed: true });
   });
 });
 
@@ -780,9 +810,7 @@ describe('生成相位推导', () => {
   it('有未闭合的工具步是 tool，写作标志与已闭合的工具步都不改相位', () => {
     const closedTool: LiveStep = { ...openTool, endedAt: 2 };
     expect(deriveLivePhase({ steps: [openTool] })).toBe('tool');
-    expect(deriveLivePhase({ steps: [openTool], replying: true })).toBe(
-      'tool',
-    );
+    expect(deriveLivePhase({ steps: [openTool], replying: true })).toBe('tool');
     expect(deriveLivePhase({ steps: [closedTool] })).toBe('thinking');
     expect(activeToolStep({ steps: [closedTool, openTool] })).toBe(openTool);
     expect(activeToolStep({ steps: [closedTool] })).toBeUndefined();

@@ -1,18 +1,18 @@
-/** Skill info returned by GET /api/skills (without full content) */
+/** @fileoverview GET /api/skills 返回的技能信息，不含正文。 */
 export interface SkillInfo {
   name: string;
   description: string;
-  /** Display name persisted at install time, absent for hand-created skills */
+  /** 安装时落盘的显示名，手动创建的技能没有 */
   displayName?: string;
-  /** Author persisted at install time, absent for hand-created skills */
+  /** 安装时落盘的作者，手动创建的技能没有 */
   author?: string;
-  /** Hashed local logo url, or the remote url persisted at install when the local file is missing */
+  /** 带哈希的本地 logo 地址，本地文件缺失时用安装时落盘的远程地址 */
   logoUrl?: string;
-  /** Absolute path of the skill directory */
+  /** 技能目录的绝对路径 */
   location: string;
 }
 
-/** Skill detail returned by GET /api/skills/:name, adds the full content on demand */
+/** GET /api/skills/:name 返回的技能详情，按需多带正文。 */
 export interface SkillDetail extends SkillInfo {
   content: string;
 }

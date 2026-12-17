@@ -1,6 +1,4 @@
-/**
- * @fileoverview Type definitions for the MCP module.
- */
+/** @fileoverview MCP 模块的类型定义，外加校验不可信 JSON 用的普通对象守卫。 */
 
 import type { JsonSchema } from '../tools/base.js';
 import type { Tool } from '../tools/base.js';
@@ -8,13 +6,17 @@ import type { McpServerStatus, SupportedUI } from '@persona/shared';
 
 export type ConnectionType = 'stdio' | 'streamable_http';
 
-export interface McpCallToolResult {
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+interface McpCallToolResult {
   content?: unknown;
   isError?: boolean;
   is_error?: boolean;
 }
 
-export interface McpListToolsResult {
+interface McpListToolsResult {
   tools: McpToolDefinition[];
 }
 
@@ -33,7 +35,9 @@ export type McpClient = {
     arguments?: Record<string, unknown>;
   }) => Promise<McpCallToolResult>;
   close?: () => Promise<void>;
-  /** 读取 server 在 initialize 握手时声明的 instructions（server 级整体说明） */
+  /**
+   * 读取 server 在 initialize 握手时声明的 instructions，是 server 级的整体说明
+   */
   getInstructions?: () => string | undefined;
 };
 
@@ -91,7 +95,6 @@ export interface McpServerEntry {
 }
 
 export interface McpConnection {
-  name: string;
   tools: Tool[];
   disconnect: () => Promise<void>;
 }

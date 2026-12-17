@@ -1,9 +1,7 @@
 /**
- * @file src/renderer/components/companion/CompanionContent.tsx - AI 陪伴展示 pane
- *
+ * @fileoverview AI 陪伴展示 pane
  * 作为聊天视图右侧 pane 渲染背景图、空态与舞台挂载点，舞台本体在 PoseStage。
  * 不包含输入框与回复气泡，那些由外层浮层统一承载。
- * 换脸的门控、竞态保护与回退逻辑都在 performanceStore 的引擎里，舞台 img 的加载失败也回调给引擎处置。
  */
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,10 +15,7 @@ interface CompanionContentProps {
 
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as React.CSSProperties;
 
-/**
- * 陪伴内容展示 pane，渲染背景图、舞台挂载点与空态
- * @param props.agent - 当前 Agent，为 null 时直接返回 null
- */
+/** @param props.agent - 当前 Agent，为 null 时只挂一个空舞台 */
 export function CompanionContent({ agent }: CompanionContentProps) {
   const { t } = useTranslation();
   const assets = usePerformanceStore((s) => s.assets);

@@ -1,43 +1,36 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '../../util/logger.js';
-import { readJsonFile } from '../../util/fs-helpers.js';
-import type {
-  OAuthClientInformationMixed,
-  OAuthTokens,
-} from '@modelcontextprotocol/sdk/shared/auth.js';
+import { readJsonFile, writeJsonFile } from '../../util/fs-helpers.js';
 import type { OAuthStorageEntry } from './types.js';
 
 /**
- * In-memory cache keyed by server name.
- * Entries are loaded from file on first access and kept in sync on writes.
- * A `null` value indicates the entry has been deleted.
+ * 按服务名索引的内存缓存。
+ * 条目在首次访问时从文件读入，写入时保持同步。
+ * 值为 null 表示条目已删除或本就不存在。
  */
 const cache = new Map<string, OAuthStorageEntry | null>();
 
-/** Read the entire OAuth tokens file from disk. Returns empty object if missing. */
+/** 读出整个 OAuth 令牌文件，文件不存在时返回空对象。 */
 function loadAll(filePath: string): Record<string, OAuthStorageEntry> {
   return readJsonFile<Record<string, OAuthStorageEntry>>(filePath, {});
 }
 
-/** Write the entire data map to disk, creating parent directories if needed. */
+/** 把整份数据写回磁盘，父目录不存在时一并创建。 */
 function saveAll(
   filePath: string,
   data: Record<string, OAuthStorageEntry>
 ): void {
-  const dir = path.dirname(filePath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2));
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  writeJsonFile(filePath, data);
 }
 
 /**
- * Get a single server's OAuth entry.
- * Returns from cache if available, otherwise reads from file.
- * Returns an empty object (all fields undefined) for non-existent entries.
+ * 读单个服务的 OAuth 条目。
+ * 缓存里有就直接返回，否则读文件。
+ * 条目不存在时返回各字段都是 undefined 的空对象。
  */
-function getEntry(filePath: string, name: string): OAuthStorageEntry {
+export function loadEntry(filePath: string, name: string): OAuthStorageEntry {
   const cached = cache.get(name);
   if (cached !== undefined) {
     return cached ?? {};
@@ -48,7 +41,6 @@ function getEntry(filePath: string, name: string): OAuthStorageEntry {
   return entry;
 }
 
-/** Update a server's entry in both cache and file. */
 function setEntry(
   filePath: string,
   name: string,
@@ -60,57 +52,21 @@ function setEntry(
   saveAll(filePath, all);
 }
 
-export function loadTokens(
-  filePath: string,
-  name: string
-): OAuthTokens | undefined {
-  return getEntry(filePath, name).tokens;
-}
-
-export function saveTokens(
+/**
+ * 把部分字段并进一个服务的条目并写回，其余字段保持原值。
+ * @param label - 写进日志说明本次写的是什么
+ */
+export function saveEntry(
   filePath: string,
   name: string,
-  tokens: OAuthTokens
+  patch: Partial<OAuthStorageEntry>,
+  label: string
 ): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, tokens });
-  Logger.log('MCP-OAuth', `Saved OAuth tokens for '${name}'`);
+  setEntry(filePath, name, { ...loadEntry(filePath, name), ...patch });
+  Logger.log('MCP-OAuth', `Saved OAuth ${label} for '${name}'`);
 }
 
-export function loadClientInfo(
-  filePath: string,
-  name: string
-): OAuthClientInformationMixed | undefined {
-  return getEntry(filePath, name).clientInfo;
-}
-
-export function saveClientInfo(
-  filePath: string,
-  name: string,
-  clientInfo: OAuthClientInformationMixed
-): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, clientInfo });
-  Logger.log('MCP-OAuth', `Saved OAuth client info for '${name}'`);
-}
-
-export function loadCodeVerifier(
-  filePath: string,
-  name: string
-): string | undefined {
-  return getEntry(filePath, name).codeVerifier;
-}
-
-export function saveCodeVerifier(
-  filePath: string,
-  name: string,
-  codeVerifier: string
-): void {
-  const entry = getEntry(filePath, name);
-  setEntry(filePath, name, { ...entry, codeVerifier });
-}
-
-/** Remove all OAuth data for a server from both cache and file. */
+/** 清掉一个服务在缓存和文件里的全部 OAuth 数据。 */
 export function clearOAuthData(filePath: string, name: string): void {
   cache.set(name, null);
   const all = loadAll(filePath);

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { ModelConfigSchema } from './model-config.js';
 
-/** Agent configuration schema */
 export const AgentConfigSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -30,9 +29,9 @@ export const AgentConfigSchema = z.object({
    */
   avatarHash: z.string().optional(),
   /**
-   * 商城来源标识, 格式 `owner/repo/template-folder`, 如 `Code-MonkeyZhang/persona-agent-marketplace/arona`。
+   * 商城来源标识，格式 `owner/repo/template-folder`，如 `Code-MonkeyZhang/persona-agent-marketplace/arona`。
    * 仅从商城安装时写入，手动创建的 Agent 没有此字段。
-   * 用于商城卡片"已安装"判定和重复安装拦截。
+   * 用于商城卡片「已安装」判定和重复安装拦截。
    */
   marketplaceSource: z.string().optional(),
   /**
@@ -47,12 +46,10 @@ export const AgentConfigSchema = z.object({
   updatedAt: z.number(),
 });
 
-/** Agent configuration type */
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 
 /**
- * Schema for creating/updating an Agent.
- * Omits system-managed fields (id, createdAt, updatedAt) from AgentConfigSchema.
+ * 创建与更新 Agent 的输入面，从 AgentConfigSchema 里去掉服务端管理的 id、createdAt 与 updatedAt。
  */
 export const AgentConfigInputSchema = AgentConfigSchema.omit({
   id: true,
@@ -62,27 +59,18 @@ export const AgentConfigInputSchema = AgentConfigSchema.omit({
   avatarHash: true,
 });
 
-/** Input type for creating/updating an Agent */
 export type AgentConfigInput = z.infer<typeof AgentConfigInputSchema>;
 
 /**
- * Partial schema for PUT (update) requests.
- *
- * 所有字段均为可选，只校验请求体中实际包含的字段。
- * 与 {@link AgentConfigInputSchema} 的区别：
- * 创建要求必填字段齐全，更新允许只传需要修改的字段。
- *
- * 注意：base schema 中 skillNames 带 .default()。Zod v4 下 .partial()
- * 不会剥离默认值，缺失的字段会被填成默认值（如 []），随后后端
- * {...existing, ...input} 会用它覆盖现有配置，导致只改提示词就清空技能。
- * 这里对 skillNames 重新声明为无默认值的可选，缺失即不在结果中，
- * 后端按部分更新语义保留原值。
+ * PUT 更新请求的 schema，全部字段可选，只校验请求体里实际带的字段，创建要求必填字段齐全，更新允许只传要改的字段。
+ * 基座 schema 里 skillNames 带 default，zod v4 下 partial 不剥离默认值，缺失字段会被填成空数组，
+ * 后端合并 existing 与 input 时它会覆盖现有配置，只改提示词就清空技能。
+ * 所以这里把 skillNames 重新声明为无默认值的可选，缺失即不在结果中，后端按部分更新语义保留原值。
  */
 export const AgentConfigUpdateSchema = AgentConfigInputSchema.partial().extend({
   skillNames: z.array(z.string()).optional(),
 });
 
-/** Partial of AgentConfigInput, used for PUT (update) requests. */
 export type AgentConfigUpdate = z.infer<typeof AgentConfigUpdateSchema>;
 
 /** 随包分发的初始角色模板名，顺序即开场页卡片的顺序，与 packages/server/templates 下的目录名一致 */

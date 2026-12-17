@@ -1,9 +1,7 @@
 /**
  * @fileoverview 客户端图片缓存核心，内容哈希承担缓存身份。
  *
- * 已看过的图片以 sha256 十六进制串为文件名落在缓存目录，命中路径
- * 零网络回流。未命中路径经 src 地址下载并校验哈希，通过后以临时
- * 文件加 rename 落盘。发送设备上传落定后经 seed 把字节直接校验落盘。
+ * 图片以 sha256 十六进制串为文件名落在缓存目录，命中路径零网络回流，未命中经 src 下载校验后以临时文件加 rename 落盘。
  * 模块不依赖 electron，日志与 fetch 经构造注入，vitest 可直测。
  */
 
@@ -17,10 +15,8 @@ export interface CachedImage {
   contentType: string;
 }
 
-/** fetch 实现形态，主进程注入全局 fetch，测试注入替身 */
 export type FetchLike = (url: string) => Promise<Response>;
 
-/** 内容哈希的严格格式，64 位小写十六进制 */
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
@@ -64,10 +60,7 @@ export function sniffContentType(data: Uint8Array): string {
   return 'application/octet-stream';
 }
 
-/**
- * 图片缓存实例。
- * 缓存目录按需创建，文件名即内容哈希，同哈希并发请求共享一次下载。
- */
+/** 缓存目录按需创建，文件名即内容哈希，同哈希并发请求共享一次下载。 */
 export class ImageCache {
   /** 进行中的下载表，键为内容哈希，落定后移除 */
   private readonly inflight = new Map<string, Promise<CachedImage | null>>();
@@ -139,7 +132,6 @@ export class ImageCache {
     }
   }
 
-  /** 读本地缓存文件，不存在返回 null */
   private readLocal(hash: string): CachedImage | null {
     const filePath = path.join(this.cacheDir, hash);
     if (!fs.existsSync(filePath)) return null;

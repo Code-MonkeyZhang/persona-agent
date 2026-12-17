@@ -4,7 +4,7 @@ import type { AgentConfig } from './agent.js';
 import type { LauncherSnapshot } from './launcher.js';
 import type { TaskItem } from './task.js';
 
-/** Session metadata (first line of the JSONL file) */
+/** 会话元数据，存在会话 JSONL 文件的首行 */
 export interface SessionMeta {
   id: string;
   agentId: string;
@@ -15,9 +15,8 @@ export interface SessionMeta {
   /**
    * 会话当前模型。
    *
-   * 创建时留空,首次发送时由 Agent 默认模型固化;
-   * undefined 表示尚未发过消息且用户未显式选择过模型,
-   * 读取方应回落到 Agent 的 defaultModel。
+   * 创建时留空，首次发送时由 Agent 默认模型固化。
+   * undefined 表示尚未发过消息且用户未显式选择过模型，读取方应回落到 Agent 的 defaultModel。
    */
   model?: ModelConfig;
   /**
@@ -57,8 +56,8 @@ export interface SessionMeta {
   usageState?: UsageState;
 
   /**
-   * 压缩记录清单，一次压缩一条，时间线压缩行的唯一数据源。
-   * 条数上限五十，超出丢最老；当前摘要只存最新一条 complete 记录。
+   * 压缩记录清单，一次压缩一条。
+   * 条数上限五十，超出丢最老。
    */
   compressionLog?: CompressionRecord[];
 }
@@ -98,13 +97,6 @@ export interface UsageSnapshot {
   shares: BreakdownShares | null;
 }
 
-/**
- * 压缩记录，随 SessionMeta 持久化，时间线压缩行的唯一数据源。
- *
- * - attempt 是最新一次尝试的序号，从一次起算，重试递增
- * - before 与 after 是分子快照，数字缺失时为 null
- * - summary 仅最新一条 complete 记录携带，任何压缩行展开看到的都是它
- */
 /** 压缩失败原因码，no_material 是真底线，interrupted 只来自服务端崩溃恢复的 meta */
 export type CompressionFailReason =
   | 'no_material'
@@ -112,6 +104,13 @@ export type CompressionFailReason =
   | 'bad_summary'
   | 'interrupted';
 
+/**
+ * 压缩记录，随 SessionMeta 持久化，时间线压缩行的唯一数据源。
+ *
+ * - attempt 是最新一次尝试的序号，从一次起算，重试递增
+ * - before 与 after 是分子快照，数字缺失时为 null
+ * - summary 仅最新一条 complete 记录携带，任何压缩行展开看到的都是它
+ */
 export interface CompressionRecord {
   id: string;
   state: 'running' | 'complete' | 'failed' | 'interrupted';
@@ -124,7 +123,7 @@ export interface CompressionRecord {
   at: number;
 }
 
-/** Full session with messages */
+/** 带消息的完整会话 */
 export interface Session extends SessionMeta {
   messages: Message[];
   /**
@@ -145,7 +144,7 @@ export interface Session extends SessionMeta {
    */
   lastContextAt?: number;
   /**
-   * 最后一条真实消息（非 context）的信封时间戳，loadSession 逐行解析派生，不落盘。
+   * 最后一条非 context 的真实消息的信封时间戳，loadSession 逐行解析派生，不落盘。
    * 用于计算"距上一条消息已过去多久"。
    */
   lastMessageAt?: number;

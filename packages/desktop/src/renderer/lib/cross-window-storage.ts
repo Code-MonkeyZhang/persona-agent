@@ -1,6 +1,5 @@
 /**
- * @file lib/cross-window-storage.ts
- * @description 设置的跨窗口同步。主窗口和小窗同源，共用同一份 localStorage，但 zustand 的 persist 只在启动时读一次，一边改了另一边的内存状态不会变，靠 storage 事件补上
+ * @fileoverview 设置的跨窗口同步。主窗口和小窗同源，共用同一份 localStorage，但 zustand 的 persist 只在启动时读一次，一边改了另一边的内存状态不会变，靠 storage 事件补上
  * 小窗的开关、悬停显示和小窗置顶不走这条路，它们的事实在主进程，托盘菜单也能改，两个窗口都从主进程推来的消息里跟上
  */
 

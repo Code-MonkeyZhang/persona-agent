@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/ui/Select.tsx
- * @description 下拉选择组件，封装 Radix UI Select 实现完整的下拉选择交互
- */
+/** @fileoverview 下拉选择组件，封装 Radix UI Select 实现完整的下拉选择交互 */
 
 import * as React from 'react';
 import * as SelectPrimitive from '@radix-ui/react-select';
@@ -15,15 +12,22 @@ const SelectGroup = SelectPrimitive.Group;
 
 const SelectValue = SelectPrimitive.Value;
 
-/** 选择器触发按钮，显示当前选中值并带下拉箭头 */
+type SelectTriggerProps = React.ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Trigger
+> & {
+  /** sm 是 32 高的紧凑档，圆角加大一号并用正文字号，设置卡片里的下拉用它 */
+  size?: 'default' | 'sm';
+};
+
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
+  SelectTriggerProps
+>(({ className, children, size = 'default', ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
       'flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-content ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
+      size === 'sm' && 'h-8 rounded-lg text-body',
       className
     )}
     {...props}
@@ -36,11 +40,11 @@ const SelectTrigger = React.forwardRef<
 ));
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 
-/** 下拉渐隐区高度，下拉面板比侧边栏列表紧凑，取值低于 hook 默认的 48px */
+/** 下拉面板比侧边栏列表紧凑，取值低于 hook 默认的 48px */
 const SELECT_FADE_SIZE = 32;
 
 /**
- * 选择器下拉视口，滚动条完全隐藏，由上下边缘渐隐提示可滚方向
+ * 滚动条完全隐藏，可滚方向由上下边缘渐隐提示
  * @param position - 定位模式，跟随 SelectContent 的取值
  * @param fade - 是否保留边缘渐隐，行自带次级信息的密集清单关掉它以免遮住内容
  */
@@ -66,14 +70,12 @@ const SelectViewport: React.FC<{
 };
 
 /**
- * 选择器下拉内容面板，选项列表的滚动方向由边缘渐隐指示
  * @param position - 定位模式，默认 popper
  * @param fade - 下拉视口是否保留边缘渐隐，默认开启，关闭后不挂滚动监听也不加遮罩
  */
 const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
-    /** 下拉视口是否保留边缘渐隐，默认开启 */
     fade?: boolean;
   }
 >(
@@ -102,7 +104,6 @@ const SelectContent = React.forwardRef<
 );
 SelectContent.displayName = SelectPrimitive.Content.displayName;
 
-/** 选择器分组标签 */
 const SelectLabel = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
@@ -116,7 +117,7 @@ const SelectLabel = React.forwardRef<
 SelectLabel.displayName = SelectPrimitive.Label.displayName;
 
 /**
- * 选择器选项，选中态为整行背景高亮，不使用打钩指示器
+ * 选中态为整行背景高亮，不使用打钩指示器
  * 文本区填满行宽且可收缩，行内才能放右缘对齐的内容，长文本也会截断而不是撑破行
  * Radix 的 ItemText 不转发 className，文本区的尺寸只能在这里经直接子 span 选择器约束
  */
@@ -137,7 +138,6 @@ const SelectItem = React.forwardRef<
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
-/** 选择器分组分隔线 */
 const SelectSeparator = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>

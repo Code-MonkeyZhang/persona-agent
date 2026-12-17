@@ -46,16 +46,9 @@ export function wrapContentWithMetadata(
     };
   }
 
-  const maxInner = Math.max(0, maxChars - PREFIX_OVERHEAD);
-  let truncated = truncateText(text, maxInner);
-  let wrapped = `${EXTERNAL_CONTENT_PREFIX}\n\n${truncated.text}`;
-
-  if (wrapped.length > maxChars) {
-    const excess = wrapped.length - maxChars;
-    const adjustedMaxInner = Math.max(0, maxInner - excess);
-    truncated = truncateText(text, adjustedMaxInner);
-    wrapped = `${EXTERNAL_CONTENT_PREFIX}\n\n${truncated.text}`;
-  }
+  const maxInner = maxChars - PREFIX_OVERHEAD;
+  const truncated = truncateText(text, maxInner);
+  const wrapped = `${EXTERNAL_CONTENT_PREFIX}\n\n${truncated.text}`;
 
   return {
     text: wrapped,

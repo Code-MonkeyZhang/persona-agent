@@ -1,6 +1,5 @@
 /**
- * @file renderer/stores/sessionStore.ts
- * @description 会话状态管理 - 负责会话列表获取、切换、创建、删除及消息格式转换
+ * @fileoverview 会话状态管理，负责会话列表获取、切换、创建、删除及消息格式转换
  */
 
 import { create } from 'zustand';
@@ -22,18 +21,12 @@ const LAST_SESSION_KEY = 'last-session-id';
 /** 最近一次加载的角色，缓存更新事件回来时刷新它 */
 let loadedAgentId: string | null = null;
 
-/**
- * 读缓存里的完整会话，preload 缺席的环境返回 null。
- * @param id - 会话 ID
- */
+/** preload 缺席的环境返回 null */
 async function readSessionFromCache(id: string): Promise<Session | null> {
   return (await window.api?.cache.getSession(id)) ?? null;
 }
 
-/**
- * 移除 thoughts 数组中最后一条 text thought。
- * 最终回答已在主气泡显示，时间线中不再重复出现。
- */
+/** 最终回答已在主气泡显示，时间线中不再重复出现 */
 export function stripLastTextThought(thoughts: Thought[]): Thought[] {
   for (let i = thoughts.length - 1; i >= 0; i--) {
     if (thoughts[i].type === 'text') {
@@ -74,7 +67,6 @@ interface SessionStore {
   updateCurrentSession: (session: Session) => void;
   updateSessionTitleLocally: (sessionId: string, title: string) => void;
   convertSessionMessages: (messages: Message[]) => UIMessage[];
-  /** 缓存更新后的受控刷新，reloadCurrent 为假时只刷新列表 */
   refreshFromCache: (reloadCurrent: boolean) => Promise<void>;
 
   sessionPreviews: Record<string, string>;
@@ -116,7 +108,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         set({ currentSession: null });
       }
     } catch (error) {
-      // 读缓存失败保持现有列表，调用方通过返回的 Promise 感知异常
+      // 读缓存失败保持现有列表，异常只落日志
       logger.warn(`[SessionStore] loadSessions from cache failed: ${agentId}`, {
         error,
       });
@@ -339,16 +331,9 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
 
   /**
    * 将服务端返回的 Message 数组转换为客户端 UIMessage 格式，双信号单规则。
-   * 每条 assistant 消息是一个步骤的落盘产物，同一轮次的连续 assistant 消息合并为一条 UIMessage：
-   * - thoughts 全部拼接，保留原始顺序
-   * - 各步骤的 content 作为 text thought 进入时间线
-   * - 最终回答的 content 取最后一条非空值，同时从 thoughts 移除避免重复
-   * - 用户消息原地显示从不结组，插话因此排在整轮回复之前
-   * - 收尾信号取双信号，遇到边界条目或不带 tool_calls 的助手消息即结组
-   * - app_notification 跳过，不显示也不结组；task_trigger 显示成带定时任务标签的用户气泡，同样不结组；
-   *   error 保持结组，错误截断的半截组不与下一轮合并
-   * - 扫描结束强制结一次，兜底崩溃留下的半截内容；旧数据没有边界条目，形状信号单独工作
-   * - 消息标识取行号，行号是服务端消息主键，旧数据无行号回退下标
+   * 同一轮次的连续 assistant 消息合并为一条，thoughts 按原序拼接，最终回答取最后一条非空值并从时间线移除。
+   * 用户消息原地显示从不结组，插话因此排在整轮回复之前，app_notification 跳过，error 保持结组不与下一轮合并。
+   * 结组由边界条目与收尾形状双信号触发，扫描结束强制兜底一次，旧数据没有边界条目时形状信号单独工作。
    * @param messages - 服务端返回的原始消息数组
    * @returns 转换后的客户端 UIMessage 数组
    */
@@ -366,7 +351,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     const messageTime = (message: Message): Date =>
       new Date(message.createdAt ?? Date.now());
 
-    /** 将缓冲区中的 assistant 消息合并为一条 UIMessage 产出 */
     const flushPending = () => {
       if (pendingStartIndex === -1) return;
       const finalThoughts = stripLastTextThought(pendingThoughts);
@@ -457,7 +441,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
           flushPending();
         }
       } else if (msg.role === 'user' || msg.role === 'error') {
-        // error 保持结组，错误截断的半截组不与下一轮合并；用户消息从不结组
         if (msg.role === 'error') flushPending();
 
         // 块数组解析出正文与附件，图片地址走协议命中本地缓存

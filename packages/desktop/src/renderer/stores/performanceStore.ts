@@ -1,5 +1,5 @@
 /**
- * @file 陪伴演出状态库，PerformanceEngine 的 zustand 薄绑定与桌面端的依赖装配
+ * @fileoverview 陪伴演出状态库，PerformanceEngine 的 zustand 薄绑定与桌面端的依赖装配
  * 取图走 api 的哈希链路，立绘清单按素材来源缓存，组件的资源就绪态与引擎的取图共用这一份清单
  * 门控用离屏 Image 的 decode，气泡是渲染层包内资源按名直取，不碰网络
  * 陪伴舞台与引导角色栏各建一个引擎实例，依赖装配在 createPerformanceDeps 里，素材来源由各自的工厂函数现取

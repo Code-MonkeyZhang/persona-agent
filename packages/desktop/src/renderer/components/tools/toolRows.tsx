@@ -1,11 +1,9 @@
 /**
- * @file src/renderer/components/tools/toolRows.tsx
- * @description 工具页左栏的卡片行组件
- * 卡片结构照技能行走语言，行首图标盒、两行文本、选中底色加左侧 primary 竖条，行尾动作不触发选中
- * 第一行是名字，副行内置随开关显功能数或已关闭，外部是状态点加状态文字
+ * @fileoverview 工具页左栏的卡片行组件。
+ * 卡片结构照技能行走语言，行首图标盒、两行文本、选中底色加左侧 primary 竖条，行尾动作不触发选中。
  */
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlarmClock,
@@ -20,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BUILTIN_TOOLSET_IDS } from '@persona/shared';
 import type { ToolEntryInfo } from '../../lib/api';
+import { LogoWithFallback } from '../common/LogoWithFallback';
 import { RowCard } from '../common/RowCard';
 import { StatusDot } from '../ui/StatusDot';
 import { mcpStatusMeta } from './mcpStatus';
@@ -40,47 +39,10 @@ export const BUILTIN_ICONS: Record<string, LucideIcon> = {
   [TASK_ID]: AlarmClock,
 };
 
-/** 内置条目兜底图标，映射缺项时兜底 */
 export const BUILTIN_ICON_FALLBACK: LucideIcon = Wrench;
 
-/**
- * 外部工具的行首图标盒，有 logo 显图，缺失或加载失败按 App 与服务各配兜底
- * 列表行与详情头部共用，盒底色由调用方经 boxClass 给
- */
-export function ExternalLogo({
-  logoUrl,
-  app,
-  boxClass,
-  imgClass,
-}: {
-  logoUrl?: string;
-  app: boolean;
-  boxClass: string;
-  imgClass: string;
-}) {
-  const [failed, setFailed] = useState(false);
-  const FallbackIcon = app ? AppWindow : Wrench;
-  if (!logoUrl || failed) {
-    return (
-      <span
-        className={`${boxClass} flex shrink-0 items-center justify-center rounded-lg text-muted-foreground`}
-      >
-        <FallbackIcon className="h-5 w-5" />
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`${boxClass} flex shrink-0 items-center justify-center rounded-lg`}
-    >
-      <img
-        src={logoUrl}
-        alt=""
-        className={imgClass}
-        onError={() => setFailed(true)}
-      />
-    </span>
-  );
+export function externalFallbackIcon(app: boolean): LucideIcon {
+  return app ? AppWindow : Wrench;
 }
 
 interface ToolRowProps {
@@ -111,12 +73,13 @@ function ToolRow({
 }: ToolRowProps) {
   const { t } = useTranslation();
   return (
-    <RowCard selected={selected} onClick={onClick} dimmed={dimmed}>
-      {leading}
-      <div className="flex-1 min-w-0">
-        <span className="block truncate text-content text-foreground">
-          {name}
-        </span>
+    <RowCard
+      selected={selected}
+      onClick={onClick}
+      dimmed={dimmed}
+      leading={leading}
+      title={name}
+      sub={
         <span className="mt-0.5 flex items-center gap-1 text-micro text-muted-foreground">
           {subText ? (
             subText
@@ -127,16 +90,9 @@ function ToolRow({
             </>
           )}
         </span>
-      </div>
-      {action && (
-        <div
-          className="shrink-0 self-center"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {action}
-        </div>
-      )}
-    </RowCard>
+      }
+      action={action}
+    />
   );
 }
 
@@ -205,11 +161,13 @@ export function ExternalToolRow({
       selected={selected}
       onClick={onClick}
       leading={
-        <ExternalLogo
+        <LogoWithFallback
           logoUrl={logoUrl}
-          app={app}
-          boxClass="h-7 w-7 self-center rounded-md bg-muted"
-          imgClass="h-6 w-6 object-contain"
+          alt=""
+          fallbackIcon={externalFallbackIcon(app)}
+          boxClass="h-7 w-7 shrink-0 self-center rounded-md bg-muted rounded-lg"
+          iconClass="h-5 w-5"
+          imgClass="p-0.5"
         />
       }
       name={name}

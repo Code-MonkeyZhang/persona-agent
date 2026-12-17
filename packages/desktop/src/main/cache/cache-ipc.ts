@@ -1,12 +1,8 @@
 /**
  * @fileoverview 缓存库的 IPC 注册与更新推送。
  *
- * 注册一次不随切换重建，handler 内部经 getter 取当前库实例，
- * 切换窗口期取不到实例时读返回空值写丢弃并落日志。
- * 同步写入携带数据来源主机身份，与活动库来源不符时丢弃，
- * 切换微窗口里旧连接的残留推送走这条拒写路径。
- * 读操作同步返回缓存数据，写操作落库后向全部窗口广播 CACHE_CHANGED，
- * 渲染层据此刷新列表与详情。异常以 invoke 拒绝的形式回到渲染层。
+ * 注册一次不随切换重建，切换窗口期取不到库实例时读返回空值。
+ * 写操作落库后向全部窗口广播 CACHE_CHANGED，渲染层据此刷新列表与详情，异常以 invoke 拒绝的形式回到渲染层。
  */
 
 import { ipcMain } from 'electron';
@@ -15,7 +11,7 @@ import { IPC } from '@shared/channels';
 import type { CacheDb } from './cache-db';
 import type { AgentConfig, SessionChange, SyncSnapshot } from '@persona/shared';
 
-/** 注册缓存 IPC，cacheGetter 每次调用返回当前连接的镜像库 */
+/** cacheGetter 每次调用返回当前连接的镜像库 */
 export function registerCacheIpc(cacheGetter: () => CacheDb | null): void {
   /** 写操作在库不可用时丢弃并落日志，切换完成后由追平路径补齐 */
   const dropWrite = (channel: string): void => {

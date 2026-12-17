@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/lib/contextTiers.ts
- * @description 容量归档，模型行第二行的容量徽章由这里把精确容量归成档位
- */
+/** @fileoverview 容量归档，模型行第二行的容量徽章由这里把精确容量归成档位 */
 
 /** 容量档位表从小到大，端上归档只管徽章显示，精确值照常参与占用计算 */
 const CONTEXT_TIERS: [number, string][] = [

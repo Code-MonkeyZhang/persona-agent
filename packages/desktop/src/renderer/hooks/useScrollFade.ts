@@ -1,11 +1,10 @@
 /**
- * @file src/renderer/hooks/useScrollFade.ts
- * @description 竖向滚动渐隐 hook，为隐藏滚动条的容器提供滚动位置指示
+ * @fileoverview 竖向滚动渐隐 hook，为隐藏滚动条的容器提供滚动位置指示
  * 返回值
  * - scrollRef 挂在滚动容器上，div 和 textarea 都行
  * - maskImage 是渐隐遮罩，写到 maskImage 与 WebkitMaskImage 上
  * - canScrollUp 与 canScrollDown 表示上头下头还有没有字
- * - refresh 手动重量一次滚动位置，容器自己长高长矮时没有滚动事件，靠它补一次
+ * - refresh 手动重新量一次滚动位置，容器自己长高长矮时没有滚动事件，靠它补一次
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react';

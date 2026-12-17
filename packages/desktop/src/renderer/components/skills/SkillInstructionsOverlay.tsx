@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/skills/SkillInstructionsOverlay.tsx
- * @description 技能正文全屏阅读浮层
+ * @fileoverview 技能正文全屏阅读浮层
  * 居中大卡片带标题与复制按钮，ESC 或点遮罩关闭，正文通篇滚动
  */
 

@@ -1,18 +1,15 @@
 /**
- * @file src/renderer/components/ui/time-wheel.tsx
- * @description 时间滚轮，从左到右是小时、分钟两列，二十四小时制。
- * 滚动吸附、点选项选中与鼠标滚轮都由 react-mobile-picker 提供，选中带与上下渐隐也是它自带的。
+ * @fileoverview 时间滚轮，从左到右是小时、分钟两列，二十四小时制，负责把两列选中项拼成 HH:mm。
+ * 滚动吸附、点选项选中、鼠标滚轮、选中带与上下渐隐都由 react-mobile-picker 提供。
  * 库的拖动只认触摸事件，桌面端的鼠标拖动在这里换算成整格的滚轮事件交给它。
- * 这里只负责一件事：把两列的选中项拼成 HH:mm。
  */
 
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import Picker from 'react-mobile-picker';
 import { cn } from '../../lib/utils';
 
-/** 每个选项的高度。滚轮总高是它的五倍，选中行居中，上下各露出两行 */
+/** 滚轮总高是它的五倍，选中行居中，上下各露出两行 */
 const ITEM_HEIGHT = 36;
-/** 两列的选项都是两位数，小时从 00 到 23，分钟从 00 到 59，一格一分钟 */
 const HOURS = Array.from({ length: 24 }, (_, hour) =>
   String(hour).padStart(2, '0')
 );
@@ -21,7 +18,6 @@ const MINUTES = Array.from({ length: 60 }, (_, minute) =>
 );
 
 interface TimeWheelProps {
-  /** HH:mm */
   value: string;
   onChange: (time: string) => void;
   className?: string;
@@ -34,7 +30,6 @@ export function TimeWheel({ value, onChange, className }: TimeWheelProps) {
     { name: 'minute', options: MINUTES },
   ];
 
-  /** 任何一列变了都拼回 HH:mm */
   const handleChange = (next: Record<string, string | number>) =>
     onChange(`${next.hour}:${next.minute}`);
 
