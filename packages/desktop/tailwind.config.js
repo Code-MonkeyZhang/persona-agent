@@ -54,6 +54,9 @@ export default {
         soft: 'var(--shadow-soft)',
         pop: 'var(--shadow-pop)',
       },
+      transitionTimingFunction: {
+        panel: 'var(--ease-panel)',
+      },
       keyframes: {
         // 光带扫动只允许动 transform，动 left 会把动画拉回主线程每帧排版
         'hair-sweep': {

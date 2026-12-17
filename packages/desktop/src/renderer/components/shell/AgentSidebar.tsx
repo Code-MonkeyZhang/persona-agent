@@ -175,6 +175,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
 
   /**
    * 点击 Agent 头像切换到对应 Agent，如果在非聊天视图则同时切回聊天。编辑期间经离开守卫。
+   * 切换成功后主内容区换了 Agent，手机预览屏盖着时顺带让它露出来。
    * 首次打开时不响应并落日志，主动打开时先关引导。
    */
   const handleAgentClick = (id: string) => {
@@ -189,7 +190,9 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
       if (currentView !== 'chat') {
         setView('chat');
       }
-      void switchAgent(id);
+      void switchAgent(id).then((agent) => {
+        if (agent) useViewStore.getState().revealMainContent();
+      });
     });
   };
 
