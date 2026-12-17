@@ -596,6 +596,7 @@
   "mcpPool.retrying": "重试中…",
   "phone.empty": "暂无应用，可在桌面端商城安装",
   "phone.back": "返回",
+  "phone.openInBrowser": "在浏览器中打开",
   "phone.pageLoadFailed": "页面加载失败，点按重试",
   "phone.settings": "设置",
   "phone.wallpaper": "壁纸",
