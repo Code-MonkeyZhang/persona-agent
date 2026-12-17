@@ -1,5 +1,6 @@
 /**
  * @fileoverview 手机屏内单个应用的打开态。顶栏走 PhoneAppBar，返回钮与 Esc 都回桌面。
+ * 居中的应用名药丸是打开到浏览器的入口。
  * webview 元素命令式创建以避免 JSX 类型问题，加载与错误态由顶栏 footer 的进度线与红条承载。
  */
 
@@ -97,23 +98,37 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
   }, [handleBackToHome]);
 
   /**
-   * partition 必须在 src 之前赋值，应用的重启态由此持久化。
-   * 当前 agent 与 session 作为 query 参数透传给 App，使其在用户首次操作时就具备发送 app 通知所需的上下文。
+   * 当前 agent 与 session 作为 query 参数透传给 App，使其在用户首次操作时就具备发送 app 通知所需的上下文
    */
+  const context =
+    agentId && currentSessionId
+      ? `?agentId=${encodeURIComponent(agentId)}&sessionId=${encodeURIComponent(currentSessionId)}`
+      : '';
+  /** webview 与系统浏览器共用的应用地址 */
+  const appUrl = `${baseUrl}/apps/${app.name}/${context}`;
+
+  /** 点药丸把应用页交给系统浏览器，预览屏里的 webview 原样保留 */
+  const handleOpenInBrowser = () => {
+    logger.info('PhonePanel: open app in browser', { app: app.name });
+    void window.api?.openExternal(appUrl);
+  };
+
+  /** partition 必须在 src 之前赋值，应用的重启态由此持久化。 */
   useEffect(() => {
     if (!baseUrl || !containerRef.current) return;
 
     setIsLoading(true);
     setHasError(false);
 
-    const ctx =
-      agentId && currentSessionId
-        ? `?agentId=${encodeURIComponent(agentId)}&sessionId=${encodeURIComponent(currentSessionId)}`
-        : '';
-
     const wv = document.createElement('webview') as any;
     wv.partition = 'persist:apps';
-    wv.src = `${baseUrl}/apps/${app.name}/${ctx}`;
+    /**
+     * 不开 allowpopups 时页面里的新窗口请求到不了主进程就被拦掉
+     * 这个属性没有反射到标签的 setter，赋属性不生效，必须走 setAttribute
+     * 开了以后主进程挂的 setWindowOpenHandler 拒绝建窗，把地址交给系统浏览器
+     */
+    wv.setAttribute('allowpopups', '');
+    wv.src = appUrl;
     wv.style.width = '100%';
     wv.style.height = '100%';
 
@@ -135,7 +150,7 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
       if (containerRef.current) containerRef.current.innerHTML = '';
       webviewRef.current = null;
     };
-  }, [app.name, baseUrl, agentId, currentSessionId]);
+  }, [appUrl, app.name, baseUrl]);
 
   const handleReload = () => {
     logger.info('PhonePanel: reload from error strip', { app: app.name });
@@ -150,6 +165,8 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
         title={app.displayName}
         tile={<MiniAppTile app={app} />}
         onBack={handleBackToHome}
+        onTitleClick={handleOpenInBrowser}
+        titleHint={t('phone.openInBrowser')}
         footer={
           isLoading ? (
             <ProgressLine />

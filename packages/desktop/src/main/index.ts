@@ -11,6 +11,7 @@ import { xdgData } from 'xdg-basedir';
 import * as fs from 'fs';
 import { initStore } from './store';
 import { shouldHideOnClose } from './close-behavior';
+import { isHttpUrl } from './external-url';
 import { TrayController } from './tray';
 import { MiniWindowController } from './mini-window';
 import { registerCacheIpc } from './cache/cache-ipc';
@@ -40,6 +41,33 @@ import { UpdateManager } from './updater';
 const { autoUpdater } = pkg;
 
 const isMac = process.platform === 'darwin';
+
+/**
+ * 把外部地址交给系统默认程序，只放行 http 与 https
+ * file 与自定义协议的地址能直接拉起本机程序，来路不可信，一律拒绝
+ * 地址不合规或打开失败都只记日志，不向调用方抛错
+ */
+function openExternal(url: string): Promise<void> {
+  if (!isHttpUrl(url)) {
+    log.warn(`[openExternal] blocked url outside http and https: ${url}`);
+    return Promise.resolve();
+  }
+  log.info(`[openExternal] ${url}`);
+  return shell.openExternal(url).catch((error: unknown) => {
+    log.error(`[openExternal] failed to open ${url}`, error);
+  });
+}
+
+/**
+ * 新窗口请求一律不建窗，地址改交系统浏览器
+ * 主窗口、小窗与小手机里的 webview 共用这一条规则
+ */
+function handleWindowOpen(
+  details: Electron.HandlerDetails
+): Electron.WindowOpenHandlerResponse {
+  void openExternal(details.url);
+  return { action: 'deny' };
+}
 
 // 单实例锁：锁不到说明已有实例在跑，本实例直接退出不初始化任何资源
 if (!app.requestSingleInstanceLock()) {
@@ -457,9 +485,9 @@ function bootstrapApp(): void {
       }
     );
 
-    ipcMain.handle(IPC.OPEN_EXTERNAL, (_event, url: string) => {
-      return shell.openExternal(url);
-    });
+    ipcMain.handle(IPC.OPEN_EXTERNAL, (_event, url: string) =>
+      openExternal(url)
+    );
 
     ipcMain.handle(IPC.OPEN_PATH, async (_event, filePath: string) => {
       const resolved = filePath.replace(/^~/, homedir());
@@ -577,10 +605,15 @@ function bootstrapApp(): void {
       win.on('restore', restoreAppearance);
     }
 
-    win.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url);
-      return { action: 'deny' };
-    });
+    win.webContents.setWindowOpenHandler(handleWindowOpen);
+
+    /**
+     * 小手机的 webview 开了 allowpopups，页面里的新窗口请求才会送到主进程
+     * guest 的 webContents 要等挂载后才拿得到，挂上同一条规则后 App 页面里的外链交给系统浏览器，不另建窗口
+     */
+    win.webContents.on('did-attach-webview', (_event, guest) =>
+      guest.setWindowOpenHandler(handleWindowOpen)
+    );
 
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
       win.loadURL(process.env['ELECTRON_RENDERER_URL']);
@@ -632,10 +665,7 @@ function bootstrapApp(): void {
     });
 
     // 回复里的链接用系统浏览器打开，不在小窗里导航走
-    win.webContents.setWindowOpenHandler((details) => {
-      shell.openExternal(details.url);
-      return { action: 'deny' };
-    });
+    win.webContents.setWindowOpenHandler(handleWindowOpen);
 
     // 和主窗口同一个 bundle，地址多一个窗口身份的参数
     if (is.dev && process.env['ELECTRON_RENDERER_URL']) {

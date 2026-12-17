@@ -596,6 +596,7 @@
   "mcpPool.retrying": "Retrying…",
   "phone.empty": "No apps yet, install from the desktop marketplace",
   "phone.back": "Back",
+  "phone.openInBrowser": "Open in browser",
   "phone.pageLoadFailed": "Failed to load page, tap to retry",
   "phone.settings": "Settings",
   "phone.wallpaper": "Wallpaper",
