@@ -4,6 +4,8 @@
   "common.collapseSidebar": "Collapse sidebar",
   "common.expandSidebar": "Expand sidebar",
   "common.togglePhonePanel": "Toggle phone preview",
+  "common.coverWithPhonePanel": "Expand fully, covering the chat",
+  "common.showChat": "Show chat",
   "common.saveSuccess": "Saved successfully",
   "common.saveFailed": "Save failed",
   "common.delete": "Delete",
