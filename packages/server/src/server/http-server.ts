@@ -1,6 +1,5 @@
 /**
- * @fileoverview HTTP server setup for persona-agent server.
- *
+ * @fileoverview persona-agent 服务端的 HTTP 服务入口，装配路由并初始化会话、技能与 MCP 池。
  */
 
 import express from 'express';
@@ -75,7 +74,7 @@ Logger.log('SERVER', `Injected runtimes dir into PATH: ${runtimesDir}`);
 
 const app = express();
 app.use(cors());
-// Proxy before express.json() so raw request bodies are preserved
+// 代理中间件要排在 express.json() 之前，原始请求体才不会被解析掉
 app.use(appProxyMiddleware);
 app.use(express.json());
 
@@ -106,13 +105,9 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-/** Global session managers map。调度器与各路由都要这张表，所以导出 */
+/** 全局 session manager 表。调度器与各路由都要这张表，所以导出 */
 export const sessionManagers: SessionManagersMap = new Map();
 
-/**
- * 给所有Agent创建对应的SessionStore, 然后保存在SessionManagersMap映射关系。
- * 同时为每个 Agent 补建聊天 Session。
- */
 function initSessionManagers(): void {
   const agentConfigs = listAgentConfigs();
   for (const agentConfig of agentConfigs) {
@@ -189,10 +184,9 @@ setContextUsageProvider((sessionId) => {
 });
 
 // 占用刷新订阅：装配输入变化后现算快照经统一出口推送。失效信号带
-// 变更主语，经圈定函数只刷受影响 Agent 的会话，data 为空的注册表
-// 全局变化与旧格式事件兜底刷全部。刷新全程不写库，写库会再发
-// session_updated 形成回环，不写库天然无环。消息追加只发
-// message_appended 不在此列，刷新只认配置与元信息变化。
+// 变更主语，经圈定函数只刷受影响 Agent 的会话。刷新全程不写库，写库会再发
+// session_updated 形成回环，不写库天然无环。消息追加只发 message_appended
+// 不在此列，刷新只认配置与元信息变化。
 sessionChangeEmitter.on('change', (change: SessionChange) => {
   if (
     change.kind === 'agents_invalidated' ||
@@ -269,11 +263,9 @@ const httpServer = createHttpServer(app);
  */
 app.use(errorHandler);
 
-// Initialize WebSocket server
 if (!isWebSocketInitialized()) {
   initWebSocket(httpServer);
 }
-// Forward /apps/ WebSocket upgrades to Agent App servers
 httpServer.on('upgrade', (req, socket, head) => {
   if (req.url?.startsWith('/apps/')) {
     handleAppWsUpgrade(req, socket, head);

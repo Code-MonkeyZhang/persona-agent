@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/hooks/useImageFileInput.ts
- * @description 统一「选择图片 → 读取为 dataURL → 上抛 → 重置 input」流程
- */
+/** @fileoverview 统一「选择图片 → 读取为 dataURL → 上抛 → 重置 input」流程 */
 
 import React, { useRef } from 'react';
 import { readFileAsDataURL } from '../lib/utils';

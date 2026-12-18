@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/ui/popover.tsx
- * @description radix popover 的项目内包装，提供浮层与进出场动画的通用样式。
+ * @fileoverview radix popover 的项目内包装，提供浮层与进出场动画的通用样式。
  * 版本锁在 1.1.23 与 react-dialog 同版，两者共用同一份 dismissable-layer 层栈，
  * 弹窗里的面板才进得了 Dialog 的层栈，点外面才会按从外到内的顺序收起，原因见定时任务设计文档。
  */

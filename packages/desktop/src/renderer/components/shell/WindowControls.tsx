@@ -1,15 +1,11 @@
 /**
- * @file src/renderer/components/shell/WindowControls.tsx
- * @description macOS 红绿灯风格的窗口控制按钮组件，提供关闭、最小化、最大化/还原功能
+ * @fileoverview macOS 红绿灯风格的窗口控制按钮组件，提供关闭、最小化、最大化/还原功能
  * 仅在 Windows 和 Linux 上显示
  */
 import { useState, useEffect } from 'react';
 import { Minus, X } from 'lucide-react';
 import { isWin, isLinux } from '../../lib/platform';
 
-/**
- * 最大化状态下的还原图标，使用 SVG 绘制两个重叠矩形表示还原窗口
- */
 const RestoreIcon = ({ size = 10 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 10 10" fill="none">
     <rect
@@ -29,7 +25,6 @@ const RestoreIcon = ({ size = 10 }: { size?: number }) => (
   </svg>
 );
 
-/** 单个红绿灯按钮的属性 */
 interface LightButtonProps {
   color: string;
   hoverColor: string;
@@ -38,9 +33,6 @@ interface LightButtonProps {
   ariaLabel: string;
 }
 
-/**
- * 单个红绿灯按钮，默认显示纯色圆点，hover 时显示操作图标并加深背景
- */
 const LightButton = ({
   color,
   hoverColor,
@@ -69,8 +61,7 @@ const LightButton = ({
 };
 
 /**
- * 窗口控制按钮组件
- * 仅在 Windows 和 Linux 上显示，macOS 使用系统原生红绿灯按钮
+ * 仅在 Windows 和 Linux 上显示，macOS 用系统原生红绿灯按钮
  * 不处理自身定位，由父组件控制位置
  */
 export const WindowControls = () => {

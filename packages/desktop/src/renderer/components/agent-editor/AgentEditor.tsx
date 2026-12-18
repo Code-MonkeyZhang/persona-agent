@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/agent-editor/AgentEditor.tsx
- * @description Agent 编辑全页面组件，负责状态编排与保存流程，各配置分区拆分至同目录子卡片。
+ * @fileoverview Agent 编辑全页面组件，负责状态编排与保存流程，各配置分区拆分至同目录子卡片。
  * 表单状态不放在组件里，整体落在 viewStore.agentDraft，侧栏头部与离开守卫读同一份草稿。
  */
 
@@ -37,13 +36,14 @@ import { ModelConfigCard } from './ModelConfigCard';
 import { VoiceCard } from './VoiceCard';
 import { WorkspaceCard } from './WorkspaceCard';
 import type { AvatarAgent } from '../common/AgentAvatar';
+import { Button } from '../ui/Button';
 
 interface AgentEditorProps {
   onDelete?: (id: string) => void;
 }
 
 /**
- * Agent 编辑全页面组件，以独立页面形式展示，支持创建新 Agent 或编辑已有 Agent。
+ * 支持创建新 Agent 或编辑已有 Agent。
  * 由 App 在 activeNav 为 agent-settings 时挂载，此时 viewStore.agentDraft 必然非空。
  * @param props.onDelete - 删除 Agent 回调
  */
@@ -61,7 +61,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
   const [providers, setProviders] = useState<ProviderStatus[]>([]);
   const [voices, setVoices] = useState<VoiceOption[]>([]);
 
-  /** 并行加载 Provider 列表和音色列表 */
   const loadOptions = async () => {
     try {
       const [providerData, voicesData] = await Promise.all([
@@ -105,8 +104,9 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
 
   /** 供应商列表到达后给新建态补上首个模型，这是默认值而非用户改动，不标记 dirty */
   const modelId = draft?.modelId;
+  const isNewAgent = draft?.agentId === null;
   useEffect(() => {
-    if (providers.length > 0 && modelId === '') {
+    if (isNewAgent && providers.length > 0 && modelId === '') {
       const firstProvider = providers[0];
       if (firstProvider && firstProvider.models.length > 0) {
         hydrateAgentDraft({
@@ -115,9 +115,8 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         });
       }
     }
-  }, [providers, modelId]);
+  }, [isNewAgent, providers, modelId]);
 
-  /** 已有 Agent 的立绘清单在挂载与切换目标时加载，新建态没有目标不加载 */
   const draftAgentId = draft?.agentId;
   useEffect(() => {
     if (draftAgentId) loadPoseImages(draftAgentId);
@@ -180,7 +179,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
       }),
     });
 
-  /** 自动生成不重复的立绘名称 */
   const generatePoseName = (baseName: string): string => {
     const existing = new Set(
       draft.poseImages.filter((p) => p.status !== 'deleted').map((p) => p.name)
@@ -199,7 +197,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
       bgDeleted: false,
     });
 
-  /** 移除背景图预览与暂存文件，编辑已有 Agent 时标记待删除 */
   const handleBgRemove = () =>
     patchAgentDraft({
       bgPreviewUrl: undefined,
@@ -207,7 +204,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
       bgDeleted: draft.agentId !== null,
     });
 
-  /** 切换音色，清空音色时同步重置语音语言 */
   const handleVoiceChange = (v: string) =>
     patchAgentDraft(
       v === '' ? { voiceId: '', voiceLanguage: 'default' } : { voiceId: v }
@@ -261,10 +257,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         }
       }
 
-      /**
-       * 并行执行所有待处理的形象资源操作。
-       * 各操作独立互不依赖，用 Promise.all 并行发出以提高保存速度。
-       */
+      /** 形象资源操作互不依赖，并行发出以提高保存速度。 */
       if (savedId) {
         const assetOps: Promise<unknown>[] = [];
 
@@ -316,7 +309,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
     }
   };
 
-  /** 删除当前编辑的 Agent 并返回聊天页面 */
   const handleDelete = () => {
     if (draft.agentId && onDelete) {
       if (!confirm(t('agentEditor.confirmDelete'))) return;
@@ -331,7 +323,6 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
     avatarHash: draft.avatarHash,
   };
 
-  // 立绘展示列表：隐藏已删除项，default 立绘固定排在最前
   const visiblePoseImages = (() => {
     const visible = draft.poseImages.filter((p) => p.status !== 'deleted');
     const def = visible.find((p) => p.name === 'default');
@@ -354,23 +345,26 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
         </h1>
         <div className="flex-1" />
         <div className="flex gap-2">
-          <button
+          <Button
             onClick={() => requestLeaveAgentEditor()}
-            className="rounded-lg border border-border h-8 px-5 text-body hover:bg-muted"
+            variant="outline"
+            size="sm"
+            className="rounded-lg px-5 hover:bg-muted"
           >
             {t('common.cancel')}
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleSave}
             disabled={!draft.name.trim() || draft.saving}
-            className="bg-foreground text-background hover:bg-foreground/90 rounded-lg h-8 px-5 text-body disabled:opacity-50 disabled:cursor-not-allowed"
+            size="sm"
+            className="rounded-lg px-5 bg-foreground text-background hover:bg-foreground/90 disabled:pointer-events-auto disabled:cursor-not-allowed"
           >
             {draft.saving
               ? t('common.saving')
               : draft.agentId
                 ? t('agentEditor.save')
                 : t('agentEditor.add')}
-          </button>
+          </Button>
         </div>
       </div>
       <div className="flex-1 overflow-hidden">
@@ -434,7 +428,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
                 <div className="flex justify-center pb-6">
                   <button
                     onClick={handleDelete}
-                    className="text-body text-red-400 hover:text-red-500 transition-colors"
+                    className="text-body text-destructive/80 hover:text-destructive transition-colors"
                   >
                     {t('agentEditor.deleteAgent')}
                   </button>

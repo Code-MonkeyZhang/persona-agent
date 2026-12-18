@@ -1,14 +1,12 @@
-/**
- * @fileoverview Server entry point for Agent Server.
- */
+/** @fileoverview Agent Server 的入口。 */
 
 import { httpServer, sessionManagers } from './http-server.js';
 import { startTaskScheduler } from '../task/index.js';
 
 /**
- * Start the HTTP server and wait for it to be ready.
+ * 启动 HTTP 服务器并等待就绪。
  * 定时任务调度器在 listen 回调里启动，测试单独 import http-server 时不会起计时器。
- * @param port - Port to listen on
+ * @param port 监听端口
  */
 export function startServer(port: number): Promise<void> {
   return new Promise((resolve, reject) => {

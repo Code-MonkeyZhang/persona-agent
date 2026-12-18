@@ -1,9 +1,8 @@
 /**
- * @file components/phone/PhoneHome.tsx
- * @description 手机桌面态。上方大时钟与日期，下方四列网格按偏好文档对账排位。
- *   拖拽重排由 dnd-kit 托管，rectSwapping 策略在拖动中实时对调两个格子，
- *   松手按对调结果还原成槽位数组提交，与手机端的 swap 语义一致。
- *   点击图标的启动语义是点开与收起，文字与图标底随壁纸深浅双态切换。
+ * @fileoverview 手机桌面态，上方大时钟与日期，下方四列网格按偏好文档对账排位。
+ * 拖拽重排由 dnd-kit 托管，rectSwapping 策略在拖动中实时对调两个格子，
+ * 松手按对调结果还原成槽位数组提交，与手机端的 swap 语义一致。
+ * 点击图标的启动语义是点开与收起，文字与图标底随壁纸深浅双态切换。
  */
 
 import { useEffect, useMemo } from 'react';

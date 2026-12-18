@@ -10,11 +10,6 @@ import type { CurrentActivity } from '@persona/shared';
 
 const activities = new Map<string, CurrentActivity>();
 
-/**
- * 登记会话当前动作，同会话后写覆盖前写。
- * @param sessionId - 会话 ID
- * @param activity - 思考或工具执行的当前动作
- */
 export function setActivity(
   sessionId: string,
   activity: CurrentActivity
@@ -22,18 +17,11 @@ export function setActivity(
   activities.set(sessionId, activity);
 }
 
-/**
- * 读会话当前动作，空闲或未登记返回 undefined。
- * @param sessionId - 会话 ID
- */
 export function getActivity(sessionId: string): CurrentActivity | undefined {
   return activities.get(sessionId);
 }
 
-/**
- * 清除会话动作登记，回合结束路径统一调用。
- * @param sessionId - 会话 ID
- */
+/** 回合结束路径统一调用。 */
 export function clearActivity(sessionId: string): void {
   activities.delete(sessionId);
 }

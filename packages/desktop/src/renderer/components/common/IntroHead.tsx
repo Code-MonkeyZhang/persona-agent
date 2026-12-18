@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/IntroHead.tsx
- * @description 详情头部，行首图标盒、名字、简介与作者，行尾可放动作
+ * @fileoverview 详情头部，行首图标盒、名字、简介与作者，行尾可放动作
  * MCP、内置工具与技能的详情头部共用，图标盒与行尾动作由调用方给
  */
 
@@ -11,7 +10,6 @@ interface IntroHeadProps {
   name: string;
   desc?: string;
   author?: string;
-  /** 行尾动作插槽，如详情头部的打开目录按钮 */
   action?: ReactNode;
 }
 

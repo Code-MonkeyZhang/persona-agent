@@ -1,5 +1,5 @@
 /**
- * @fileoverview Server configuration management.
+ * @fileoverview 服务端配置管理，负责 config.yaml 的读取、原子写入与默认内容生成。
  */
 
 import * as fs from 'node:fs';
@@ -31,26 +31,24 @@ const DEFAULT_CONFIG: AppConfig = {
 /** 工具叙述注入的运行时开关，启动时从 config 装载，供 agent 层免参读取 */
 let toolNarrationEnabled = DEFAULT_CONFIG.enableToolNarration;
 
-/** 更新工具叙述注入的运行时开关 */
 export function setToolNarration(enabled: boolean): void {
   toolNarrationEnabled = enabled;
 }
 
-/** 读工具叙述注入的运行时开关 */
 export function isToolNarrationEnabled(): boolean {
   return toolNarrationEnabled;
 }
 
-/** Generate default config YAML string for first-time creation */
+/** 首次创建时写入的默认配置 YAML */
 export function getDefaultConfigYaml(): string {
   return yaml.stringify(DEFAULT_CONFIG);
 }
 
 /**
- * Load configuration from file.
+ * 读取配置文件。
  * 老配置缺 compression 节或节内缺键时回落默认值。
- * @param configPath - Path to config.yaml file
- * @returns Parsed configuration object
+ * @param configPath - config.yaml 的路径
+ * @returns 解析后的配置对象
  */
 export function loadConfig(configPath: string): AppConfig {
   const content = fs.readFileSync(configPath, 'utf-8');
@@ -70,10 +68,10 @@ export function loadConfig(configPath: string): AppConfig {
 }
 
 /**
- * Save configuration to file using atomic write.
- * Writes to a temp file first, then renames to target path.
- * @param configPath - Path to config.yaml file
- * @param config - Configuration object to save
+ * 用原子写入保存配置文件。
+ * 先写临时文件，再改名到目标路径。
+ * @param configPath - config.yaml 的路径
+ * @param config - 要保存的配置对象
  */
 export function saveConfig(configPath: string, config: AppConfig): void {
   const content = yaml.stringify(config);

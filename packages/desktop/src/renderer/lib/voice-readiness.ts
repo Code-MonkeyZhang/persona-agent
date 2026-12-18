@@ -1,6 +1,5 @@
 /**
- * @file lib/voice-readiness.ts
- * @description 语音能力缺口与 speak_error reason 的纯判定，不依赖 React 与网络，供 voiceStore 复用
+ * @fileoverview 语音能力缺口与 speak_error reason 的纯判定，不依赖 React 与网络，供 voiceStore 复用
  */
 
 import type { SpeakErrorReason } from '@persona/shared';
@@ -27,9 +26,6 @@ const REASON_TO_MISSING: Partial<Record<SpeakErrorReason, VoiceMissing>> = {
   voice_not_found: 'voiceId',
 };
 
-/**
- * 枚举能力缺口，Key 永远排在音色前。
- */
 export function listMissing(input: VoiceCapabilityInput): VoiceMissing[] {
   const missing: VoiceMissing[] = [];
   if (!input.hasKey) missing.push('apiKey');
@@ -37,9 +33,6 @@ export function listMissing(input: VoiceCapabilityInput): VoiceMissing[] {
   return missing;
 }
 
-/**
- * 缺口换引导文案 key。
- */
 export function missingToI18nKey(missing: VoiceMissing): string {
   return MISSING_I18N_KEYS[missing];
 }

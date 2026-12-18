@@ -1,6 +1,5 @@
 /**
- * @file data/wallpaperPresets.ts
- * @description 小手机内置壁纸预设与壁纸文档解析。
+ * @fileoverview 小手机内置壁纸预设与壁纸文档解析。
  * 预设全部用渐变实现，零图片资源依赖，名字走 i18n 键。
  */
 
@@ -11,12 +10,9 @@ import { getWallpaperFileUrl } from '../lib/api';
 export const DEFAULT_WALLPAPER_CSS =
   'radial-gradient(420px 300px at 88% -8%, rgba(34,139,230,0.10), transparent 60%), radial-gradient(360px 300px at -8% 108%, rgba(139,92,246,0.07), transparent 60%), linear-gradient(168deg, #e9f1fa 0%, #f3f6fb 50%, #eef1f6 100%)';
 
-/** 内置预设条目 */
 export interface WallpaperPreset {
   id: string;
-  /** 展示名 i18n 键 */
   nameKey: string;
-  /** CSS background 值 */
   css: string;
   /** 深色壁纸为 true，桌面文字走白色 */
   dark: boolean;
@@ -56,9 +52,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
 ];
 
 /**
- * 把壁纸文档解析成屏幕可消费的背景与深浅标记。
- * currentId 命中预设取渐变，命中自定义按内容哈希拼下载地址，
- * null 或 id 残留条目已丢时按未设置处理走默认底。
+ * 把壁纸文档解析成背景与深浅标记，currentId 指向的条目已丢时按未设置处理走默认底。
  */
 export function resolveWallpaper(doc: WallpaperDoc | null): {
   background: string | null;

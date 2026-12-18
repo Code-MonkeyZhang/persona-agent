@@ -18,7 +18,6 @@ export function withAvatarHash(agent: AgentConfig): SnapshotAgent {
   return { ...agent, avatarHash: getFileHash(getAgentAvatarPath(agent.id)) };
 }
 
-/** 列出全部 Agent 并附加头像哈希，列表路由与同步快照共用。 */
 export function listAgentsWithHashes(): SnapshotAgent[] {
   return listAgentConfigs().map(withAvatarHash);
 }

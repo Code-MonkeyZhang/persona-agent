@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/types/agent.ts
- * @description Agent 相关类型。AgentConfig 等类型定义已迁移至 @persona/shared，这里再导出并存放只在渲染进程使用的类型
+ * @fileoverview Agent 相关类型。AgentConfig 等类型定义在 @persona/shared，这里再导出并存放只在渲染进程使用的类型
  */
 
 export type {

@@ -1,9 +1,7 @@
 /**
  * @fileoverview 运行中会话的 AbortController 注册表。
  *
- * 模块级单例。ChatService 注册 controller 与归属 Agent，WebSocket 服务
- * 收到客户端 abort 消息时查表触发，连接建立时经 list 取
- * 运行全量列表推送快照。
+ * 模块级单例。chat-service 注册 controller 与归属 Agent，WebSocket 服务收到客户端 abort 消息时查表触发，连接建立时经 list 取运行全量列表推送快照。
  * 注册表同时承载空闲等待，定时任务到点时靠它排队到目标会话的上一轮结束。
  */
 
@@ -14,10 +12,8 @@ interface RunningEntry {
 
 const controllers = new Map<string, RunningEntry>();
 
-/** 等待会话空闲的回调，按登记顺序排列 */
 const idleWaiters = new Map<string, Array<() => void>>();
 
-/** 注册一个正在运行的会话，携带归属 Agent 与控制器 */
 export function register(
   sessionId: string,
   agentId: string,

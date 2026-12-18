@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/AppearanceCard.tsx
- * @description 形象卡片，立绘列表与背景图管理
- */
+/** @fileoverview 形象卡片，立绘列表与背景图管理 */
 
 import React, { useState } from 'react';
 import { VenetianMask } from 'lucide-react';
@@ -26,10 +23,7 @@ interface AppearanceCardProps {
   onBgPreviewError: () => void;
 }
 
-/**
- * 形象卡片：立绘列表与背景图预览。
- * 背景文件在本卡片内读取为 base64 后上抛，放大预览状态自持。
- */
+/** 背景文件在本卡片内读取为 base64 后上抛，放大预览状态自持。 */
 export const AppearanceCard: React.FC<AppearanceCardProps> = ({
   agentId,
   poseImages,

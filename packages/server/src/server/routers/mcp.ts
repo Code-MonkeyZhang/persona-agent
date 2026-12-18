@@ -1,14 +1,4 @@
-/**
- * @fileoverview HTTP routes for MCP management.
- *
- * Routes:
- * - GET  /api/mcp                        - List all MCP servers with status and tools
- * - GET  /api/mcp/:name                  - Get a single MCP server's status and tools
- * - GET  /api/mcp/:name/logo             - Get the server's local marketplace logo
- * - POST /api/mcp/:name/reconnect        - Reconnect a failed server, in-flight guarded
- * - POST /api/mcp/:name/oauth/authorize  - Start OAuth flow, returns authorization URL
- * - GET  /api/mcp/:name/oauth/status     - Poll OAuth flow status
- */
+/** @fileoverview MCP 管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import * as path from 'node:path';
@@ -30,17 +20,12 @@ import type { McpServerEntry } from '../../mcp/index.js';
 import { asyncHandler, getParam, requireParam } from './utils.js';
 import { AppError, errorMessage } from '../../util/errors.js';
 
-/**
- * 由状态与配置推导连接类型。
- * 需要授权或已拿到授权地址判 oauth，配置带 url 判 http，其余为 stdio。
- */
 function deriveConnectionType(entry: McpServerEntry): McpConnectionType {
   if (entry.status === 'needs_auth' || entry.oauthUrl) return 'oauth';
   return entry.config.url ? 'http' : 'stdio';
 }
 
 /**
- * 将 McpServerEntry 投影为 API 响应格式。
  * 详情页所需字段一次取齐，显示信息取配置条目，显示名在这里兜底机器键。
  * logoUrl 走本地图标产出链，本地文件缺失回退配置里的远程网址。
  */
@@ -70,6 +55,7 @@ export function projectMcpServerEntry(entry: McpServerEntry) {
 export function createMcpRouter(): Router {
   const router = Router();
 
+  /** GET /api/mcp - 全部 MCP 服务，带连接状态和工具清单 */
   router.get(
     '/',
     asyncHandler('MCP', 'Error listing MCP servers', (_req, res) => {
@@ -78,6 +64,7 @@ export function createMcpRouter(): Router {
     })
   );
 
+  /** GET /api/mcp/:name - 一个 MCP 服务的状态和工具清单 */
   router.get(
     '/:name',
     asyncHandler('MCP', 'Error getting MCP server', (req, res) => {
@@ -91,10 +78,9 @@ export function createMcpRouter(): Router {
   );
 
   /**
-   * GET /:name/logo — 取已安装 MCP 的本地图标。
+   * GET /:name/logo，取已安装 MCP 的本地图标。
    *
-   * 文件名只来自配置条目里 logoFile 与 logoUrl 的解析结果，不来自请求
-   * 参数。name 过安全校验后才拼服务目录，路径穿越进不来。
+   * 文件名只来自配置条目里 logoFile 与 logoUrl 的解析结果，不来自请求参数。name 过安全校验后才拼服务目录，路径穿越进不来。
    */
   router.get(
     '/:name/logo',
@@ -121,6 +107,9 @@ export function createMcpRouter(): Router {
     })
   );
 
+  /**
+   * POST /api/mcp/:name/reconnect - 重连一个失败的服务，进行中的重连不重复发起
+   */
   router.post(
     '/:name/reconnect',
     asyncHandler('MCP', 'Error reconnecting MCP server', async (req, res) => {
@@ -141,6 +130,7 @@ export function createMcpRouter(): Router {
     })
   );
 
+  /** POST /api/mcp/:name/oauth/authorize - 发起 OAuth 授权，返回授权地址 */
   router.post(
     '/:name/oauth/authorize',
     asyncHandler('MCP', 'Error starting OAuth flow', async (req, res) => {
@@ -165,6 +155,7 @@ export function createMcpRouter(): Router {
     })
   );
 
+  /** GET /api/mcp/:name/oauth/status - 轮询 OAuth 授权进度 */
   router.get(
     '/:name/oauth/status',
     asyncHandler('MCP', 'Error getting OAuth status', (req, res) => {

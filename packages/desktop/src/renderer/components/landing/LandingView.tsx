@@ -1,22 +1,13 @@
 /**
- * @file 启动引导的落地视图，独占 Agent 栏右侧的内容区
- * 五页顺序：开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪
- * 右区是页头贴顶、中段撑满、页脚贴底，页脚三栏，左栏「上一步」右栏主按钮，步骤点落在中栏对右区居中
- * 开场页没有上一步，其余每页都能退回上一页，模型页表单态先退回网格
- * 翻页按走向决定滑入方向，前进从右进，退回从左进
- * 角色按记录文件解析，角色存在读它自己的，否则读模板档案，两个都在时不请求模板
- * 角色栏按页序与验证结果推导表情，按页序取台本，每页进页说第一句，点立绘或气泡切下一句循环，密钥判为无效时换失败表情并用失败句盖住台本
- * 两页的密钥验证接真实接口，通过才落盘，验证通过前两页的继续都禁用。模型页的继续按钮与提交时默认模型的携带共用凭据可信这一个判断
- * 声音页的试听只播样本，不改默认音色，角色栏不出声浪，换主角与翻页立即停掉
- * 读出声只在身份页与一切就绪页，音色跟着主角当前的那把走，声音页与退回前几页都静音
- * 点开始对话把两个角色拼成一次提交发给提交接口，成功后交给 App 关引导、刷列表并落到主角，部分失败停在最后一页红字重试
- * 首次打开不设跳过，主动打开右上角可关闭，Esc 等价，关闭回到打开前的视图且不发任何请求
- * 引导自己持有主角，打开、换主角与关闭都不动全局当前 Agent
+ * @fileoverview 启动引导的落地视图，独占 Agent 栏右侧的内容区
+ * 五页顺序：开场与选角 → 模型和供应商 → MiniMax 语音服务 → 角色卡片 → 一切就绪。
+ * 模型页与声音页的密钥验证接真实接口，通过才落盘，点开始对话把两个角色拼成一次提交发给提交接口，成功后交给 App 关引导、刷列表并落到主角，部分失败停在最后一页红字重试。
+ * 首次打开不设跳过，主动打开右上角可关闭，Esc 等价，引导自己持有主角，不动全局当前 Agent。
  */
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
-import { ChevronLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   INITIAL_AGENT_TEMPLATES,
@@ -49,20 +40,13 @@ import {
   resolveModelPrefill,
 } from '../../lib/landing';
 import { logger } from '../../lib/logger';
-import { cn } from '../../lib/utils';
 import { useAgentStore } from '../../stores/agentStore';
 import { useProviderStore } from '../../stores/providerStore';
 import { useViewStore } from '../../stores/viewStore';
 import { useVoiceStore } from '../../stores/voiceStore';
-import { Button } from '../ui/Button';
 import { LandingStage } from './LandingStage';
-import {
-  LandingHighlightsPage,
-  LandingIdentityPage,
-  LandingModelPage,
-  LandingOpenPage,
-  LandingVoiceProviderPage,
-} from './LandingPages';
+import { LandingFooter } from './LandingFooter';
+import { LandingPageSlot } from './LandingPageSlot';
 import { initialLandingState, landingReducer } from './landingReducer';
 
 /** 翻页的滑动，走向作为 custom 传入：前进从右进往左出，退回从左进往右出 */
@@ -107,7 +91,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
     undefined,
     initialLandingState
   );
-  /** 翻页方向，1 前进 -1 退回，与换页在同一次渲染里更新，退回时新页从左边滑入 */
+  /** 翻页方向，1 前进 -1 退回，与换页在同一次渲染里更新 */
   const [dir, setDir] = useState(1);
   const [templates, setTemplates] = useState<TemplateProfiles>({});
   const [voices, setVoices] = useState<VoiceOption[]>([]);
@@ -331,7 +315,9 @@ export function LandingView({ onComplete }: LandingViewProps) {
     dispatch({ type: 'voiceVerifyDone', ok: true });
   };
 
-  /** 声音页的试听：合成一句样本并播放，播完才停。换主角把 previewingVoiceId 清空时也走这里的清理，旧样本立刻停 */
+  /**
+   * 声音页的试听：合成一句样本并播放，不改默认音色，角色栏不出声浪，播完才停。换主角把 previewingVoiceId 清空时也走这里的清理，旧样本立刻停
+   */
   useEffect(() => {
     const voiceId = state.previewingVoiceId;
     if (!voiceId || state.step !== 'voice') return;
@@ -530,59 +516,6 @@ export function LandingView({ onComplete }: LandingViewProps) {
     dispatch({ type: 'back' });
   };
 
-  const renderPage = () => {
-    switch (state.step) {
-      case 'open':
-        return (
-          <LandingOpenPage
-            characters={characters}
-            selected={character.template}
-            onSelect={selectLandingCharacter}
-          />
-        );
-      case 'model':
-        return (
-          <LandingModelPage
-            state={state}
-            dispatch={dispatch}
-            providers={providers}
-            replay={replay}
-            onVerify={() => void verifyKey()}
-            onOpenProvider={onOpenProvider}
-          />
-        );
-      case 'voice':
-        return (
-          <LandingVoiceProviderPage
-            state={state}
-            dispatch={dispatch}
-            voices={presetVoices}
-            onVerify={() => void verifyVoiceKey()}
-          />
-        );
-      case 'identity':
-        return (
-          <LandingIdentityPage
-            character={character}
-            draft={state.drafts[character.template]}
-            voices={presetVoices}
-            onPatch={(patch) => {
-              if (character.profile) {
-                dispatch({
-                  type: 'patchDraft',
-                  template: character.template,
-                  patch,
-                  baseline: character.profile,
-                });
-              }
-            }}
-          />
-        );
-      case 'highlights':
-        return <LandingHighlightsPage />;
-    }
-  };
-
   return (
     <div
       className="flex h-full min-w-0 flex-1 [container-type:inline-size]"
@@ -623,57 +556,33 @@ export function LandingView({ onComplete }: LandingViewProps) {
                 exit="exit"
                 transition={{ duration: 0.18 }}
               >
-                {renderPage()}
+                <LandingPageSlot
+                  state={state}
+                  dispatch={dispatch}
+                  characters={characters}
+                  character={character}
+                  onSelectCharacter={selectLandingCharacter}
+                  providers={providers}
+                  replay={replay}
+                  voices={presetVoices}
+                  onVerifyKey={() => void verifyKey()}
+                  onOpenProvider={onOpenProvider}
+                  onVerifyVoiceKey={() => void verifyVoiceKey()}
+                />
               </motion.div>
             </AnimatePresence>
           )}
         </div>
-        {/* 页脚三栏，步骤点落在中栏，对右区居中，不被两侧按钮的宽度带偏。密钥不是翻页的条件，模型页与声音页不配置也能继续，主按钮只在提交中与身份页名字为空时禁用 */}
-        <footer className="mt-6 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-t border-border/60 pt-[22px]">
-          {canBack && (
-            <Button
-              variant="ghost"
-              className="col-start-1 justify-self-start pl-2 text-muted-foreground hover:text-foreground"
-              onClick={onBack}
-              data-testid="landing-back"
-            >
-              <ChevronLeft className="mr-1.5 h-4 w-4" />
-              {t('landing.back')}
-            </Button>
-          )}
-          <div
-            className="col-start-2 flex justify-self-center gap-2"
-            aria-hidden
-            data-testid="landing-steps"
-          >
-            {LANDING_STEPS.map((step, i) => (
-              <span
-                key={step}
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  i <= stepIndex ? 'bg-primary' : 'bg-muted-foreground/25'
-                )}
-              />
-            ))}
-          </div>
-          <div className="col-start-3 flex items-center justify-self-end gap-3">
-            {finishFailed && (
-              <p
-                className="text-[12.5px] text-destructive"
-                data-testid="landing-finish-failed"
-              >
-                {t('landing.finishFailed')}
-              </p>
-            )}
-            <Button
-              data-testid="landing-main"
-              disabled={finishing || identityNameEmpty}
-              onClick={onMain}
-            >
-              {mainLabel}
-            </Button>
-          </div>
-        </footer>
+        <LandingFooter
+          stepIndex={stepIndex}
+          canBack={canBack}
+          onBack={onBack}
+          mainLabel={mainLabel}
+          finishing={finishing}
+          identityNameEmpty={identityNameEmpty}
+          finishFailed={finishFailed}
+          onMain={onMain}
+        />
       </div>
     </div>
   );

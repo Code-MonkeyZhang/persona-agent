@@ -1,6 +1,5 @@
 /**
- * @file main/tray.ts
- * @description 托盘控制器 - 管理托盘图标、关闭驻留开关的内存缓存、退出标志与窗口隐藏恢复，右键菜单里带着小窗的开关、悬停显示和小窗置顶
+ * @fileoverview 托盘控制器，管理托盘图标、关闭驻留开关的内存缓存、退出标志与窗口隐藏恢复，右键菜单里带着小窗的开关、悬停显示和小窗置顶
  */
 
 import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron';
@@ -25,11 +24,9 @@ type MiniWindowAccess = Pick<
 interface TrayControllerDeps {
   /** 持有 closeToTray 设置的持久化实例 */
   store: Store;
-  /** 取当前主窗口，无窗口时返回 null */
   getMainWindow: () => BrowserWindow | null;
   /** 主窗口不存在时新建，保持入口 createWindow 的唯一创建路径 */
   createMainWindow: () => BrowserWindow;
-  /** 小窗控制器，右键菜单里小窗的开关、悬停显示和小窗置顶都走它 */
   miniWindow: MiniWindowAccess;
 }
 
@@ -56,7 +53,7 @@ export class TrayController {
     const tray = new Tray(TrayController.loadIcon());
     tray.setToolTip('Persona');
     if (process.platform === 'darwin') {
-      // mac 上 setContextMenu 会让左键弹菜单，改为左键唤回窗口右键弹菜单。菜单在右键那一刻现建，字是最新的状态
+      // mac 上 setContextMenu 会让左键弹菜单，所以左键唤回窗口，右键弹菜单。菜单在右键那一刻现建，字是最新的状态
       tray.on('click', () => this.showMainWindow());
       tray.on('right-click', () => tray.popUpContextMenu(this.buildMenu()));
     } else {
@@ -76,12 +73,10 @@ export class TrayController {
     this.tray.setContextMenu(this.buildMenu());
   }
 
-  /** 查询关闭驻留开关的内存值 */
   getCloseToTray(): boolean {
     return this.closeToTray;
   }
 
-  /** 更新关闭驻留开关，持久化与内存缓存同步落位 */
   setCloseToTray(enabled: boolean): void {
     this.closeToTray = enabled;
     this.deps.store.set('closeToTray', enabled);
@@ -120,7 +115,6 @@ export class TrayController {
     log.info(`[tray] window hidden to tray on ${process.platform}`);
   }
 
-  /** 活着的主窗口，没有或者已经销毁时返回 null */
   private liveMainWindow(): BrowserWindow | null {
     const win = this.deps.getMainWindow();
     return win && !win.isDestroyed() ? win : null;

@@ -1,6 +1,6 @@
 /**
  * @fileoverview 附件工具与 useAttachments 的单元测试：
- * 块组装与解析、入口过滤、发送期压缩上传与失败重试、粘贴时从剪贴板里取文件
+ * 块组装与解析、入口过滤、发送期压缩上传与失败重试、粘贴时从剪贴板里取文件与文字
  */
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
@@ -197,20 +197,20 @@ describe('readClipboardFiles', () => {
     } as unknown as DataTransfer;
   }
 
-  it('只有文件时把文件都取出来，报没有文字', () => {
+  it('只有文件时把文件都取出来，文字是空串', () => {
     const a = new File(['a'], 'a.txt', { type: 'text/plain' });
     const b = new File(['b'], 'b.txt', { type: 'text/plain' });
     expect(readClipboardFiles(clipboard([a, b], ''))).toEqual({
       files: [a, b],
-      hasText: false,
+      text: '',
     });
   });
 
-  it('文字和文件都有时两边都报出来', () => {
+  it('文字和文件都有时两边都取出来', () => {
     const a = new File(['a'], 'a.txt', { type: 'text/plain' });
     expect(readClipboardFiles(clipboard([a], '你好'))).toEqual({
       files: [a],
-      hasText: true,
+      text: '你好',
     });
   });
 
@@ -218,14 +218,14 @@ describe('readClipboardFiles', () => {
     const a = new File(['a'], 'a.txt', { type: 'text/plain' });
     expect(readClipboardFiles(clipboard([null, a], ''))).toEqual({
       files: [a],
-      hasText: false,
+      text: '',
     });
   });
 
-  it('只有文字时没有文件', () => {
+  it('只有文字时没有文件，文字原样带回', () => {
     expect(readClipboardFiles(clipboard([], '你好'))).toEqual({
       files: [],
-      hasText: true,
+      text: '你好',
     });
   });
 });

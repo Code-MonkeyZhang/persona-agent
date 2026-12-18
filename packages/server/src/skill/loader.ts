@@ -1,20 +1,13 @@
 /**
- * @fileoverview Skill file loader and parser.
+ * @fileoverview Skill 文件的加载与解析。
  *
- * Parses SKILL.md files with YAML frontmatter.
- * Format:
- * ```
- * ---
- * name: skill-name
- * description: Skill description
- * ---
- * Markdown content here...
- * ```
+ * 解析带 YAML frontmatter 的 SKILL.md 文件。
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Logger } from '../util/logger.js';
+import { writeJsonFile } from '../util/fs-helpers.js';
 import { getSkillsDir } from '../util/paths.js';
 import { produceLocalLogoUrl } from '../util/local-logo.js';
 import {
@@ -26,14 +19,8 @@ import {
 
 const SKILL_FILE_NAME = 'SKILL.md';
 const FRONTMATTER_DELIMITER = '---';
-export const SKILL_META_FILE_NAME = 'skill-meta.json';
+const SKILL_META_FILE_NAME = 'skill-meta.json';
 
-/**
- * Parse YAML frontmatter from markdown content.
- *
- * @param content - Raw file content with potential frontmatter
- * @returns Tuple of [metadata object, remaining content] or null if invalid
- */
 function parseFrontmatter(
   content: string
 ): [Record<string, unknown>, string] | null {
@@ -61,12 +48,6 @@ function parseFrontmatter(
   return [meta, body];
 }
 
-/**
- * Load and parse a single SKILL.md file.
- *
- * @param filePath - Absolute path to the SKILL.md file
- * @returns Parsed Skill object or null if invalid
- */
 export function loadSkillFile(filePath: string): Skill | null {
   try {
     const stat = fs.statSync(filePath);
@@ -109,11 +90,6 @@ export function loadSkillFile(filePath: string): Skill | null {
   }
 }
 
-/**
- * Scan the skills directory and load all valid SKILL.md files.
- *
- * @returns Map of skill name to Skill object
- */
 export function loadAllSkills(): Map<string, Skill> {
   const skillsDir = getSkillsDir();
   const skills = new Map<string, Skill>();
@@ -145,11 +121,6 @@ export function loadAllSkills(): Map<string, Skill> {
   return skills;
 }
 
-/**
- * Convert a Skill to SkillInfo (for list API without full content).
- * logoUrl walks the local-first chain, producing a hashed relative url when
- * the logo file exists and falling back to the remote url recorded at install.
- */
 export function toSkillInfo(skill: Skill): SkillInfo {
   return {
     name: skill.name,
@@ -167,9 +138,6 @@ export function toSkillInfo(skill: Skill): SkillInfo {
   };
 }
 
-/**
- * Convert a Skill to SkillDetail, adding the full content for the single-skill API.
- */
 export function toSkillDetail(skill: Skill): SkillDetail {
   return {
     ...toSkillInfo(skill),
@@ -177,15 +145,14 @@ export function toSkillDetail(skill: Skill): SkillDetail {
   };
 }
 
-/** Install-time metadata kept in skill-meta.json, written by the marketplace installer. */
-export interface SkillInstallMeta {
+/** 商城安装留下的展示元数据，落盘在 skill-meta.json。 */
+interface SkillInstallMeta {
   displayName?: string;
   author?: string;
   logoUrl?: string;
   logoFile?: string;
 }
 
-/** Keys read back from skill-meta.json; anything else in the file is ignored. */
 const META_STRING_KEYS = [
   'displayName',
   'author',
@@ -194,22 +161,14 @@ const META_STRING_KEYS = [
 ] as const;
 
 /**
- * Persist install-time metadata beside SKILL.md so the display name, author,
- * and card icon URL survive after the manifest entry is discarded.
- * The marketplace router builds the meta so this module stays independent
- * of marketplace concerns.
+ * 把元数据写到 SKILL.md 旁边，显示名、作者与图标信息在清单条目丢弃后仍能读回。
+ * meta 由调用方构造，本模块不依赖商城逻辑。
  */
 export function writeSkillMeta(destDir: string, meta: SkillInstallMeta): void {
-  fs.writeFileSync(
-    path.join(destDir, SKILL_META_FILE_NAME),
-    JSON.stringify(meta, null, 2)
-  );
+  writeJsonFile(path.join(destDir, SKILL_META_FILE_NAME), meta);
 }
 
-/**
- * Read optional install-time metadata placed beside SKILL.md.
- * Returns undefined when the file is missing or invalid, so the skill stays usable.
- */
+/** 文件缺失或解析失败返回 undefined，技能保持可用。 */
 function readSkillMeta(skillDir: string): SkillInstallMeta | undefined {
   try {
     const metaPath = path.join(skillDir, SKILL_META_FILE_NAME);

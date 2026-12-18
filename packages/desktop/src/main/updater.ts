@@ -1,9 +1,6 @@
 /**
- * @file main/updater.ts
- * @description 更新流程的唯一状态源
- * - 持有当前状态，接更新库的事件，经纯状态机推进，每次变化整份广播给所有窗口
- * - 注册 IPC，供渲染层查询状态与发起检查、下载、安装、忽略
- * - 打包以后按节拍自己检查，启动后一次、每隔一段一次、电脑睡醒时补一次
+ * @fileoverview 更新流程的唯一状态源，持有当前状态，接更新库的事件，经纯状态机推进，每次变化整份广播给所有窗口。
+ * - 注册 IPC 供渲染层查询状态与发起检查、下载、安装、忽略，打包以后按节拍自己检查，启动后一次、每隔一段一次、电脑睡醒时补一次
  * - 更新库自己没有超时，检查、下载与安装交接各有一个等待上限，超时后库晚到的事件按当前进行中的那一步拦掉
  */
 import { app, ipcMain, powerMonitor } from 'electron';
@@ -131,7 +128,7 @@ export class UpdateManager {
     log.info('[updater] scheduled checks enabled');
   }
 
-  /** 取当前状态，给窗口刚挂载时的查询用 */
+  /** 取当前状态，主进程拦截窗口关闭时靠它认出更新正在重启 */
   getStatus(): UpdateStatus {
     return this.status;
   }
@@ -143,7 +140,7 @@ export class UpdateManager {
    */
   async check(watched: boolean): Promise<void> {
     if (this.checkPromise) {
-      // 已经有一次在跑，库会把后一次并到前一次上，这里只把用户是否在等结果记下
+      // 已经有一次在跑，库会把后一次并到前一次上，这里不另起检查，只记下用户是否在等结果，等的话补发检查中
       this.watched ||= watched;
       if (this.watched && this.status.state !== 'checking') {
         this.apply({ type: 'check' });
@@ -270,7 +267,7 @@ export class UpdateManager {
       this.discard('download-progress');
       return;
     }
-    // 有新进度就把停表重拨
+    // 有新进度就重新起算停住的时长
     this.armStep(DOWNLOAD_STALL_MS);
     this.apply({ type: 'progress', percent: info.percent });
   };
@@ -303,7 +300,6 @@ export class UpdateManager {
     this.activity = null;
     if (step === 'download') this.downloadToken?.cancel();
     if (step === 'check') this.checkPromise = null;
-    // 应用自己查的失败只写日志，界面上不出
     if (step === 'check' && !this.watched) {
       log.warn(`[updater] auto check failed, ${failure.kind}`);
       return;

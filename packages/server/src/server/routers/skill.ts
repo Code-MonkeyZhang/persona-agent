@@ -1,11 +1,4 @@
-/**
- * @fileoverview HTTP routes for skill management.
- *
- * Routes:
- * - GET /api/skills        - List all available skills (name + description only)
- * - GET /api/skills/:name  - Get single skill with full content
- * - GET /api/skills/:name/logo - Get the skill's local marketplace logo
- */
+/** @fileoverview 技能管理的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { listSkills, getSkill, toSkillDetail } from '../../skill/index.js';
@@ -19,7 +12,7 @@ import { resolveLocalLogoFile, sendLocalLogo } from '../../util/local-logo.js';
 export function createSkillRouter(): Router {
   const router = Router();
 
-  /** GET /api/skills - List all available skills */
+  /** GET /api/skills，列出全部可用技能 */
   router.get(
     '/',
     asyncHandler('SKILL', 'Error listing skills', (_req, res) => {
@@ -28,7 +21,7 @@ export function createSkillRouter(): Router {
     })
   );
 
-  /** GET /api/skills/:name - Get a single skill by name */
+  /** GET /api/skills/:name，按名称取单个技能 */
   router.get(
     '/:name',
     asyncHandler('SKILL', 'Error getting skill', (req, res) => {
@@ -42,10 +35,9 @@ export function createSkillRouter(): Router {
   );
 
   /**
-   * GET /api/skills/:name/logo - 取已安装技能的本地图标。
+   * GET /api/skills/:name/logo，取已安装技能的本地图标。
    *
-   * 文件名只来自安装 meta 的解析结果，不来自请求参数。目录经 getSkill
-   * 解析，文件夹名与 frontmatter 名不同的技能也能命中。
+   * 文件名只来自安装 meta 的解析结果，不来自请求参数。目录经 getSkill 解析，文件夹名与 frontmatter 名不同的技能也能命中。
    */
   router.get(
     '/:name/logo',

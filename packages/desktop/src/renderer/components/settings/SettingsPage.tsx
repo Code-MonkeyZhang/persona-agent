@@ -1,8 +1,6 @@
 /**
- * @file src/renderer/components/settings/SettingsPage.tsx
- * @description 设置中心页面组件，嵌入主窗口右侧内容区域
+ * @fileoverview 设置中心页面组件，嵌入主窗口右侧内容区域
  * 包含通用设置、聊天设置、模型供应商、MCP 服务、Skills 和语音服务六个标签页
- * 使用浅灰背景 + 白色卡片 + 左侧圆角 Tab 的 Demo 视觉风格
  */
 
 import React, { useEffect } from 'react';
@@ -73,10 +71,6 @@ const tabs: {
   },
 ];
 
-/**
- * 设置中心页面组件，嵌入主窗口右侧内容区域
- * 提供通用设置、聊天设置、模型供应商、MCP 服务、Skills 和语音服务六个标签页的切换和内容展示
- */
 export const SettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { loading, error, loadConfig } = useConfigStore();
@@ -91,9 +85,6 @@ export const SettingsPage: React.FC = () => {
     loadConfig();
   }, [loadConfig]);
 
-  /**
-   * 保存所有待写入的 Provider 配置后切回聊天视图
-   */
   const handleClose = async () => {
     await saveAllPending();
     setView('chat');
@@ -110,7 +101,7 @@ export const SettingsPage: React.FC = () => {
   if (error) {
     return (
       <div className="h-full flex items-center justify-center bg-muted/30">
-        <div className="text-red-500">
+        <div className="text-destructive">
           {t('settings.loadError')}：{error}
         </div>
       </div>
@@ -141,9 +132,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
                   'w-full flex items-start gap-2.5 px-3 py-3 rounded-lg transition-[background-color] duration-75 text-left',
-                  activeTab === tab.key
-                    ? 'bg-secondary'
-                    : 'hover:bg-secondary/80'
+                  activeTab === tab.key ? 'bg-secondary' : 'hover:bg-muted'
                 )}
               >
                 <span

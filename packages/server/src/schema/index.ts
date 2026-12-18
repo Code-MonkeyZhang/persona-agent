@@ -1,6 +1,4 @@
-/**
- * @fileoverview Public API for schema module.
- */
+/** @fileoverview schema 模块的公开 API。 */
 
 export type {
   ContentBlock,
@@ -11,7 +9,6 @@ export type {
   ErrorMessage,
   AssistantMessage,
   ToolCall,
-  ToolResultMessage,
   Message,
 } from './schema.js';
 

@@ -1,12 +1,12 @@
 {
   "name": "persona-agent",
-  "version": "1.22.0",
+  "version": "1.22.5",
   "private": true,
   "license": "MIT",
   "workspaces": [
     "packages/*"
   ],
-  "packageManager": "bun@1.3.2",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "cd packages/desktop && bun run dev",
     "build": "bun run build:server && bun run build:desktop && bun run dist",

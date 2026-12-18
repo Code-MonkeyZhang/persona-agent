@@ -1,7 +1,4 @@
-/**
- * @file renderer/components/WebSocketProvider.tsx
- * @description WebSocket 连接生命周期管理 - 客户端角随当前连接收数据，主机角独立连本机收配对与手机事件
- */
+/** @fileoverview WebSocket 连接生命周期管理，客户端角与主机角各连一条。 */
 import { useEffect, useRef } from 'react';
 import type { TaskItem } from '@persona/shared';
 import {

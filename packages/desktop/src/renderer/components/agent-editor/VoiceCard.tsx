@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/agent-editor/VoiceCard.tsx
- * @description 音色卡片，音色选择、试听与 TTS 语言设置，试听样本与语言参数随朗读语言
+ * @fileoverview 音色卡片，音色选择、试听与 TTS 语言设置，试听样本与语言参数随朗读语言
  */
 
 import React from 'react';
@@ -27,10 +26,6 @@ interface VoiceCardProps {
   onVoiceLanguageChange: (value: string) => void;
 }
 
-/**
- * 音色卡片：音色选择、试听与 TTS 语言设置。
- * 音色下拉与试听按钮交给公共的 VoiceSelector，试听样本与语言参数随当前朗读语言。
- */
 export const VoiceCard: React.FC<VoiceCardProps> = ({
   voices,
   voiceId,
@@ -53,7 +48,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
             onChange={onVoiceChange}
             voiceLanguage={voiceLanguage}
             allowNone
-            triggerClassName="rounded-lg border-border"
           />
         </SettingRow>
         {voiceId && (
@@ -62,7 +56,7 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
             tooltip={t('agentEditor.ttsLanguageTooltip')}
           >
             <Select value={voiceLanguage} onValueChange={onVoiceLanguageChange}>
-              <SelectTrigger className="rounded-lg border-border h-8 w-48 text-body">
+              <SelectTrigger size="sm" className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

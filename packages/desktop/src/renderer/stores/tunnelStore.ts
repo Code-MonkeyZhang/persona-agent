@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/stores/tunnelStore.ts
- * @description 隧道状态管理，控制隧道的启动/停止/状态轮询，跟踪隧道健康度和手机在线状态
+ * @fileoverview 隧道状态管理，控制隧道的启动/停止/状态轮询，跟踪隧道健康度和手机在线状态
  */
 import { create } from 'zustand';
 import { startTunnel, stopTunnel, getTunnelStatus } from '../lib/api';
@@ -34,11 +33,6 @@ interface TunnelStore {
 
 let pollingTimer: ReturnType<typeof setInterval> | null = null;
 
-/**
- * 隧道状态 store
- * 管理隧道生命周期和在线设备跟踪
- * starting 时快速轮询，running 时切换为慢速轮询持续监控
- */
 export const useTunnelStore = create<TunnelStore>((set, get) => ({
   status: 'stopped',
   url: null,
@@ -46,9 +40,6 @@ export const useTunnelStore = create<TunnelStore>((set, get) => ({
   health: 'unknown',
   mobileDeviceIds: new Set<string>(),
 
-  /**
-   * 启动隧道，开始快速轮询状态
-   */
   start: async () => {
     const { status } = get();
     if (status === 'starting' || status === 'running') return;
@@ -65,9 +56,6 @@ export const useTunnelStore = create<TunnelStore>((set, get) => ({
     }
   },
 
-  /**
-   * 停止隧道并清理轮询
-   */
   stop: async () => {
     get().stopPolling();
     try {
@@ -143,9 +131,6 @@ export const useTunnelStore = create<TunnelStore>((set, get) => ({
     });
   },
 
-  /**
-   * 以指定间隔启动轮询定时器
-   */
   startPolling: (interval: number = FAST_POLL_INTERVAL) => {
     if (pollingTimer) return;
     pollingTimer = setInterval(() => {
@@ -153,9 +138,6 @@ export const useTunnelStore = create<TunnelStore>((set, get) => ({
     }, interval);
   },
 
-  /**
-   * 停止轮询定时器
-   */
   stopPolling: () => {
     if (pollingTimer) {
       clearInterval(pollingTimer);

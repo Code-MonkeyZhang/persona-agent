@@ -1,9 +1,4 @@
-/**
- * @fileoverview HTTP routes for the change stream.
- *
- * Routes:
- * - GET /api/changes?since=N - Incremental changes after a sequence number
- */
+/** @fileoverview 变更流的 HTTP 路由。 */
 
 import { Router } from 'express';
 import { getDb } from '../../db/index.js';
@@ -11,7 +6,6 @@ import type { SessionChange } from '@persona/shared';
 import type { SQLQueryBindings } from 'bun:sqlite';
 import { asyncHandler } from './utils.js';
 
-/** changes 表一行。 */
 interface ChangeRow {
   seq: number;
   kind: string;
@@ -24,11 +18,9 @@ export function createChangesRouter(): Router {
   const router = Router();
 
   /**
-   * GET /api/changes?since=N&limit=M - Incremental changes after a sequence number
-   *
-   * 客户端报自己手里的序号，服务端返回之后按序排列的变化，limit 缺省返回全部。
-   * head 始终是服务端当前最新序号，客户端用它判断是否追平，
-   * 报来的序号超前时 head 不回显客户端值，避免追平误判。
+   * GET /api/changes，返回某个序号之后的增量变更
+   * 客户端用 since 报自己手里的序号，服务端返回之后按序排列的变化，limit 缺省返回全部
+   * head 始终是服务端当前最新序号，客户端用它判断是否追平，报来的序号超前时 head 不回显客户端值，避免追平误判
    */
   router.get(
     '/',

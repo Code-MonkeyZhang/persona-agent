@@ -5,7 +5,7 @@
  * 小窗上的右键菜单五项照 MINI_MENU_ITEMS 排、显示主窗口 隐藏小窗 退出和两个设置各做了什么、气泡和输入框上不出它、
  * 连上服务端以后补订阅、换 agent 时两个指针一起换且不碰主窗口的键、按住立绘没挪松开是开关气泡、
  * 展开时小气泡收起、大块头上一行按住挪是拖窗而正文点了不收起也不拖、右键菜单按有没有选中的字出一项还是两项、按钮和链接按下去不拖也不算点击、
- * 鼠标悬停显示的三条规矩、粘贴的文件进附件、发送的三条路、气泡藏着时发一句自己出来、发不出去的原因弹不弹提示。
+ * 鼠标悬停显示的三条规矩、粘贴的文件进附件、粘贴的长文字收成卡片且只有卡也能发、发送的三条路、气泡藏着时发一句自己出来、发不出去的原因弹不弹提示。
  */
 import { createElement } from 'react';
 import {
@@ -87,6 +87,7 @@ import {
   sendChatMessage,
   uploadAttachment,
 } from '@/lib/api';
+import { longTextTitle } from '@/lib/longText';
 import i18n from '@/i18n';
 import { useAgentStore } from '@/stores/agentStore';
 import { useChatStore } from '@/stores/chatStore';
@@ -108,6 +109,12 @@ const A2 = {
   bubbleOffsetY: 0,
 } as AgentConfig;
 const REPLY = '这是最后一条回复';
+/** 过线的长文字，五十一行日志 */
+const LONG_TEXT = Array.from({ length: 51 }, (_, i) => `日志第 ${i} 行`).join(
+  '\n'
+);
+/** 长文本卡的标题，是全文开头的截断。测试里 t 只回 key，兜底文字是 key */
+const LONG_TEXT_TITLE = longTextTitle(LONG_TEXT, 'inputBox.pastedTextName');
 /** 角色的默认模型，供应商不在凭证表里时发送会放行 */
 const MODEL = { provider: 'deepseek', model: 'deepseek-v4-flash' };
 
@@ -314,6 +321,21 @@ function pasteFiles(names: string[]): void {
       getData: () => '',
     },
   });
+}
+
+/** 往输入框里粘一段纯文字，返回事件，看它有没有被拦下 */
+function pasteText(text: string): { defaultPrevented: boolean } {
+  const event = createEvent.paste(inputBox(), {
+    clipboardData: { items: [], getData: () => text },
+  });
+  fireEvent(inputBox(), event);
+  return event;
+}
+
+/** 等长文本卡出来，卡片上写着内容开头的截断，鼠标提示是全文的开头 */
+async function findLongTextCard(): Promise<HTMLElement> {
+  const label = await screen.findByText(LONG_TEXT_TITLE);
+  return label.parentElement!;
 }
 
 /** 在输入框里打字并按回车 */
@@ -684,6 +706,45 @@ describe('MiniApp', () => {
     // 有文字就走默认粘贴，文字和文件两边都拿到
     expect(withText.defaultPrevented).toBe(false);
     expect(await screen.findAllByTitle('报告.pdf')).toHaveLength(2);
+  });
+
+  it('粘贴过线的长文字收成一张卡片，文字不进输入框，光标不在小窗上也不收', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    expect(reveals()).toBe(false);
+    const event = pasteText(LONG_TEXT);
+    expect(event.defaultPrevented).toBe(true);
+    const card = await findLongTextCard();
+    expect(card.getAttribute('title')).toBe(LONG_TEXT.slice(0, 200));
+    expect(inputBox().value).toBe('');
+    expect(reveals()).toBe(true);
+  });
+
+  it('没过线的长文字不拦也不收卡', async () => {
+    render(createElement(MiniApp));
+    await waitFor(() => expect(screen.getByText(REPLY)).toBeTruthy());
+    const event = pasteText(LONG_TEXT.split('\n').slice(0, 50).join('\n'));
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.queryByText(LONG_TEXT_TITLE)).toBeNull();
+  });
+
+  it('只有长文本卡时回车也能发，卡片内容作为正文发出去，发完卡清空', async () => {
+    useChatStore.setState({ connectionStatus: 'connected' });
+    vi.mocked(listAgents).mockResolvedValue([
+      { ...A1, defaultModel: MODEL },
+      A2,
+    ]);
+    vi.mocked(getAgent).mockImplementation(async (id: string) =>
+      id === 'a1' ? { ...A1, defaultModel: MODEL } : A2
+    );
+    render(createElement(MiniApp));
+    await waitFor(() => expect(fake.viewed).toContain('chat-a1'));
+    pasteText(LONG_TEXT);
+    await findLongTextCard();
+    fireEvent.keyDown(inputBox(), { key: 'Enter' });
+    await waitFor(() => expect(sendChatMessage).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(sendChatMessage).mock.calls[0]?.[2]).toBe(LONG_TEXT);
+    await waitFor(() => expect(screen.queryByText(LONG_TEXT_TITLE)).toBeNull());
   });
 
   it('回车把话发出去，输入框清空', async () => {

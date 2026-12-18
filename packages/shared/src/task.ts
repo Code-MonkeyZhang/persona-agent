@@ -1,5 +1,5 @@
 /**
- * @fileoverview 定时任务的形状与校验，desktop 与 server 直接引用，mobile 手抄一份。
+ * @fileoverview 定时任务的形状与校验，desktop 与 server 直接引用。
  * - 时间和日期都按本机时区书写，不带时区后缀
  * - 移动端仓不依赖本包，形状抄在它的 sync-shapes.ts，改这里要同步改那边
  */
@@ -48,7 +48,7 @@ export const TaskDateSchema = z.string().regex(DATE_STAMP);
 
 /**
  * 任务怎么重复。
- * - 时间与日期都按本机时区，每月几号在当月没有这一天时跳过该月
+ * - 每月几号在当月没有这一天时跳过该月
  * - weekday 是 0 到 6，0 是周日，和 cron 表达式的星期位同一口径
  * - 过期日是最后一天，这一天结束后任务不再触发，不重复的任务没有过期日
  */

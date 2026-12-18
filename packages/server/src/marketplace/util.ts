@@ -8,7 +8,6 @@
  */
 const SAFE_SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** 名字是否合法 */
 export function isSafeSkillName(name: string): boolean {
   return SAFE_SKILL_NAME.test(name);
 }

@@ -10,14 +10,11 @@ import { protocol } from 'electron';
 import log from 'electron-log';
 import type { ImageCache } from './image-cache';
 
-/** 协议名 */
 const SCHEME = 'persona-image';
 
-/** 内容哈希的严格格式，64 位小写十六进制 */
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 
 /**
- * 声明协议特权。
  * standard 让协议地址按标准 URL 规则解析出主机名，stream 支持流式回图。
  * 必须在 app ready 前调用，放 whenReady 里会静默失效。
  */
@@ -28,9 +25,7 @@ export function registerImageSchemePrivileges(): void {
 }
 
 /**
- * 挂载协议处理器。
- * 哈希格式与 src 来源不过关直接拒掉，协议不做开放代理，
- * src 只认当前连接的主机地址，连接未就绪时同样拒绝。
+ * 哈希格式与 src 来源不过关直接拒掉，协议不做开放代理，src 只认当前连接的主机地址，连接未就绪时同样拒绝。
  * @param getCache - 取当前连接设备对应的图片缓存实例，身份未就位时为 null
  * @param getConnectionAddress - 取当前连接地址的函数，src 前缀校验依据
  */

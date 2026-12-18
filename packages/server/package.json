@@ -1,6 +1,6 @@
 {
   "name": "persona-agent-server",
-  "version": "1.22.0",
+  "version": "1.22.5",
   "type": "module",
   "bin": {
     "persona-agent-server": "dist/src/index.js"
@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@persona/shared": "workspace:*",
-    "@types/bun": "^1.2.0",
+    "@types/bun": "^1.4.5",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.1.0",
@@ -32,7 +32,7 @@
     "vitest": "^4.0.15"
   },
   "dependencies": {
-    "@earendil-works/pi-ai": "^1.7.0",
+    "@earendil-works/pi-ai": "^1.10.0",
     "@modelcontextprotocol/sdk": "^1.28.0",
     "commander": "^14.0.2",
     "cors": "^2.8.6",

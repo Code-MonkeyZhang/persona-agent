@@ -1,15 +1,13 @@
 /**
- * @fileoverview MiniMax API wrapper for voice clone operations.
+ * @fileoverview MiniMax 音色克隆接口的封装。
  *
- * Provides three functions: uploadAudio, cloneVoice, verifyVoice.
- * All functions read apiKey from store.ts at call time.
+ * 三个函数都在调用时从 store.ts 读 apiKey。
  */
 
 import { loadTtsConfig } from './store.js';
 
 const BASE_URL = 'https://api.minimaxi.com';
 
-/** Build authorization headers. apiKey is read from config each call. */
 function authHeaders(): Record<string, string> {
   const { apiKey } = loadTtsConfig();
   return {
@@ -19,8 +17,8 @@ function authHeaders(): Record<string, string> {
 }
 
 /**
- * Upload an audio file to MiniMax for voice cloning.
- * @returns file_id assigned by MiniMax
+ * 上传音频文件到 MiniMax 供克隆音色使用。
+ * @returns MiniMax 分配的 file_id
  */
 export async function uploadAudio(
   fileBuffer: Buffer,
@@ -53,9 +51,9 @@ export async function uploadAudio(
 }
 
 /**
- * Clone a voice using an uploaded audio file.
- * @param fileId - file_id returned by uploadAudio
- * @param voiceId - user-defined voice ID (alpha prefix, 8-256 chars)
+ * 用已上传的音频克隆音色。
+ * @param fileId - uploadAudio 返回的 file_id
+ * @param voiceId - 用户自定义的音色 ID，字母开头，长度 8 到 256
  */
 export async function cloneVoice(
   fileId: number,
@@ -83,9 +81,7 @@ export async function cloneVoice(
 }
 
 /**
- * Verify a cloned voice by synthesizing a short text.
- * Uses speech-2.8-turbo model. Only checks success/failure,
- * does not return audio data.
+ * 合成一小段文本验证克隆音色，用 speech-2.8-turbo 模型，只看成败，不返回音频。
  */
 export async function verifyVoice(voiceId: string): Promise<void> {
   const resp = await fetch(`${BASE_URL}/v1/t2a_v2`, {

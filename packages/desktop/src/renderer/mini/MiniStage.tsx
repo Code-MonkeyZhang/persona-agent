@@ -1,6 +1,5 @@
 /**
- * @file mini/MiniStage.tsx
- * @description 小窗的立绘段。按截法算出立绘的盒子，把陪伴界面的舞台摆进去，呼吸开关传小窗自己的
+ * @fileoverview 小窗的立绘段。按截法算出立绘的盒子，把陪伴界面的舞台摆进去，呼吸开关传小窗自己的
  */
 
 import { useTranslation } from 'react-i18next';

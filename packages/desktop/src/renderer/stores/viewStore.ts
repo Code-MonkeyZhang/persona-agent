@@ -1,7 +1,5 @@
 /**
- * @file src/renderer/stores/viewStore.ts
- * @description 主窗口视图状态管理，控制全局视图切换以及 MainView 内部导航、侧边栏折叠，
- * 并持有 Agent 编辑器的表单草稿
+ * @fileoverview 主窗口视图状态管理，控制全局视图切换以及主内容区的内部导航、侧边栏折叠、手机预览屏的收起与盖住，并持有 Agent 编辑器的表单草稿
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -15,31 +13,20 @@ import type { AgentConfig, PoseImage } from '../types/agent';
 /** 会话侧边栏最小宽度，单位为 Group 宽度百分比，下限随窗口宽度等比缩放 */
 export const SESSION_SIDEBAR_MIN_PERCENT = 20;
 
-/** 会话侧边栏最大宽度，单位像素 */
 export const SESSION_SIDEBAR_MAX_PX = 340;
 
-/** 会话侧边栏默认宽度，单位像素 */
-export const SESSION_SIDEBAR_DEFAULT_PX = 280;
+const SESSION_SIDEBAR_DEFAULT_PX = 280;
 
 /**
- * 手机预览屏最小宽度，单位像素。
- * 网格列宽等于面板宽度减 85 除以四，图标固定 56px：
- * - 340px 时列宽 64px，相邻图标边距约 16px，五字内名字完整放下
- * - 309px 为图标叠住线，340px 留有 31px 余量
- * - 下限值同时是收起触发线，拖到下限继续拖越线即收起
+ * 手机预览屏默认宽度，单位为舞台宽度百分比，舞台是会话栏以右的区域。
+ * 默认窗口宽度下折合约 399px，与改成舞台百分比之前的默认观感一致。
  */
-export const PHONE_PANEL_MIN_PX = 340;
-
-/** 手机预览屏最大宽度，单位为 Group 宽度百分比 */
-export const PHONE_PANEL_MAX_PERCENT = 50;
-
-/** 手机预览屏默认宽度，单位为 Group 宽度百分比 */
-export const PHONE_PANEL_DEFAULT_PERCENT = 38;
+const PHONE_PANEL_DEFAULT_PERCENT = 47;
 
 /** 全局视图：设置页、商城与聊天页互斥切换 */
 type ViewType = 'chat' | 'settings' | 'marketplace';
 
-/** MainView 内部导航，在 chat 视图下按 activeNav 切换右侧内容区 */
+/** 主内容区的内部导航，在 chat 视图下按 activeNav 切换右侧内容区 */
 export type MainNav =
   | 'chat'
   | 'agent-settings'
@@ -56,6 +43,9 @@ export type SettingsTab =
   | 'voice'
   | 'mcp'
   | 'skills';
+
+/** 手机预览屏的形态：与聊天并排，或盖住聊天 */
+export type PhonePanelMode = 'side' | 'cover';
 
 /**
  * 引导打开状态，不进 partialize，跨应用重启保持关闭。
@@ -150,13 +140,24 @@ interface ViewStore {
    */
   phonePanelCollapsed: boolean;
   /**
-   * 手机预览屏宽度，单位为 Group 宽度百分比，取值区间见常量 MIN 到 MAX。
-   * 面板按比例伸缩，窗口缩放不改变此值。
+   * 手机预览屏宽度，单位为舞台宽度百分比，舞台是会话栏以右的区域。
+   * 取值下限见 PHONE_PANEL_MIN_PX，上限由聊天下限守着。
+   * 面板按比例随舞台伸缩，窗口缩放与会话栏收放不改变此值。
    */
   phonePanelSize: number;
-  /** 不进 partialize，跨应用重启保持关闭 */
+  /**
+   * 手机预览屏盖住主内容区的状态。
+   * 盖住属于手机预览屏不属于主内容区显示哪一页，盖住时换页仍然盖住，收起时清掉。
+   * 不进 partialize，重启后回到并排。
+   */
+  phonePanelCover: boolean;
+  /**
+   * 按钮触发的盖住与让位正在进行，舞台内面板的宽度用过渡走完。
+   * 拖拽与键盘造成的折叠不走这里。不进 partialize。
+   */
+  phonePanelCoverTransition: boolean;
   landing: LandingState;
-  /** Agent 编辑器草稿，非空当且仅当 activeNav 为 agent-settings，不进 partialize */
+  /** 非空当且仅当 activeNav 为 agent-settings */
   agentDraft: AgentDraft | null;
 
   setView: (view: ViewType) => void;
@@ -172,17 +173,33 @@ interface ViewStore {
   togglePhonePanel: () => void;
   /**
    * 幂等写入手机预览屏收起态。
-   * 拖拽分隔条触发库自动收起时由 App 反向同步，TitleBar 图标随之翻转。
+   * 拖拽分隔条触发库自动收起时由布局接线反向同步，TitleBar 图标随之翻转。
+   * 收起时顺带退出盖住态，再打开回到并排。
    */
   setPhonePanelCollapsed: (collapsed: boolean) => void;
   setPhonePanelSize: (size: number) => void;
+  /**
+   * 在并排与盖住之间切换，两者互切时面板宽度用过渡走完。
+   * 标题栏按钮与主内容区的入口走这里，只在该面板展开时调用。
+   */
+  setPhonePanelMode: (mode: PhonePanelMode) => void;
+  /**
+   * 幂等写入盖住态，不走过渡。
+   * 拖拽与键盘把聊天折叠后由布局定稿走这里，手机预览屏收起时不生效。
+   */
+  setPhonePanelCover: (covered: boolean) => void;
+  setPhonePanelCoverTransition: (transitioning: boolean) => void;
+  /**
+   * 手机预览屏盖着时让主内容区露出来，回到并排并保留手机预览屏。
+   * 主内容区的内容被换掉时调用，包括换页、打开编辑器与切换 Agent。
+   */
+  revealMainContent: () => void;
   openAgentEditor: (agent: AgentConfig | null) => void;
   closeAgentEditor: () => void;
   /** 用户在表单里的改动，写入即标记 dirty */
   patchAgentDraft: (patch: Partial<AgentDraft>) => void;
   /** 不算用户改动的写入，保留 dirty 原值，供异步到达的初值与保存态使用 */
   hydrateAgentDraft: (patch: Partial<AgentDraft>) => void;
-  /** 离开编辑器的统一出口，草稿有改动先确认，放行后关闭编辑器再执行 next */
   requestLeaveAgentEditor: (next?: () => void) => void;
   setLandingStatus: (status: AgentSeedStatus) => void;
   openLanding: (mode: LandingMode) => void;
@@ -200,19 +217,24 @@ export const useViewStore = create<ViewStore>()(
       sessionSidebarWidth: SESSION_SIDEBAR_DEFAULT_PX,
       phonePanelCollapsed: true,
       phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT,
+      phonePanelCover: false,
+      phonePanelCoverTransition: false,
       landing: { mode: null, status: null, character: null },
       agentDraft: null,
 
       setView: (view) => set({ currentView: view }),
       /**
-       * 切换 MainView 导航。
-       * 离开编辑页时顺带清空草稿，草稿与导航由此不允许脱节，侧栏只看草稿一个信号。
+       * 切换主内容区的导航。
+       * - 离开编辑页时顺带清空草稿，草稿与导航由此不允许脱节，侧栏只看草稿一个信号
+       * - 手机预览屏盖着时主内容区的任何一页都看不见，换页顺带让它回来
        */
-      setActiveNav: (nav) =>
+      setActiveNav: (nav) => {
         set((s) => ({
           activeNav: nav,
           agentDraft: nav === 'agent-settings' ? s.agentDraft : null,
-        })),
+        }));
+        get().revealMainContent();
+      },
       setSettingsTab: (tab) => set({ settingsTab: tab }),
       toggleSessionSidebar: () =>
         set((s) => ({ sessionSidebarCollapsed: !s.sessionSidebarCollapsed })),
@@ -220,15 +242,39 @@ export const useViewStore = create<ViewStore>()(
         set({ sessionSidebarCollapsed: collapsed }),
       setSessionSidebarWidth: (width) => set({ sessionSidebarWidth: width }),
       togglePhonePanel: () =>
-        set((s) => ({ phonePanelCollapsed: !s.phonePanelCollapsed })),
+        get().setPhonePanelCollapsed(!get().phonePanelCollapsed),
       setPhonePanelCollapsed: (collapsed) =>
-        set({ phonePanelCollapsed: collapsed }),
+        set(
+          collapsed
+            ? { phonePanelCollapsed: true, phonePanelCover: false }
+            : { phonePanelCollapsed: false }
+        ),
       setPhonePanelSize: (size) => set({ phonePanelSize: size }),
+      setPhonePanelMode: (mode) =>
+        set((s) => ({
+          phonePanelCover: mode === 'cover',
+          // 已经是目标形态时没有布局变化，不过渡
+          phonePanelCoverTransition: (mode === 'cover') !== s.phonePanelCover,
+        })),
+      setPhonePanelCover: (covered) =>
+        set((s) => ({
+          phonePanelCover: s.phonePanelCollapsed ? false : covered,
+        })),
+      setPhonePanelCoverTransition: (transitioning) =>
+        set({ phonePanelCoverTransition: transitioning }),
+      revealMainContent: () => {
+        if (!get().phonePanelCover) return;
+        logger.info(
+          '[ViewStore] phone panel cover released by main content change'
+        );
+        get().setPhonePanelMode('side');
+      },
 
       /**
        * 打开 Agent 编辑器，仅切换 activeNav。
        * currentView 不变，始终是 'chat'。
        * 收 AgentConfig 而不是 id，初值在此一次拼出，store 不必依赖 agentStore。
+       * 手机预览屏盖着时编辑器同样看不见，打开顺带让它回来。
        */
       openAgentEditor: (agent) => {
         logger.info(
@@ -238,6 +284,7 @@ export const useViewStore = create<ViewStore>()(
           agentDraft: createAgentDraft(agent),
           activeNav: 'agent-settings',
         });
+        get().revealMainContent();
       },
       /** 关闭编辑器回到聊天，草稿随 setActiveNav 清空 */
       closeAgentEditor: () => {
@@ -318,11 +365,12 @@ export const useViewStore = create<ViewStore>()(
     }),
     {
       name: 'view-store',
-      version: 2,
+      version: 3,
       /**
        * 旧版把宽度存成 Group 百分比，百分比依赖当时的窗口尺寸，无法无损换算像素。
        * 版本低于 1 的存量数据直接重置为像素默认值，收起态原样保留。
        * 版本低于 2 的手机屏宽度重置为默认百分比，让调宽后的默认值对存量记忆也生效。
+       * 版本低于 3 的手机屏宽度同样重置，旧值是整行的百分比，面板搬进舞台后单位变了。
        */
       migrate: (persisted, version) => {
         const state = persisted as ViewStore;
@@ -336,6 +384,12 @@ export const useViewStore = create<ViewStore>()(
         if (version < 2) {
           logger.info(
             `[ViewStore] phone panel size migrated: ${state.phonePanelSize}% -> ${PHONE_PANEL_DEFAULT_PERCENT}%`
+          );
+          next = { ...next, phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT };
+        }
+        if (version < 3) {
+          logger.info(
+            `[ViewStore] phone panel size migrated to stage percent: ${state.phonePanelSize}% -> ${PHONE_PANEL_DEFAULT_PERCENT}%`
           );
           next = { ...next, phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT };
         }

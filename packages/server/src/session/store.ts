@@ -1,7 +1,7 @@
 /**
- * @fileoverview Session storage operations backed by SQLite.
+ * @fileoverview 基于 SQLite 的会话存储。
  *
- * 会话与消息落在唯一正本库的 sessions 与 messages 两张表。
+ * 会话与消息落在唯一正本库的 sessions 与 messages 两张表，
  * 消息顺序由全局递增的 seq 主键承载，turn_end 边界存 sessions 的
  * turn_ends JSON 列。每次写操作在同一事务里登记 changes 变更行，
  * 提交成功后经 changes.ts 分发给订阅方。
@@ -11,13 +11,12 @@ import { getDb } from '../db/index.js';
 import { buildPreviewText, messagePreviewText } from '@persona/shared';
 import type { SessionChange } from '@persona/shared';
 import { Logger } from '../util/logger.js';
-import type { SQLQueryBindings, Statement } from 'bun:sqlite';
+import type { Database, SQLQueryBindings, Statement } from 'bun:sqlite';
 import { emitSessionChange, insertChangeRow } from './changes.js';
 import type { Session, SessionMeta } from './types.js';
 import type { ModelConfig } from '../agent/types.js';
 import type { Message } from '../schema/index.js';
 
-/** sessions 表一行。 */
 export interface SessionRow {
   id: string;
   agent_id: string;
@@ -36,7 +35,6 @@ export interface SessionRow {
   updated_at: number;
 }
 
-/** messages 表一行。 */
 interface MessageRow {
   seq: number;
   session_id: string;
@@ -109,13 +107,26 @@ export class SessionStore {
   constructor(private readonly agentId: string) {}
 
   /**
-   * Create a new session row with the given metadata.
+   * 在一个事务里执行写入并登记变更行，提交成功后分发给订阅方。
+   * work 返回 null 表示目标会话不存在，这时不登记也不分发。
+   * @returns 登记的变更事件，会话不存在时为 null
+   */
+  private commitChange(
+    work: (db: Database) => SessionChange | null
+  ): SessionChange | null {
+    const db = getDb();
+    const event = db.transaction((): SessionChange | null => work(db))();
+    if (event) emitSessionChange(event);
+    return event;
+  }
+
+  /**
+   * 按给定元信息新建会话行。
    * turn_ends 与 last_message_preview 初始为 NULL，
    * 同事务登记 session_created 事件。
    */
   createSessionFile(meta: SessionMeta): void {
-    const db = getDb();
-    const event = db.transaction(() => {
+    this.commitChange((db) => {
       db.query(
         `INSERT INTO sessions
           (id, agent_id, title, workspace_path, model, summarized_up_to,
@@ -135,51 +146,49 @@ export class SessionStore {
         meta.updatedAt
       );
       return insertChangeRow(db, 'session_created', meta.id, meta);
-    })();
-    emitSessionChange(event);
+    });
   }
 
   /**
-   * Append a single message row and bump the session row.
+   * 追加一条消息行并更新会话行。
    * 追加带文本的 user 或 assistant 消息时顺手维护预览列，
    * 同事务登记携带完整消息体的 message_appended 事件。
-   * @returns `true` on success, `false` if the session does not exist
+   * @returns 成功返回 true，会话不存在或落库失败返回 false
    */
   appendMessageLine(id: string, message: Message): boolean {
-    const db = getDb();
     try {
-      const event = db.transaction((): SessionChange | null => {
-        const exists = db
-          .query('SELECT 1 FROM sessions WHERE id = ? AND agent_id = ?')
-          .get(id, this.agentId);
-        if (!exists) return null;
+      return (
+        this.commitChange((db) => {
+          const exists = db
+            .query('SELECT 1 FROM sessions WHERE id = ? AND agent_id = ?')
+            .get(id, this.agentId);
+          if (!exists) return null;
 
-        const now = Date.now();
-        const insert = db
-          .query(
-            'INSERT INTO messages (session_id, role, created_at, data) VALUES (?, ?, ?, ?)'
-          )
-          .run(id, message.role, now, JSON.stringify(message));
+          const now = Date.now();
+          const insert = db
+            .query(
+              'INSERT INTO messages (session_id, role, created_at, data) VALUES (?, ?, ?, ?)'
+            )
+            .run(id, message.role, now, JSON.stringify(message));
 
-        const text = messagePreviewText(message);
-        if (text && text.trim()) {
-          db.query(
-            'UPDATE sessions SET updated_at = ?, last_message_preview = ? WHERE id = ?'
-          ).run(now, buildPreviewText(text), id);
-        } else {
-          db.query('UPDATE sessions SET updated_at = ? WHERE id = ?').run(
-            now,
-            id
-          );
-        }
-        return insertChangeRow(db, 'message_appended', id, {
-          seq: Number(insert.lastInsertRowid),
-          message,
-          createdAt: now,
-        });
-      })();
-      if (event) emitSessionChange(event);
-      return event !== null;
+          const text = messagePreviewText(message);
+          if (text && text.trim()) {
+            db.query(
+              'UPDATE sessions SET updated_at = ?, last_message_preview = ? WHERE id = ?'
+            ).run(now, buildPreviewText(text), id);
+          } else {
+            db.query('UPDATE sessions SET updated_at = ? WHERE id = ?').run(
+              now,
+              id
+            );
+          }
+          return insertChangeRow(db, 'message_appended', id, {
+            seq: Number(insert.lastInsertRowid),
+            message,
+            createdAt: now,
+          });
+        }) !== null
+      );
     } catch (error) {
       // 落库失败打日志留痕，返回 false 保持布尔契约
       Logger.log('SESSION', `Failed to append message to session ${id}`, error);
@@ -188,34 +197,33 @@ export class SessionStore {
   }
 
   /**
-   * Append a turn end boundary to the session row.
+   * 给会话行追加一个轮次结束边界。
    * turn_ends 列记录各边界之前的消息数，重复下标表达空缓冲轮次，
    * 同事务登记携带完整快照的 turn_end 事件。
-   * @returns `true` on success, `false` if the session does not exist
+   * @returns 成功返回 true，会话不存在或落库失败返回 false
    */
   appendTurnEndLine(id: string): boolean {
-    const db = getDb();
     try {
-      const event = db.transaction((): SessionChange | null => {
-        const row = statement<Pick<SessionRow, 'turn_ends'>>(
-          'SELECT turn_ends FROM sessions WHERE id = ? AND agent_id = ?'
-        ).get(id, this.agentId);
-        if (!row) return null;
+      return (
+        this.commitChange((db) => {
+          const row = statement<Pick<SessionRow, 'turn_ends'>>(
+            'SELECT turn_ends FROM sessions WHERE id = ? AND agent_id = ?'
+          ).get(id, this.agentId);
+          if (!row) return null;
 
-        const count = statement<{ n: number }>(
-          'SELECT COUNT(*) AS n FROM messages WHERE session_id = ?'
-        ).get(id);
-        const turnEnds: number[] = row.turn_ends
-          ? (JSON.parse(row.turn_ends) as number[])
-          : [];
-        turnEnds.push(count?.n ?? 0);
-        db.query(
-          'UPDATE sessions SET turn_ends = ?, updated_at = ? WHERE id = ?'
-        ).run(JSON.stringify(turnEnds), Date.now(), id);
-        return insertChangeRow(db, 'turn_end', id, { turnEnds });
-      })();
-      if (event) emitSessionChange(event);
-      return event !== null;
+          const count = statement<{ n: number }>(
+            'SELECT COUNT(*) AS n FROM messages WHERE session_id = ?'
+          ).get(id);
+          const turnEnds: number[] = row.turn_ends
+            ? (JSON.parse(row.turn_ends) as number[])
+            : [];
+          turnEnds.push(count?.n ?? 0);
+          db.query(
+            'UPDATE sessions SET turn_ends = ?, updated_at = ? WHERE id = ?'
+          ).run(JSON.stringify(turnEnds), Date.now(), id);
+          return insertChangeRow(db, 'turn_end', id, { turnEnds });
+        }) !== null
+      );
     } catch (error) {
       Logger.log(
         'SESSION',
@@ -227,7 +235,7 @@ export class SessionStore {
   }
 
   /**
-   * Update all metadata columns of the session row.
+   * 更新会话行的全部元信息列。
    * 调用方先经 loadSession 确认会话存在，行不存在时静默无操作，
    * 更新成功登记携带完整元信息的 session_updated 事件。
    */
@@ -235,8 +243,7 @@ export class SessionStore {
     id: string,
     meta: SessionMeta & Pick<Session, 'compressionSummaries'>
   ): void {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
+    this.commitChange((db) => {
       db.query(
         `UPDATE sessions SET title = ?, workspace_path = ?, model = ?,
           summarized_up_to = ?, compression_summaries = ?, usage_state = ?, compression_log = ?, current_pose = ?, has_unread = ?, updated_at = ?
@@ -267,44 +274,40 @@ export class SessionStore {
         id,
         buildSessionPayload(row, id)
       );
-    })();
-    if (event) emitSessionChange(event);
+    });
   }
 
   /**
-   * Update the unread flag of the session row.
-   *
-   * 窄更新只碰 has_unread 列,不动 updated_at,会话排序不随未读状态跳动,
-   * 同事务登记携带完整元信息的 session_updated 事件,变更流据此扩散到全部端。
-   * @returns `true` if the session row exists, `false` otherwise
+   * 更新会话行的未读标记。
+   * 窄更新只碰 has_unread 列，不动 updated_at，会话排序不随未读状态跳动，
+   * 同事务登记携带完整元信息的 session_updated 事件，变更流据此扩散到全部端。
+   * @returns 会话行存在返回 true，否则返回 false
    */
   setHasUnread(id: string, hasUnread: boolean): boolean {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
-      const result = db
-        .query(
-          'UPDATE sessions SET has_unread = ? WHERE id = ? AND agent_id = ?'
-        )
-        .run(hasUnread ? 1 : 0, id, this.agentId);
-      if (result.changes === 0) return null;
-      const row = statement<SessionRow>(
-        'SELECT * FROM sessions WHERE id = ? AND agent_id = ?'
-      ).get(id, this.agentId);
-      if (!row) return null;
-      return insertChangeRow(
-        db,
-        'session_updated',
-        id,
-        buildSessionPayload(row, id)
-      );
-    })();
-    if (event) emitSessionChange(event);
-    return event !== null;
+    return (
+      this.commitChange((db) => {
+        const result = db
+          .query(
+            'UPDATE sessions SET has_unread = ? WHERE id = ? AND agent_id = ?'
+          )
+          .run(hasUnread ? 1 : 0, id, this.agentId);
+        if (result.changes === 0) return null;
+        const row = statement<SessionRow>(
+          'SELECT * FROM sessions WHERE id = ? AND agent_id = ?'
+        ).get(id, this.agentId);
+        if (!row) return null;
+        return insertChangeRow(
+          db,
+          'session_updated',
+          id,
+          buildSessionPayload(row, id)
+        );
+      }) !== null
+    );
   }
 
   /**
-   * Load a full session by ID.
-   *
+   * 按 ID 读出完整会话。
    * 查 sessions 一行加 messages 按 seq 排序的行集。lastContextAt 与
    * lastMessageAt 在遍历消息行时从 created_at 列现算，updatedAt 取列值，
    * turnEnds 解析 turn_ends JSON 列。
@@ -349,8 +352,7 @@ export class SessionStore {
   }
 
   /**
-   * List all sessions' metadata for this agent.
-   *
+   * 列出本 Agent 全部会话的元信息。
    * chat 前缀会话附上追加时维护的预览列作 lastMessage；普通任务会话
    * 不暴露预览。排序由 SessionManager 做。
    */
@@ -369,8 +371,7 @@ export class SessionStore {
   }
 
   /**
-   * Count persisted messages of a session.
-   *
+   * 数一个会话已落盘的消息条数。
    * 轻量 COUNT 查询，供占用锚点换算等只需要数量不需要内容的场景。
    * @returns 消息条数，会话不存在返回 0
    */
@@ -382,22 +383,21 @@ export class SessionStore {
   }
 
   /**
-   * Delete a session row and its messages.
+   * 删除会话行及其消息。
    * 先删 messages 再删 sessions，外键级联双保险，
    * 同事务登记 session_deleted 事件。
-   * @returns `true` if the session existed, `false` otherwise
+   * @returns 会话原本存在返回 true，否则返回 false
    */
   deleteSessionFile(id: string): boolean {
-    const db = getDb();
-    const event = db.transaction((): SessionChange | null => {
-      db.query('DELETE FROM messages WHERE session_id = ?').run(id);
-      const result = db
-        .query('DELETE FROM sessions WHERE id = ? AND agent_id = ?')
-        .run(id, this.agentId);
-      if (result.changes === 0) return null;
-      return insertChangeRow(db, 'session_deleted', id, {});
-    })();
-    if (event) emitSessionChange(event);
-    return event !== null;
+    return (
+      this.commitChange((db) => {
+        db.query('DELETE FROM messages WHERE session_id = ?').run(id);
+        const result = db
+          .query('DELETE FROM sessions WHERE id = ? AND agent_id = ?')
+          .run(id, this.agentId);
+        if (result.changes === 0) return null;
+        return insertChangeRow(db, 'session_deleted', id, {});
+      }) !== null
+    );
   }
 }

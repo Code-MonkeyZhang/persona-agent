@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/chat/ScrollToBottomButton.tsx
- * @description 滚动到底部悬浮按钮，离开底部时淡入显示，点击平滑滚至底部
- */
+/** @fileoverview 滚动到底部悬浮按钮，离开底部时淡入显示，点击平滑滚至底部 */
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
@@ -13,11 +10,6 @@ interface ScrollToBottomButtonProps {
   bottomOffset?: number;
 }
 
-/**
- * 滚动到底部悬浮按钮
- * - 由父组件通过 visible 控制显隐
- * - 内部用 framer-motion 做淡入与上滑过渡
- */
 export function ScrollToBottomButton({
   visible,
   onClick,

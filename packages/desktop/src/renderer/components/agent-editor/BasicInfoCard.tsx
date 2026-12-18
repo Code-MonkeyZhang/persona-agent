@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/BasicInfoCard.tsx
- * @description 基本信息卡片，头像上传与名称、简介编辑
- */
+/** @fileoverview 基本信息卡片，头像上传与名称、简介编辑 */
 
 import React from 'react';
 import { Camera, PenLine } from 'lucide-react';
@@ -70,7 +67,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             placeholder={t('agentEditor.namePlaceholder')}
-            className="rounded-lg border-border h-8 text-body"
+            className="text-body"
           />
           <span className="text-body text-muted-foreground">
             {t('agentEditor.description')}
@@ -79,7 +76,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder={t('agentEditor.descPlaceholder')}
-            className="rounded-lg border-border h-8 text-body"
+            className="text-body"
           />
         </div>
       </div>

@@ -1,6 +1,5 @@
 /**
- * @file mini/MiniApp.tsx
- * @description 小窗的根组件。自己连服务端，固定绑定当前 agent 的常驻聊天，主窗口切到别的会话不影响它
+ * @fileoverview 小窗的根组件。自己连服务端，固定绑定当前 agent 的常驻聊天，主窗口切到别的会话不影响它
  */
 
 import { useEffect, useRef } from 'react';
@@ -44,7 +43,7 @@ function useReplyErrorNotice(): void {
   );
   /** 消息第一次到位的那个会话，换会话以后重新认一次 */
   const hydratedRef = useRef<string | null>(null);
-  /** 上一次提示过的 error 消息 id */
+  /** 最近一条认下的 error 消息 id */
   const noticedRef = useRef<string | null>(null);
 
   useEffect(() => {

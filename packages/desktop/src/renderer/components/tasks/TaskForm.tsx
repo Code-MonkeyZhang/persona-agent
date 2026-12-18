@@ -1,11 +1,7 @@
 /**
- * @file src/renderer/components/tasks/TaskForm.tsx
- * @description 任务表单弹窗，新建与编辑共用，挂在任务页里。
- * 六块内容从上往下排：名称、需求说明、执行模型、执行会话、执行时间、过期时间，每块小标题在左上角，
- * 过期时间只有重复的任务才有。草稿是扁平的，切换重复方式时已经选好的值都留着，切回去不用重选。
- * 草稿只在弹窗从关到开时重置，开着的时候拨开关会让任务对象更新，那时不能冲掉没保存的输入。
- * 校验只在服务端，保存被拒绝时把错误码翻译成一句话写在底栏上方，表单自己只拦名称、需求说明和模型三条。
- * 编辑时标题右边有开关，拨了立刻生效不走保存，底栏左边多出立即执行与两步确认的删除。
+ * @fileoverview 任务表单弹窗，新建与编辑共用，挂在任务页里。
+ * 草稿是扁平的，切换重复方式时已经选好的值都留着。
+ * 校验只在服务端，保存被拒绝时把错误码翻译成一句话写在底栏上方。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, MessageCircle } from 'lucide-react';
@@ -50,15 +46,13 @@ import {
   type FormDraft,
 } from './taskShared';
 
-/** 名称的长度上限，输入框右侧的计数器用它，与服务端一致 */
+/** 与服务端一致的上限，输入框右侧的计数器也用它 */
 const MAX_NAME = 50;
-/** 重复方式的下拉顺序 */
 const REPEAT_KINDS: TaskRepeatKind[] = ['once', 'daily', 'weekly', 'monthly'];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 const MONTH_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
-/** 分区标题的样式，各块共用 */
 const SECTION_LABEL = 'text-caption text-muted-foreground';
-/** 模型触发器的尺寸，比输入框矮一号靠左放，和设计稿一致 */
+/** 比输入框矮一号，靠左放 */
 const MODEL_TRIGGER_CLASS = 'h-8 w-48';
 
 /** 新建任务的默认模型是常驻聊天当前在用的，没有就取 Agent 的默认模型，两处都没有就是 null，用户先选一个 */
@@ -87,30 +81,27 @@ function FieldTrigger({
   value: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** 加在触发按钮上的布局类，比如让它在两列的格子里占满一行 */
   className?: string;
   children: ReactNode;
 }) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <button
+        <Button
           type="button"
-          className={cn(
-            'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-content ring-offset-background transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-            className
-          )}
+          variant="outline"
+          size="sm"
+          className={cn('w-full justify-between gap-2 font-normal', className)}
         >
           <span className="min-w-0 truncate tabular-nums">{value}</span>
           <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
-        </button>
+        </Button>
       </PopoverTrigger>
       {children}
     </Popover>
   );
 }
 
-/** 每月几号的日期格子，七列排开 1 到 31，没有月份也没有星期，点一下选中并收起弹出层 */
 function MonthDayGrid({
   value,
   onPick,
@@ -129,7 +120,7 @@ function MonthDayGrid({
             'mx-auto flex h-9 w-9 items-center justify-center rounded-full text-content transition-colors',
             day === value
               ? 'bg-primary text-primary-foreground'
-              : 'hover:bg-accent hover:text-accent-foreground'
+              : 'hover:bg-muted hover:text-accent-foreground'
           )}
         >
           {day}
@@ -144,7 +135,6 @@ interface TaskFormProps {
   /** null 表示新建 */
   task: TaskItem | null;
   open: boolean;
-  /** 关掉弹窗回到列表 */
   onClose: () => void;
   /** 编辑时拨开关，立刻生效不走保存，和卡片上的开关是同一个动作 */
   onToggle: (enabled: boolean) => Promise<void>;
@@ -339,7 +329,6 @@ export function TaskForm({
               <SelectValue placeholder={t('tasks.target.group')} />
             </SelectTrigger>
             <SelectContent>
-              {/* 常驻聊天单独一组排在最上面，分隔线下面才是已有的会话 */}
               <SelectGroup>
                 <SelectItem value="resident">
                   <span className="flex items-center gap-2">
@@ -428,7 +417,6 @@ export function TaskForm({
               className={timeSpansRow ? 'col-span-2' : undefined}
             >
               <PopoverContent align="start" className="w-auto p-3">
-                {/* 不重复的任务先在日历里挑一天，再用滚轮挑几点 */}
                 {draft.repeat === 'once' && (
                   <Calendar
                     value={localDate(draft.date, draft.time)}
@@ -446,7 +434,6 @@ export function TaskForm({
           </div>
         </div>
 
-        {/* 过期时间单独一块，排在执行时间下面，日期框占满一行。重复的任务才有 */}
         {draft.repeat !== 'once' && (
           <div className="flex flex-col gap-2">
             <span className={SECTION_LABEL}>{t('tasks.expires')}</span>
@@ -467,7 +454,9 @@ export function TaskForm({
         )}
 
         {/* 服务端的拒绝写在这里，不放 toast，用户的视线从保存键往上一点就能看到 */}
-        {saveError && <p className="text-caption text-red-600">{saveError}</p>}
+        {saveError && (
+          <p className="text-caption text-destructive">{saveError}</p>
+        )}
 
         <DialogFooter className="sm:justify-between">
           {task ? (
@@ -487,8 +476,8 @@ export function TaskForm({
                 className={cn(
                   'text-muted-foreground',
                   confirmDelete
-                    ? 'text-red-600 hover:text-red-600'
-                    : 'hover:text-red-600'
+                    ? 'text-destructive hover:text-destructive'
+                    : 'hover:text-destructive'
                 )}
               >
                 {confirmDelete ? t('tasks.deleteConfirm') : t('tasks.delete')}

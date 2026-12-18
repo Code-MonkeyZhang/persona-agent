@@ -3,7 +3,7 @@
  * 文案按预览文案口径节的双语映射表，工具实名用本体内置工具的 snake_case 名
  */
 import { describe, expect, it } from 'vitest';
-import { phraseForThought, type LiveStep } from '@/components/chat/LiveStrip';
+import { phraseForThought, type LiveStep } from '@/components/chat/LiveStripModel';
 import {
   BUBBLE_CN,
   BUBBLE_NAMES,

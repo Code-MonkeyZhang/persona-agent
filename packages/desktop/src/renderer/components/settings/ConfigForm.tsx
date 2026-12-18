@@ -1,7 +1,6 @@
 /**
- * @file src/renderer/components/settings/ConfigForm.tsx
- * @description 应用通用配置表单，包括语言切换、日志开关、关闭驻留、启动引导重放入口和存储路径展示
- * 压缩偏好与思考过程入口开关已迁入同级的 ChatSettingsForm
+ * @fileoverview 应用通用配置表单，包括语言切换、日志开关、关闭驻留、启动引导重放入口和存储路径展示
+ * 压缩偏好与思考过程入口开关在同级的 ChatSettingsForm
  * 使用卡片分组 + Switch 组件 + SettingRow 统一行布局
  */
 
@@ -19,10 +18,12 @@ import {
 import { Switch } from '../ui/Switch';
 import { ActionButton } from '../ui/ActionButton';
 import { Card } from '../ui/Card';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingRow, HostChip } from '../common/SettingRow';
 import { EnvironmentCard } from './EnvironmentCard';
 import { VersionUpdateCard } from './VersionUpdateCard';
 import { configFilePath, dataPath, dataRootPath } from '../../lib/platform';
+import { Button } from '../ui/Button';
 
 const STORAGE_PATHS = [
   { labelKey: 'config.dataDir', path: dataRootPath() },
@@ -40,19 +41,18 @@ function PathRow({ label, path }: { label: string; path: string }) {
 
   return (
     <SettingRow label={label} desc={path} descClassName="font-mono truncate">
-      <button
+      <Button
         onClick={handleOpen}
-        className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
       >
         <FolderOpen className="w-3.5 h-3.5" />
-      </button>
+      </Button>
     </SettingRow>
   );
 }
 
-/**
- * 通用配置表单组件，提供日志启用开关和存储路径展示
- */
 export const ConfigForm: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { config, updateField, saveConfig } = useConfigStore();
@@ -65,7 +65,6 @@ export const ConfigForm: React.FC = () => {
   }, []);
   /**
    * 重放引导会向所连 server 写角色与凭据，闸门与首次打开同口径，仅本机连接可用
-   * 连远程时该行整行不渲染
    */
   const isLocalConnection = useConnectionStore(
     (s) => !!s.snapshot && s.snapshot.current.hostId === s.snapshot.local.hostId
@@ -104,34 +103,18 @@ export const ConfigForm: React.FC = () => {
 
   return (
     <div className="p-5 flex flex-col gap-4">
-      <Card
-        title={t('config.basic')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('config.basic')}>
         <div className="flex flex-col gap-4">
           <SettingRow label={t('config.language')}>
-            <div className="flex rounded-lg border border-border overflow-hidden">
-              <button
-                onClick={() => i18n.changeLanguage('zh-CN')}
-                className={`px-3 py-1 text-body transition-colors ${
-                  i18n.language === 'zh-CN'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-white text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                中文
-              </button>
-              <button
-                onClick={() => i18n.changeLanguage('en')}
-                className={`px-3 py-1 text-body transition-colors border-l border-border ${
-                  i18n.language?.startsWith('en')
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-white text-muted-foreground hover:bg-muted'
-                }`}
-              >
-                English
-              </button>
-            </div>
+            <SegmentedControl
+              value={i18n.language?.startsWith('en') ? 'en' : 'zh-CN'}
+              options={[
+                { value: 'zh-CN', label: '中文' },
+                { value: 'en', label: 'English' },
+              ]}
+              onChange={(language) => void i18n.changeLanguage(language)}
+              aria-label={t('config.language')}
+            />
           </SettingRow>
           <SettingRow
             label={t('config.enableLogging')}
@@ -182,7 +165,6 @@ export const ConfigForm: React.FC = () => {
 
       <Card
         title={t('config.storagePaths')}
-        titleClassName="text-title-section font-semibold"
         action={
           remote ? (
             <HostChip label={t('config.hostLocal')} remote={false} />

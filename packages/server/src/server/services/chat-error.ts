@@ -7,11 +7,7 @@
 import type { SessionManager } from '../../session/session-manager.js';
 import { broadcastToSession } from '../websocket-server.js';
 
-/**
- * 落盘一条 error 消息并广播 error 事件。
- *
- * 不附带 round_complete，回合语义由调用方各自处理。
- */
+/** 不附带 round_complete，回合语义由调用方各自处理。 */
 export function appendChatErrorMessage(
   sessionManager: SessionManager,
   sessionId: string,

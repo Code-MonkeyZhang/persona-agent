@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/settings/ProviderConfigPanel.tsx
- * @description 模型供应商配置面板，管理 API Key 的输入、验证、保存和删除
+ * @fileoverview 模型供应商配置面板，管理 API Key 的输入、验证、保存和删除
  * 使用单张大卡片内左右分栏布局，左栏供应商列表、右栏配置详情
  * 头部与密钥区由 ApiKeyCard 渲染，与语音服务面板共用
  */
@@ -18,10 +17,6 @@ import { toast } from '../../stores/toastStore';
 import { logger } from '../../lib/logger';
 import { cn } from '../../lib/utils';
 
-/**
- * 模型供应商配置面板组件
- * 左侧列出供应商、右侧展示 API Key 配置和模型列表，整体嵌套在单张圆角卡片内
- */
 export const ProviderConfigPanel: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -134,12 +129,11 @@ export const ProviderConfigPanel: React.FC = () => {
    * 固定高度卡片布局，左右两栏各自独立滚动
    * - 外层 h-full overflow-hidden 接通父级高度链并禁止整页滚动
    * - 卡片 h-full 填满可用高度；左右栏作为 flex 子项加 min-h-0 后才能在内部出滚动条
-   * - 每栏用 shrink-0 钉住标题与操作区，列表区用 ScrollArea（flex-1 min-h-0）独立滚动，滚动条覆盖不占位
+   * - 每栏用 shrink-0 钉住标题与操作区，列表区用加 flex-1 min-h-0 的 ScrollArea 独立滚动，滚动条覆盖不占位
    */
   return (
     <div className="h-full overflow-hidden p-5">
       <div className="rounded-xl border border-border bg-white overflow-hidden flex h-full">
-        {/* 左栏: 供应商列表 */}
         <div className="w-56 shrink-0 border-r border-border py-3 flex flex-col min-h-0">
           <div className="px-4 pb-2 mb-1 shrink-0">
             <span className="text-body font-medium text-muted-foreground">
@@ -156,7 +150,7 @@ export const ProviderConfigPanel: React.FC = () => {
                     'w-full px-3 py-2 text-left text-body rounded-lg transition-colors flex items-center justify-between',
                     selectedProvider === provider.id
                       ? 'bg-secondary text-foreground font-medium'
-                      : 'text-muted-foreground hover:bg-secondary/80'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   <span className="flex items-center gap-2 min-w-0">
@@ -176,11 +170,9 @@ export const ProviderConfigPanel: React.FC = () => {
           </ScrollArea>
         </div>
 
-        {/* 右栏: 配置详情 */}
         <div className="flex-1 min-w-0 px-5 py-4 flex flex-col min-h-0">
           {currentProvider ? (
             <>
-              {/* 固定区: 品牌头部、API Key 与状态提示 */}
               <div className="shrink-0">
                 <ApiKeyCard
                   providerId={currentProvider.id}
@@ -201,7 +193,7 @@ export const ProviderConfigPanel: React.FC = () => {
                   onVerify={handleVerify}
                   feedback={
                     verifyError && (
-                      <p className="text-caption text-red-500 mt-2">
+                      <p className="text-caption text-destructive mt-2">
                         {verifyError}
                       </p>
                     )
@@ -209,7 +201,6 @@ export const ProviderConfigPanel: React.FC = () => {
                 />
               </div>
 
-              {/* 模型列表: 独立滚动区块，标题行带模型计数，外框容器加行 hover */}
               <ScrollArea className="mt-6 flex-1 min-h-0">
                 <div className="mb-3 flex items-baseline justify-between">
                   <h3 className="text-title-section font-semibold text-foreground">
@@ -226,7 +217,7 @@ export const ProviderConfigPanel: React.FC = () => {
                     {currentProvider.models.map((model) => (
                       <div
                         key={model}
-                        className="flex items-center justify-between px-3 py-2.5 transition-colors hover:bg-secondary/50"
+                        className="flex items-center justify-between px-3 py-2.5 transition-colors hover:bg-muted"
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           <ModelMark
@@ -251,7 +242,7 @@ export const ProviderConfigPanel: React.FC = () => {
               {isConfigured && (
                 <button
                   onClick={handleDelete}
-                  className="text-caption text-placeholder hover:text-red-400 transition-colors mt-4 shrink-0"
+                  className="text-caption text-placeholder hover:text-destructive/80 transition-colors mt-4 shrink-0"
                 >
                   {t('provider.deleteApiKey')}
                 </button>

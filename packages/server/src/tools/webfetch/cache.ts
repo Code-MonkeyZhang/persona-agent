@@ -7,7 +7,6 @@
 export type CacheEntry<T> = {
   value: T;
   expiresAt: number;
-  insertedAt: number;
 };
 
 const DEFAULT_CACHE_MAX_ENTRIES = 100;
@@ -15,14 +14,14 @@ const DEFAULT_CACHE_MAX_ENTRIES = 100;
 export function readCache<T>(
   cache: Map<string, CacheEntry<T>>,
   key: string
-): { value: T; cached: boolean } | null {
+): T | null {
   const entry = cache.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
     cache.delete(key);
     return null;
   }
-  return { value: entry.value, cached: true };
+  return entry.value;
 }
 
 export function writeCache<T>(
@@ -39,6 +38,5 @@ export function writeCache<T>(
   cache.set(key, {
     value,
     expiresAt: Date.now() + ttlMs,
-    insertedAt: Date.now(),
   });
 }

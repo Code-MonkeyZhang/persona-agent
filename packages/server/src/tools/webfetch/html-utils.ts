@@ -1,19 +1,8 @@
-/**
- * @fileoverview HTML 安全清洗、格式转换、响应体流式读取。
- *
- * - sanitizeHtml: 移除隐藏元素
- * - stripInvisibleUnicode: 移除零宽字符等不可见 Unicode
- * - htmlToMarkdown: 用 turndown 将清洗后的 HTML 转为 Markdown
- * - markdownToText: 剥离 Markdown 语法，只保留纯文本
- * - readResponseText: 流式读取响应体，支持字节数上限截断
- */
+/** @fileoverview HTML 安全清洗、格式转换、响应体流式读取。 */
 
 import TurndownService from 'turndown';
 
-// ---------------------------------------------------------------------------
-// Hidden element detection (ported from openclaw web-fetch-visibility.ts)
-// ---------------------------------------------------------------------------
-
+/** 判断元素是否隐藏的 CSS 规则，搬自 openclaw 的 web-fetch-visibility.ts */
 const HIDDEN_STYLE_PATTERNS: Array<[string, RegExp]> = [
   ['display', /^\s*none\s*$/i],
   ['visibility', /^\s*hidden\s*$/i],
@@ -64,51 +53,52 @@ function hasHiddenClass(className: string): boolean {
 }
 
 /**
- * 检查 CSS style 字符串是否表示元素被隐藏。
- * 涵盖 display:none, visibility:hidden, opacity:0, clip-path 裁剪,
- * transform:scale(0)/translate 偏移, width:0+height:0+overflow:hidden, offscreen 定位等。
+ * 涵盖 display:none、visibility:hidden、opacity:0、clip-path 裁剪、transform 偏移缩放、零宽高加 overflow:hidden、offscreen 定位等隐藏写法。
  */
 function isStyleHidden(style: string): boolean {
   for (const [prop, pattern] of HIDDEN_STYLE_PATTERNS) {
-    const escapedProp = prop.replace(/-/g, '\\-');
-    const match = style.match(
-      new RegExp(`(?:^|;)\\s*${escapedProp}\\s*:\\s*([^;]+)`, 'i')
-    );
-    if (match && pattern.test(match[1])) return true;
+    const value = styleValue(style, prop);
+    if (value && pattern.test(value)) return true;
   }
 
-  const clipPath = style.match(/(?:^|;)\s*clip-path\s*:\s*([^;]+)/i);
-  if (clipPath && !/^\s*none\s*$/i.test(clipPath[1])) {
-    if (/inset\s*\(\s*(?:0*\.\d+|[1-9]\d*(?:\.\d+)?)%/i.test(clipPath[1]))
+  const clipPath = styleValue(style, 'clip-path');
+  if (clipPath && !/^\s*none\s*$/i.test(clipPath)) {
+    if (/inset\s*\(\s*(?:0*\.\d+|[1-9]\d*(?:\.\d+)?)%/i.test(clipPath))
       return true;
   }
 
-  const transform = style.match(/(?:^|;)\s*transform\s*:\s*([^;]+)/i);
+  const transform = styleValue(style, 'transform');
   if (transform) {
-    if (/scale\s*\(\s*0\s*\)/i.test(transform[1])) return true;
-    if (/translateX\s*\(\s*-\d{4,}px\s*\)/i.test(transform[1])) return true;
-    if (/translateY\s*\(\s*-\d{4,}px\s*\)/i.test(transform[1])) return true;
+    if (/scale\s*\(\s*0\s*\)/i.test(transform)) return true;
+    if (/translateX\s*\(\s*-\d{4,}px\s*\)/i.test(transform)) return true;
+    if (/translateY\s*\(\s*-\d{4,}px\s*\)/i.test(transform)) return true;
   }
 
-  const width = style.match(/(?:^|;)\s*width\s*:\s*([^;]+)/i);
-  const height = style.match(/(?:^|;)\s*height\s*:\s*([^;]+)/i);
-  const overflow = style.match(/(?:^|;)\s*overflow\s*:\s*([^;]+)/i);
+  const width = styleValue(style, 'width');
+  const height = styleValue(style, 'height');
+  const overflow = styleValue(style, 'overflow');
   if (
     width &&
-    /^\s*0(px)?\s*$/i.test(width[1]) &&
+    /^\s*0(px)?\s*$/i.test(width) &&
     height &&
-    /^\s*0(px)?\s*$/i.test(height[1]) &&
+    /^\s*0(px)?\s*$/i.test(height) &&
     overflow &&
-    /^\s*hidden\s*$/i.test(overflow[1])
+    /^\s*hidden\s*$/i.test(overflow)
   )
     return true;
 
-  const left = style.match(/(?:^|;)\s*left\s*:\s*([^;]+)/i);
-  if (left && /^\s*-\d{4,}px\s*$/i.test(left[1])) return true;
-  const top = style.match(/(?:^|;)\s*top\s*:\s*([^;]+)/i);
-  if (top && /^\s*-\d{4,}px\s*$/i.test(top[1])) return true;
+  const left = styleValue(style, 'left');
+  if (left && /^\s*-\d{4,}px\s*$/i.test(left)) return true;
+  const top = styleValue(style, 'top');
+  if (top && /^\s*-\d{4,}px\s*$/i.test(top)) return true;
 
   return false;
+}
+
+function styleValue(style: string, prop: string): string | undefined {
+  return style.match(
+    new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i')
+  )?.[1];
 }
 
 function readAttribute(attrs: string, name: string): string | undefined {
@@ -151,10 +141,6 @@ function shouldRemoveElement(tagName: string, attrs: string): boolean {
   return false;
 }
 
-// ---------------------------------------------------------------------------
-// HTML tag tokenizer
-// ---------------------------------------------------------------------------
-
 type HtmlTagToken = {
   tagName: string;
   attrs: string;
@@ -162,7 +148,6 @@ type HtmlTagToken = {
   selfClosing: boolean;
 };
 
-/** 在 HTML 字符串中从 start 位置开始找到标签的结束 `>` 位置，感知引号。 */
 function findTagEnd(html: string, start: number): number {
   let quote: '"' | "'" | undefined;
   for (let i = start + 1; i < html.length; i++) {
@@ -226,10 +211,7 @@ function popDroppedElement(dropStack: string[], tagName: string): void {
 }
 
 /**
- * 从 HTML 中移除隐藏元素。
- *
- * 使用简易 HTML tokenizer 逐标签扫描。当一个开标签被判定为隐藏时，
- * 其所有子内容被丢弃，直到匹配的闭标签出现。
+ * 用简易 HTML tokenizer 逐标签扫描，开标签判定为隐藏时丢弃其全部子内容，直到匹配的闭标签出现。
  */
 function removeMarkedElements(html: string): string {
   let output = '';
@@ -245,7 +227,6 @@ function removeMarkedElements(html: string): string {
 
     if (dropStack.length === 0) output += html.slice(cursor, tagStart);
 
-    // Skip comments
     if (html.startsWith('<!--', tagStart)) {
       const commentEnd = html.indexOf('-->', tagStart + 4);
       cursor = commentEnd < 0 ? html.length : commentEnd + 3;
@@ -294,11 +275,6 @@ function removeMarkedElements(html: string): string {
   return output;
 }
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
-/** 清洗 HTML：移除隐藏元素、script/style/noscript 标签。 */
 export function sanitizeHtml(html: string): string {
   let clean = removeMarkedElements(html);
   clean = clean.replace(/<script[\s\S]*?<\/script>/gi, '');
@@ -344,7 +320,6 @@ export function normalizeWhitespace(value: string): string {
     .trim();
 }
 
-/** 从 HTML 中提取 `<title>` 标签内容。 */
 export function extractTitle(html: string): string | undefined {
   const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   if (!match) return undefined;
@@ -354,14 +329,12 @@ export function extractTitle(html: string): string | undefined {
 const turndown = new TurndownService({ headingStyle: 'atx' });
 turndown.remove(['script', 'style', 'noscript']);
 
-/** 将 HTML 转为 Markdown：先清洗再用 turndown 转换。 */
 export function htmlToMarkdown(html: string): string {
   const clean = sanitizeHtml(html);
   const md = turndown.turndown(clean);
   return normalizeWhitespace(md);
 }
 
-/** 将 Markdown 转为纯文本：剥离链接、标题、代码块、列表标记等。 */
 export function markdownToText(markdown: string): string {
   let text = markdown;
   text = text.replace(/!\[[^\]]*]\([^)]+\)/g, '');
@@ -384,20 +357,11 @@ export function truncateText(
   return { text: value.slice(0, maxChars), truncated: true };
 }
 
-// ---------------------------------------------------------------------------
-// Stream-based response body reader
-// ---------------------------------------------------------------------------
-
-export type ReadResponseTextResult = {
+type ReadResponseTextResult = {
   text: string;
   truncated: boolean;
-  bytesRead: number;
 };
 
-/**
- * 流式读取 Response 的文本内容，支持字节上限截断。
- * 超过 maxBytes 时截断并标记 truncated。
- */
 export async function readResponseText(
   res: Response,
   options?: { maxBytes?: number }
@@ -432,12 +396,7 @@ export async function readResponseText(
 
         let chunk = value;
         if (bytesRead + chunk.byteLength > maxBytes) {
-          const remaining = Math.max(0, maxBytes - bytesRead);
-          if (remaining <= 0) {
-            truncated = true;
-            break;
-          }
-          chunk = chunk.subarray(0, remaining);
+          chunk = chunk.subarray(0, maxBytes - bytesRead);
           truncated = true;
         }
 
@@ -458,13 +417,13 @@ export async function readResponseText(
     }
 
     parts.push(decoder.decode());
-    return { text: parts.join(''), truncated, bytesRead };
+    return { text: parts.join(''), truncated };
   }
 
   try {
     const text = await res.text();
-    return { text, truncated: false, bytesRead: text.length };
+    return { text, truncated: false };
   } catch {
-    return { text: '', truncated: false, bytesRead: 0 };
+    return { text: '', truncated: false };
   }
 }

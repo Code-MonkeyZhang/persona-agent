@@ -1,6 +1,5 @@
 /**
- * @file shared/mini-window.ts
- * @description 小窗的尺寸事实，主进程建窗和渲染层布局共用这一处，另有缩放档位表、地址里的窗口身份标记和两份菜单共用的项目清单
+ * @fileoverview 小窗的尺寸事实，主进程建窗和渲染层布局共用这一处，另有缩放档位表、地址里的窗口身份标记和两份菜单共用的项目清单
  */
 
 /** 档位为 1 时的小窗大小，单位是没有缩放时的像素 */
@@ -22,7 +21,6 @@ export const MINI_MENU_ITEMS = [
   'quit',
 ] as const;
 
-/** 缩放档位，五档之一 */
 export type MiniScale = (typeof MINI_SCALE_OPTIONS)[number];
 
 /** 判断任意值是不是合法档位，IPC 收到的数进主进程前先过这一道 */

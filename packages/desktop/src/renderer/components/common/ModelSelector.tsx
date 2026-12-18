@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/common/ModelSelector.tsx
- * @description 模型选择器组件，全部已配置供应商的模型平铺成单列下拉清单供用户切换，选中态为整行背景高亮
+ * @fileoverview 模型选择器组件，全部已配置供应商的模型平铺成单列下拉清单供用户切换，选中态为整行背景高亮
  */
 
 import React from 'react';
@@ -25,9 +24,7 @@ import {
 interface ModelSelectorProps {
   /** 全部供应商，组件内部只留已配置密钥的那些 */
   providers: ProviderStatus[];
-  /** 当前选中的模型 id */
   modelId: string;
-  /** 当前选中模型所属的供应商 id */
   providerId?: string;
   /** 点选回调，一次回传供应商与模型，要不要记上次使用的供应商由调用方决定 */
   onChange: (selection: ModelConfig) => void;
@@ -40,7 +37,6 @@ interface ModelSelectorProps {
 }
 
 /**
- * 模型选择器组件，将全部已配置供应商的模型平铺为单列下拉清单供用户选择
  * 供应商按当前在用、Agent 默认、上次使用依次置顶，其余保持接口下发的配置顺序，模型沿用接口的从新到旧
  * 组件只管排位与呈现，上次使用的供应商由聊天页的点选回调写入，这里只读
  */
@@ -75,20 +71,13 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   const currentValue =
     modelId && currentProvider ? `${modelId}::${currentProvider.id}` : '';
 
-  /**
-   * 处理下拉选项变更，把 "modelId::providerId" 组合值拆开后一次回传供应商与模型
-   * @param combinedValue 格式为 "modelId::providerId" 的组合值
-   */
   const handleValueChange = (combinedValue: string) => {
     const [model, provider] = combinedValue.split('::');
     logger.info('[ModelSelector]', 'select', { model, provider });
     onChange({ provider, model });
   };
 
-  /**
-   * 面板打开时留一条排位日志，三个位次的输入一并记下，排位不对时可据此排查
-   * @param open - 面板是否打开
-   */
+  /** 面板打开时留一条排位日志，三个位次的输入一并记下，排位不对时可据此排查 */
   const handleOpenChange = (open: boolean) => {
     if (!open) return;
     logger.info('[ModelSelector]', 'open', {

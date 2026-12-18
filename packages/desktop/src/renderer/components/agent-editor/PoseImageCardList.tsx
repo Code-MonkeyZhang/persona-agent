@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/agent-editor/PoseImageCardList.tsx
- * @description 立绘图片卡片列表，支持添加、删除、重命名和放大预览
- */
+/** @fileoverview 立绘图片卡片列表，支持添加、删除、重命名和放大预览 */
 
 import React, { useState } from 'react';
 import { PenLine } from 'lucide-react';
@@ -10,6 +7,7 @@ import { getPoseImageUrl } from '../../lib/api';
 import { ImageAddTile } from '../ui/ImageAddTile';
 import { HoverDeleteButton } from '../ui/HoverDeleteButton';
 import { ImagePreviewOverlay } from '../ui/ImagePreviewOverlay';
+import { InlineEdit } from '../ui/InlineEdit';
 import { useInlineRename } from '../../hooks/useInlineRename';
 import type { PoseImage } from '../../types/agent';
 
@@ -22,8 +20,8 @@ interface PoseImageCardListProps {
 }
 
 /**
- * 立绘卡片列表：自持重命名与放大预览状态，
- * 增删改通过回调上抛，文件读取在本组件内完成后上抛。
+ * 自持重命名与放大预览的状态，增删改通过回调上抛，
+ * 文件由 ImageAddTile 读成 dataURL 后再交给 onAdd。
  */
 export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
   images,
@@ -38,7 +36,6 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
     editingKey: renamingIdx,
     draft: renameInput,
     setDraft: setRenameInput,
-    inputRef: renameInputRef,
     start: startRename,
     confirm: confirmRename,
     cancel: cancelRename,
@@ -74,16 +71,12 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
           />
           <div className="absolute bottom-0 inset-x-0 px-1.5 py-1 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
             {renamingIdx === idx ? (
-              <input
-                ref={renameInputRef}
+              <InlineEdit
                 value={renameInput}
-                onChange={(e) => setRenameInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') confirmRename();
-                  if (e.key === 'Escape') cancelRename();
-                }}
-                onClick={(e) => e.stopPropagation()}
-                onBlur={confirmRename}
+                onChange={setRenameInput}
+                onConfirm={confirmRename}
+                onCancel={cancelRename}
+                confirmOnBlur
                 className="text-micro text-white bg-background/20 rounded px-1 py-0.5 w-full outline-none border border-white/30"
               />
             ) : (

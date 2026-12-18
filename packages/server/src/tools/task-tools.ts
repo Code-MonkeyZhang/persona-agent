@@ -1,9 +1,7 @@
 /**
  * @fileoverview built_in_task 工具壳，建、列出、修改、删除四个动作各自一个类。
- *
- * 参数是扁平的，和任务页表单上的格子一一对应。weekday 给 Agent 的口径是 1 到 7，落库前换算成 0 到 6。
- * 返回文本是英文框架词加任务原文，模型读得懂即可，不抛异常，
- * 参数错误和被拒绝统一回 success false 加英文说明。
+ * 参数是扁平的，和任务页表单上的格子一一对应。
+ * 返回文本是英文框架词加任务原文，模型读得懂即可。
  */
 
 import type { JsonSchema, Tool, ToolResult } from './base.js';
@@ -61,19 +59,19 @@ type ScheduleResult = { schedule: TaskSchedule } | { problem: string };
 type DraftResult = { draft: TaskDraft } | { problem: string };
 type TaskResult = { task: TaskItem } | { problem: string };
 
-export const TASK_CREATE_DESCRIPTION = `Save a task that runs on a schedule, then report back when it will run next.
+const TASK_CREATE_DESCRIPTION = `Save a task that runs on a schedule, then report back when it will run next.
 Use it only when the user asks for something to happen at a time or repeatedly.
 Never call it from inside a scheduled run.
 When a similar task may already exist, run list first.`;
 
-export const TASK_LIST_DESCRIPTION = `List this agent's tasks in full, with every field you need to update one.
+const TASK_LIST_DESCRIPTION = `List this agent's tasks in full, with every field you need to update one.
 Run it before creating a task that may already exist, and whenever the user asks what is scheduled.`;
 
-export const TASK_UPDATE_DESCRIPTION = `Change one task by its number, or turn it on or off. Only pass the fields that change.
+const TASK_UPDATE_DESCRIPTION = `Change one task by its number, or turn it on or off. Only pass the fields that change.
 Never call it from inside a scheduled run. Run list first when the number is unknown.
 Use it when the user asks to change, pause or resume a task.`;
 
-export const TASK_DELETE_DESCRIPTION = `Delete one task by its number. Run list first when the number is unknown.
+const TASK_DELETE_DESCRIPTION = `Delete one task by its number. Run list first when the number is unknown.
 Only when the user clearly wants it gone. To pause, use update with enabled false.`;
 
 const ID_PARAM = {
@@ -144,7 +142,7 @@ const TARGET_PARAM = {
   description: 'current or resident. Defaults to current.',
 };
 
-export const TASK_CREATE_PARAMETERS: JsonSchema = {
+const TASK_CREATE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     name: NAME_PARAM,
@@ -161,13 +159,13 @@ export const TASK_CREATE_PARAMETERS: JsonSchema = {
   required: ['name', 'prompt', 'repeat', 'time'],
 };
 
-export const TASK_LIST_PARAMETERS: JsonSchema = {
+const TASK_LIST_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {},
   required: [],
 };
 
-export const TASK_UPDATE_PARAMETERS: JsonSchema = {
+const TASK_UPDATE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: {
     id: ID_PARAM,
@@ -190,7 +188,7 @@ export const TASK_UPDATE_PARAMETERS: JsonSchema = {
   required: ['id'],
 };
 
-export const TASK_DELETE_PARAMETERS: JsonSchema = {
+const TASK_DELETE_PARAMETERS: JsonSchema = {
   type: 'object',
   properties: { id: ID_PARAM },
   required: ['id'],
@@ -230,7 +228,7 @@ function takeIntegerIn(
 /**
  * 把扁平参数按重复方式收成排程。
  * 和重复方式对不上的参数直接忽略，不报错，少一次失败的来回。
- * 每一项先查必需再查形状，problem 是给 Agent 看的英文句子。
+ * 缺了或者形状不对都回同一句 problem，problem 是给 Agent 看的英文句子。
  */
 function scheduleFromParams(params: Record<string, unknown>): ScheduleResult {
   const repeat = params['repeat'];
@@ -408,7 +406,6 @@ function findOwnTask(
   return { task };
 }
 
-/** 执行会话在列出时的短说法 */
 function describeTarget(task: TaskItem): string {
   return task.target.kind === 'resident' ? 'resident' : 'this conversation';
 }
@@ -468,7 +465,7 @@ abstract class TaskActionTool implements Tool {
   }
 }
 
-/** create，建成功回四行 */
+/** create，建成功回四行，不重复的任务三行 */
 export class TaskCreateTool extends TaskActionTool {
   readonly name = 'create';
   readonly description = TASK_CREATE_DESCRIPTION;

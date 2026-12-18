@@ -1,7 +1,7 @@
 /**
  * @fileoverview 设备身份管理。
  * deviceId 永久保存在 localStorage，WS 注册用它。
- * 发消息时的发起者身份由 getInitiatorDeviceId 给出，小窗的身份在设备 id 后面带后缀。
+ * 发消息时的发起者身份由 getInitiatorDeviceId 给出。
  */
 
 import { logger } from './logger';
@@ -9,13 +9,8 @@ import { WINDOW_KIND } from './window-kind';
 
 const DEVICE_ID_KEY = 'deviceId';
 
-/** 小窗的发起者身份后缀，和主窗口区分开 */
 const MINI_INITIATOR_SUFFIX = ':mini';
 
-/**
- * 从 localStorage 获取或生成永久 deviceId。
- * @returns 设备唯一标识
- */
 export function getOrCreateDeviceId(): string {
   let id = localStorage.getItem(DEVICE_ID_KEY);
   if (!id) {

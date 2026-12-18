@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/Toast.tsx
- * @description Toast 提示组件，默认在页面右上角展示全局通知消息，紧凑变体在小窗里居中
+ * @fileoverview Toast 提示组件，默认在页面右上角展示全局通知消息，紧凑变体在小窗里居中
  */
 
 import React from 'react';
@@ -10,14 +9,14 @@ import { useToastStore, type ToastType } from '../stores/toastStore';
 
 const iconMap: Record<ToastType, React.ReactNode> = {
   success: <CheckCircle className="w-5 h-5 text-green-500" />,
-  error: <AlertCircle className="w-5 h-5 text-red-500" />,
+  error: <AlertCircle className="w-5 h-5 text-destructive" />,
   info: <Info className="w-5 h-5 text-blue-500" />,
   warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
 };
 
 const bgColorMap: Record<ToastType, string> = {
   success: 'bg-green-50 border-green-200',
-  error: 'bg-red-50 border-red-200',
+  error: 'bg-destructive/10 border-destructive/30',
   info: 'bg-blue-50 border-blue-200',
   warning: 'bg-yellow-50 border-yellow-200',
 };
@@ -69,7 +68,7 @@ const ToastItem: React.FC<ToastItemProps> = ({
 };
 
 interface ToastContainerProps {
-  /** default 是主窗口右上角那一套。mini 是小窗里的紧凑变体，居中的一条短胶囊 */
+  /** default 是主窗口右上角那一套。mini 是小窗里的紧凑变体 */
   variant?: 'default' | 'mini';
 }
 

@@ -9,9 +9,7 @@ import type { Message } from '../../schema/index.js';
 import type { Tool } from '../../tools/base.js';
 import type { SystemPromptSegments } from '../types.js';
 
-/** CJK / 全角字符的 token 权重 */
 const CJK_WEIGHT = 1.5;
-/** ASCII 字符的 token 权重 */
 const ASCII_WEIGHT = 0.25;
 /** 每条消息的 role 序列化开销，固定 token 数 */
 const MESSAGE_OVERHEAD = 4;
@@ -41,11 +39,8 @@ export function estimateTextTokens(text: string): number {
 
 /**
  * 估算工具装配产物的 token 数量，投影序列化后按密度计。
- *
- * 只测发给模型的投影，即名字加说明加参数说明三字段。
- * 工具实例身上的执行函数与连接引用不参与计价，MCP 工具
- * 持有的活客户端对象带循环引用，整份实例序列化会抛错。
- *
+ * 只测发给模型的投影，即名字加说明加参数说明三字段，工具实例身上的执行函数与连接引用不参与计价。
+ * MCP 工具持有的活客户端对象带循环引用，整份实例序列化会抛错。
  * @param tools - runConfig.tools 形态的工具数组
  * @returns 估算的 token 数
  */
@@ -60,10 +55,7 @@ export function estimateToolsTokens(tools: Tool[]): number {
 
 /**
  * 估算装配产物的两段 token 数。
- *
- * systemPersona 取 segments 的 core 段，toolsSkills 取 skills 段加工具投影，
- * segments 缺席时 systemPersona 与 skills 部分按零计，与派轮三段构成的既有口径一致。
- *
+ * systemPersona 取 segments 的 core 段，toolsSkills 取 skills 段加工具投影，segments 缺席时这两部分按零计，与派轮三段构成的既有口径一致。
  * @param segments - system prompt 分段，可选保证渐进兼容
  * @param tools - runConfig.tools 形态的工具数组
  * @returns systemPersona 与 toolsSkills 两段估算
@@ -80,9 +72,6 @@ export function estimateAssemblyTokens(
   };
 }
 
-/**
- * 判断单个字符是否属于 CJK / 全角范围。
- */
 function isCjk(ch: string): boolean {
   const code = ch.codePointAt(0)!;
   return (
@@ -114,16 +103,10 @@ export function messageContentText(msg: Message): string {
   return '';
 }
 
-/**
- * 把单条消息格式化为 `role: content` 文本。
- *
- * 仅保留对话事实，忽略 thinking 与 tool_calls。
- */
 export function messageToText(msg: Message): string {
   return `${msg.role}: ${messageContentText(msg)}`;
 }
 
-/** 判断文件名是否为 PDF */
 function isPdfName(name: string): boolean {
   return name.toLowerCase().endsWith('.pdf');
 }
@@ -179,9 +162,6 @@ export function estimateMessageTokens(msg: Message): number {
   return total;
 }
 
-/**
- * 估算一组消息的 token 总数。
- */
 export function estimateMessagesTokens(messages: Message[]): number {
   let total = 0;
   for (const msg of messages) {

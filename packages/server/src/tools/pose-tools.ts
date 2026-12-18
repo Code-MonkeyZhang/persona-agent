@@ -2,19 +2,18 @@
  * @fileoverview AI 陪伴形象的演出工具。
  *
  * 提供两个工具供 Agent 在对话中自主驱动演出：
- * - ShowPoseTool: 一次调用同时指定换脸、身体动作与情绪气泡，三者至少一个
- * - GetCurrentPoseTool: 从 session 查询当前正在显示的表情
+ * - ShowPoseTool: 一次调用同时指定立绘、动作与情绪气泡，立绘每轮必填
+ * - GetCurrentPoseTool: 从 session 查询当前正在显示的立绘
  *
- * pose 的持久化与演出事件的广播由 chat-service 在 show_pose 成功后处理，
+ * 术语统一为立绘、动作、情绪气泡三个词，分别对应 pose、motion、bubble 三个参数。
+ * 立绘的持久化与演出事件的广播由 chat-service 在 show_pose 成功后处理，
  * 工具本身不维护任何运行时状态。
  */
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-  BUBBLE_CN,
   BUBBLE_NAMES,
-  MOTION_CN,
   MOTION_NAMES,
   isBubbleName,
   isMotionName,
@@ -34,34 +33,36 @@ type ShowPoseInput = {
 
 type GetCurrentPoseInput = Record<string, unknown>;
 
-/** 气泡名单的一行展示，英文名配中文含义，说明书与校验报错共用 */
-const BUBBLE_ROSTER = BUBBLE_NAMES.map(
-  (name) => `${name} ${BUBBLE_CN[name]}`
-).join(' · ');
+/** 情绪气泡名单的一行展示，只列英文名，说明书与校验报错共用 */
+const BUBBLE_ROSTER = BUBBLE_NAMES.join(' · ');
 
-/** 工具说明的定稿原文，两份名单在构造时拼在末尾 */
-const INSTRUCTIONS = `切换陪伴立绘的表情，并可以同时播放身体动作和情绪气泡，让角色的情绪变化有可见的演出。
+/** 动作名单的一行展示，只列英文名，与情绪气泡名单同构 */
+const MOTION_ROSTER = MOTION_NAMES.join(' · ');
+
+/** 工具说明原文，三份名单在构造时拼在末尾 */
+const INSTRUCTIONS = `你的立绘显示在陪伴界面上，用户每一轮都能看到。你可以切换陪伴界面上的立绘，并可以同时播放动作和情绪气泡，让角色的情绪变化有可见的演出。你要确保当前的立绘、动作和情绪气泡能够反映你在当前对话中的情绪。
 
 什么时候调用：
-- 情绪发生转折时就调用，一轮回复里可以调用多次，每次调用都会立刻生效
-- 想强调当前情绪时，可以再次调用同一个表情，脸不会重复切换，动作和气泡会重新播放
-- 情绪没有起伏时安静用文字回复，不必调用
+你当前的立绘、动作和情绪气泡要反映你的情绪，当你需要展示情绪时可以调用。
+
+每轮怎么做：
+- 先看上下文里的「当前立绘」，再判断这一轮你的情绪是什么
+- 调用 show_pose 把立绘设成这一轮的情绪
+- default 属于最正常的中性立绘，当你需要回归正常状态的时候就选择这个
+- 情绪过去了、话题换了、事情说完了，或者只是普通的问答和闲聊，就回到 default
+- 越夸张的立绘停留得越短，下一轮没有同样强的情绪就回到 default
+- 同一轮里不要反复设定同一个立绘
 
 参数怎么填：
-- pose 填立绘表情名，从下方表情名单里选，只想播动作或冒气泡时可以省略
-- motion 填身体动作，从 ${MOTION_NAMES.join('、')} 里选
-- bubble 填情绪气泡，从下方气泡名单里选，气泡是头顶冒出的漫画情绪符号，显示约两秒自动消失
-- 三个参数至少填一个
-
-动作观感：弹跳是向上蹦一下落地回弹，跺脚是快速下压加左右小扭，心跳是缩放两连脉冲，下沉是下坠微缩再回位。
-
-推荐搭配：开心配弹跳加高兴，喜欢配心跳加心动，难过配下沉加流泪，生气配跺脚加生气，平静时只换脸不带演出。不必每次都带全套，演出太密会显得吵。`;
+- pose 填立绘的文件名字，从下方立绘清单里选
+- motion 填动作，动作会让你的立绘动起来
+- bubble 填情绪气泡，从下方情绪气泡名单里选，情绪气泡是头顶冒出的漫画情绪符号，显示约两秒自动消失
+- 总的来说，pose 是你表达情绪的主要方式，motion 和 bubble 是在表达情绪的时候，可以作为立绘的辅助`;
 
 /**
- * 从文件系统读取指定 Agent 所有可用的表情名称。
+ * 从文件系统读取指定 Agent 所有可用的立绘名称。
  *
- * @param agentId - Agent 唯一标识
- * @returns 表情名称数组，目录不存在时返回空数组
+ * @returns 立绘名称数组，目录不存在时返回空数组
  */
 function getAvailablePoses(agentId: string): string[] {
   const poseDir = getAgentAssetsPoseDir(agentId);
@@ -77,10 +78,8 @@ function getAvailablePoses(agentId: string): string[] {
 /**
  * 驱动陪伴演出的工具。
  *
- * 初始化时读取该 Agent 目录下的所有表情文件，与 shared 的气泡名单一起拼进 description，
- * 使 LLM 在工具列表里就能看到完整说明书与两份名单。
- * 执行时校验三个参数并给出道出实际演出的回话，与 session 当前表情的同名比对只影响回话文案。
- * 持久化与演出广播由 chat-service 负责。
+ * 初始化时读取该 Agent 目录下的所有立绘文件，与 shared 的动作、情绪气泡名单一起拼进 description，
+ * 使 LLM 在工具列表里就能看到完整说明书与三份名单。
  */
 export class ShowPoseTool implements Tool<ShowPoseInput> {
   public name = 'show_pose';
@@ -91,28 +90,25 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
       pose: {
         type: 'string',
         description:
-          '要切换的立绘表情名，从工具说明底部的表情名单里选。只想播放动作或气泡、不换表情时可以省略。',
+          '本轮要显示的立绘名，从工具说明底部的立绘名单里选。每轮必填，情绪没变时填和上一轮相同的立绘名。',
       },
       motion: {
         type: 'string',
         enum: MOTION_NAMES,
-        description: `同时播放的身体动作。${MOTION_NAMES.map((name) => `${name} ${MOTION_CN[name]}`).join('、')}四选一，不需要动作时省略。`,
+        description: `同时播放的动作。${MOTION_NAMES.join('、')}四选一，不需要时省略。`,
       },
       bubble: {
         type: 'string',
         enum: BUBBLE_NAMES,
         description:
-          '同时在头顶冒出的情绪气泡，显示约两秒自动消失。从工具说明底部的气泡名单里选英文名，不需要气泡时省略。',
+          '同时在头顶冒出的情绪气泡，显示约两秒自动消失。从工具说明底部的情绪气泡名单里选英文名，不需要时省略。',
       },
     },
   };
 
   /**
-   * 创建 ShowPoseTool 实例。
-   *
-   * @param agentId - 关联的 Agent 唯一标识，用于读取可用表情列表
-   * @param sessionManager - Session 管理器，用于读取当前表情做同名比对
-   * @param sessionId - 当前 Session 标识
+   * @param agentId - 关联的 Agent 唯一标识，用于读取可用立绘列表
+   * @param sessionManager - Session 管理器，用于读取当前立绘做同名比对
    */
   constructor(
     private agentId: string,
@@ -120,18 +116,18 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
     private sessionId: string
   ) {
     const poses = getAvailablePoses(agentId);
-    const poseList = poses.length > 0 ? poses.join('、') : '（无可用表情）';
-    this.description = `${INSTRUCTIONS}\n\n当前可用的表情：${poseList}\n当前可用的气泡：${BUBBLE_ROSTER}`;
+    const poseList = poses.length > 0 ? poses.join('、') : '（无可用立绘）';
+    this.description = `${INSTRUCTIONS}\n\n当前可用的立绘：${poseList}\n当前可用的动作：${MOTION_ROSTER}\n当前可用的情绪气泡：${BUBBLE_ROSTER}`;
   }
 
   /**
    * 执行三参数校验并拼装回话。
    *
-   * 校验顺序是表情存在性、动作枚举、气泡名单，各自报错并列出可用名单。
-   * 请求立绘与 session 当前表情一致时回话说明脸保持不变，
-   * 动作与气泡无论同名与否都说明已播放。
+   * 校验顺序是立绘存在性、动作枚举、情绪气泡名单，各自报错并列出可用名单。
+   * 请求立绘与 session 当前立绘一致时回话说明立绘保持不变，
+   * 动作与情绪气泡无论同名与否都说明已播放。
    *
-   * @param params - 包含立绘、动作与气泡的参数对象，三者至少一个
+   * @param params - 包含立绘、动作与情绪气泡的参数对象，三者至少一个
    * @returns 操作结果，成功时 content 道出本次实际发生的全部演出
    */
   async execute(params: ShowPoseInput): Promise<ToolResult> {
@@ -147,7 +143,7 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
         success: false,
         content: '',
         error:
-          '三个参数至少填一个：pose 换立绘表情，motion 播身体动作，bubble 冒情绪气泡。',
+          '三个参数至少填一个：pose 设立绘，motion 播动作，bubble 冒情绪气泡。',
       };
     }
 
@@ -159,8 +155,8 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
           content: '',
           error:
             available.length === 0
-              ? '当前 Agent 没有配置任何表情资源'
-              : `表情 "${pose}" 不存在。可用表情：${available.join('、')}`,
+              ? '当前 Agent 没有配置任何立绘'
+              : `立绘 "${pose}" 不存在。可用立绘：${available.join('、')}`,
         };
       }
     }
@@ -177,7 +173,7 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
       return {
         success: false,
         content: '',
-        error: `气泡 "${bubble}" 不存在。可用气泡：${BUBBLE_ROSTER}`,
+        error: `情绪气泡 "${bubble}" 不存在。可用情绪气泡：${BUBBLE_ROSTER}`,
       };
     }
 
@@ -190,9 +186,10 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
   /**
    * 拼装成功回话，道出本次实际发生的全部演出。
    *
-   * @param pose - 已校验的立绘表情名，缺省代表本次不换脸
-   * @param motion - 已校验的动作名
-   * @param bubble - 已校验的气泡名
+   * 同名回话只确认本轮立绘已设定并引导模型继续写文字，不出现劝阻再次调用的措辞。
+   * 动作与情绪气泡一律道出英文名，与名单、参数值保持同一套写法。
+   *
+   * @param pose - 已校验的立绘名，缺省代表本次不设立绘
    * @returns 回话文本
    */
   private reply(
@@ -201,23 +198,20 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
     bubble: BubbleName | undefined
   ): string {
     const effects = [
-      motion
-        ? { done: `播放${MOTION_CN[motion]}`, name: MOTION_CN[motion] }
-        : null,
+      motion ? { done: `播放动作 ${motion}`, replay: `动作 ${motion}` } : null,
       bubble
-        ? {
-            done: `冒${BUBBLE_CN[bubble]}气泡`,
-            name: `${BUBBLE_CN[bubble]}气泡`,
-          }
+        ? { done: `冒情绪气泡 ${bubble}`, replay: `情绪气泡 ${bubble}` }
         : null,
     ].filter(
-      (effect): effect is { done: string; name: string } => effect !== null
+      (effect): effect is { done: string; replay: string } => effect !== null
     );
 
     const session = this.sessionManager.getSession(this.sessionId);
     if (pose && pose === (session?.currentPose ?? 'default')) {
-      const replayed = effects.map((effect) => effect.name).join('与');
-      return `当前立绘已是${pose}，脸保持不变，${replayed ? `${replayed}已重新播放` : '无需重复切换'}。`;
+      const replayed = effects.map((effect) => effect.replay).join(' 与 ');
+      return replayed
+        ? `当前立绘已是${pose}，保持不变，重新播放了${replayed}。`
+        : `当前立绘已是${pose}，保持不变，本轮立绘已设定。请继续用文字回复用户。`;
     }
 
     const parts = [
@@ -229,37 +223,30 @@ export class ShowPoseTool implements Tool<ShowPoseInput> {
 }
 
 /**
- * 查询当前表情的工具。
+ * 查询当前立绘的工具。
  *
- * 从 session 元数据读取当前正在显示的表情名称。
+ * 从 session 元数据读取当前正在显示的立绘名称。
  * session 中无记录时 fallback 到 'default'。
  */
 export class GetCurrentPoseTool implements Tool<GetCurrentPoseInput> {
   public name = 'get_current_pose';
-  public description = '查询当前正在显示的表情名称。调用后返回当前表情的名字。';
+  public description = '查询当前正在显示的立绘名。调用后返回当前立绘的名字。';
   public parameters = {
     type: 'object' as const,
     properties: {},
   };
 
-  /**
-   * 创建 GetCurrentPoseTool 实例。
-   *
-   * @param sessionManager - Session 管理器，用于读取 session 元数据
-   * @param sessionId - 当前 Session 标识
-   */
+  /** @param sessionManager - Session 管理器，用于读取 session 元数据 */
   constructor(
     private sessionManager: SessionManager,
     private sessionId: string
   ) {}
 
   /**
-   * 执行表情查询。
-   *
-   * 从 session 元数据读取 currentPose，无记录时 fallback 到 'default'。
+   * 执行立绘查询。
    *
    * @param _params - 无实际参数
-   * @returns 操作结果，成功时 content 包含当前表情名称
+   * @returns 操作结果，成功时 content 包含当前立绘名称
    */
   async execute(_params: GetCurrentPoseInput): Promise<ToolResult> {
     const session = this.sessionManager.getSession(this.sessionId);
@@ -267,7 +254,7 @@ export class GetCurrentPoseTool implements Tool<GetCurrentPoseInput> {
 
     return {
       success: true,
-      content: `当前表情：${current}`,
+      content: `当前立绘：${current}`,
     };
   }
 }

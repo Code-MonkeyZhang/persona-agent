@@ -1,6 +1,4 @@
-/**
- * @fileoverview Skill module exports.
- */
+/** @fileoverview Skill 模块的统一导出。 */
 
 export {
   initSkillPool,
@@ -9,10 +7,5 @@ export {
   getSkills,
   hasSkill,
 } from './pool.js';
-export {
-  toSkillInfo,
-  toSkillDetail,
-  writeSkillMeta,
-  SKILL_META_FILE_NAME,
-} from './loader.js';
+export { toSkillInfo, toSkillDetail, writeSkillMeta } from './loader.js';
 export type { Skill } from './types.js';

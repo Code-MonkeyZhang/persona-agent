@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/settings/ChatSettingsForm.tsx
- * @description 聊天设置页，收压缩偏好、陪伴演出、小窗模式与消息四组
+ * @fileoverview 聊天设置页，收压缩偏好、陪伴演出、小窗模式与消息四组
  * 压缩偏好的配置本体是服务端全局那份，呼吸、思考气泡与思考过程入口三个开关按设备本地存，小窗模式卡里的立绘形态、小窗呼吸与缩放三项也按设备本地存，界面归组在同一页
  */
 
@@ -17,7 +16,6 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 import { SettingRow } from '../common/SettingRow';
 import { NumberInput } from '../agent-editor/NumberInput';
 
-/** 一行一个开关，左边标签带提示，右边 Switch */
 function SwitchRow({
   label,
   tooltip,
@@ -74,10 +72,7 @@ function CompressionCard() {
   };
 
   return (
-    <Card
-      title={t('config.compression')}
-      titleClassName="text-title-section font-semibold"
-    >
+    <Card title={t('config.compression')}>
       <div className="flex flex-col">
         <SwitchRow
           label={t('config.autoCompress')}
@@ -94,7 +89,7 @@ function CompressionCard() {
                 label={t('config.threshold')}
                 tooltip={t('config.thresholdDesc')}
               >
-                {/* 阈值是占用百分比，输入框右侧带单位 */}
+                {/* 阈值是占用百分比 */}
                 <div className="flex items-center gap-1.5">
                   <NumberInput
                     value={thresholdText}
@@ -118,7 +113,7 @@ function CompressionCard() {
  * 小窗模式卡，六行
  * 小窗的开关、悬停显示与小窗置顶三项的事实在主进程，这里只是 settingsStore 里的镜像，这边改了是报给主进程，那边改了主进程推回来
  * 小窗那一行开走切换关走隐藏，和侧边栏的机器人图标、托盘菜单是同一个开关
- * 立绘形态、呼吸和缩放三项也读 settingsStore，按设备本地留存。呼吸动画那一行只管小窗，和演出卡里的那一行各管各的。缩放是五档里选一档，改了主进程立刻改窗口大小
+ * 呼吸动画那一行只管小窗，和演出卡里的那一行各管各的。缩放是五档里选一档，改了主进程立刻改窗口大小
  */
 function MiniWindowCard() {
   const { t } = useTranslation();
@@ -136,10 +131,7 @@ function MiniWindowCard() {
   const setMiniScale = useSettingsStore((s) => s.setMiniScale);
 
   return (
-    <Card
-      title={t('config.miniWindow')}
-      titleClassName="text-title-section font-semibold"
-    >
+    <Card title={t('config.miniWindow')}>
       <div className="flex flex-col gap-4">
         <SwitchRow
           label={t('config.miniOpen')}
@@ -198,10 +190,6 @@ function MiniWindowCard() {
   );
 }
 
-/**
- * 聊天设置表单组件，压缩偏好卡、演出卡、小窗模式卡与消息卡
- * 呼吸、思考气泡与思考过程入口三个开关绑定 settingsStore，按设备本地持久化，不进服务端
- */
 export const ChatSettingsForm: React.FC = () => {
   const { t } = useTranslation();
   const thoughtProcessVisible = useSettingsStore(
@@ -223,10 +211,7 @@ export const ChatSettingsForm: React.FC = () => {
     <div className="p-5 flex flex-col gap-4">
       <CompressionCard />
 
-      <Card
-        title={t('config.performance')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('config.performance')}>
         <div className="flex flex-col gap-4">
           {/* 呼吸动画开关：关掉后陪伴立绘完全静止，不按角色分 */}
           <SwitchRow
@@ -248,10 +233,7 @@ export const ChatSettingsForm: React.FC = () => {
       <MiniWindowCard />
 
       {/* 消息卡：思考过程入口开关，关掉只是不渲染入口，消息数据不动 */}
-      <Card
-        title={t('config.messages')}
-        titleClassName="text-title-section font-semibold"
-      >
+      <Card title={t('config.messages')}>
         <div className="flex flex-col gap-4">
           <SwitchRow
             label={t('config.thoughtProcess')}

@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/stores/updateStore.ts
- * @description 更新流程的渲染层镜像
+ * @fileoverview 更新流程的渲染层镜像
  * 状态只在主进程一处记，这里只做订阅、查询和命令转发，自己不保存任何进度。
  * 通用设置的卡片和右下角的卡片都只读这里的 status，两处绿点只读同一个判定。
  * 右下角卡片按 Esc 以后暂不查看的标记记在这里，只活在这一次运行里。
@@ -21,7 +20,7 @@ export function releasePageUrl(version: string): string {
   return `https://github.com/${RELEASE_REPO}/releases/tag/v${version}`;
 }
 
-/** 有事没做完要用户处理，发现新版本和下载完成时为 true，绿点据此亮 */
+/** 有事没做完要用户处理，绿点据此亮 */
 export function updatePending(status: UpdateStatus): boolean {
   return status.state === 'available' || status.state === 'downloaded';
 }
@@ -69,7 +68,6 @@ export const useUpdateStore = create<UpdateStoreState>((set, get) => ({
   },
 
   check: async () => {
-    // 用户自己来问，顺手把收起的卡片重新拿出来
     set({ dismissed: false });
     logger.info('[Update] check requested');
     await window.api?.updater.checkForUpdates();

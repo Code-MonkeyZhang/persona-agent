@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/lib/voice-preview-samples.ts
- * @description 语音试听样本，按朗读语言分组，朗读语言为 default 时回落界面语言
+ * @fileoverview 语音试听样本，按朗读语言分组，朗读语言为 default 时回落界面语言
  */
 
 import type { VoiceLanguageValue } from '@persona/shared';
@@ -41,11 +40,6 @@ const PREVIEW_SAMPLES: Record<SampleLanguage, readonly string[]> = {
   ],
 };
 
-/**
- * 判断一个值是否为有试听样本的朗读语言
- * @param value - 待判断的朗读语言值
- * @returns 是有样本的朗读语言时为 true
- */
 function isSampleLanguage(value: string | undefined): value is SampleLanguage {
   return value !== undefined && value in PREVIEW_SAMPLES;
 }
@@ -64,8 +58,7 @@ function toSampleLanguage(uiLanguage: string | undefined): SampleLanguage {
  * 取一句试听样本。朗读语言有专属样本时用该语言，default 与未知值回落界面语言
  * @param voiceLanguage - 朗读语言，即 Agent 配置的 voiceLanguage
  * @param uiLanguage - 当前界面语言
- * @returns language - 样本实际使用的语言
- * @returns text - 随机选中的样本句
+ * @returns language 是样本实际使用的语言，text 是随机选中的样本句
  */
 export function pickPreviewSample(
   voiceLanguage: string | undefined,

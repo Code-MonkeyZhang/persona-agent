@@ -1,10 +1,4 @@
-/**
- * @file src/renderer/components/skills/SkillDetailPanel.tsx
- * @description 技能页右栏详情
- * 头部与其他详情页共用 IntroHead，行尾放打开目录按钮
- * 基本信息卡按名称、技能 ID、简介、作者的定序收进白底卡
- * 正文按需单查，内容区 markdown 限高滚动加全屏阅读入口
- */
+/** @fileoverview 技能页右栏详情，分头部、基本信息与内容三段。 */
 
 import { useEffect, useState } from 'react';
 import { FolderOpen, Maximize2, Sparkles } from 'lucide-react';
@@ -20,10 +14,11 @@ import {
   SectionHint,
 } from '../common/DetailSection';
 import { IntroHead } from '../common/IntroHead';
+import { DetailShell } from '../common/DetailShell';
 import { UninstallButton } from '../common/UninstallButton';
-import { ScrollArea } from '../ui/ScrollArea';
 import { MarketplaceLogo } from '../marketplace/MarketplaceLogo';
 import { SkillInstructionsOverlay } from './SkillInstructionsOverlay';
+import { ActionButton } from '../ui/ActionButton';
 
 interface SkillDetailPanelProps {
   skill: SkillInfo;
@@ -65,8 +60,8 @@ export function SkillDetailPanel({
   };
 
   return (
-    <ScrollArea className="h-full bg-general-bg">
-      <div className="mx-auto max-w-2xl space-y-6 px-6 py-6">
+    <>
+      <DetailShell>
         {/* 头部，与其他详情页共用 IntroHead，缺图兜底技能图标，行尾是打开目录动作 */}
         <IntroHead
           icon={
@@ -80,17 +75,18 @@ export function SkillDetailPanel({
           name={skill.displayName ?? skill.name}
           desc={skill.description}
           action={
-            <button
+            <ActionButton
               onClick={handleOpenDir}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              variant="outline"
+              className="shrink-0 gap-1.5 rounded-lg px-3 text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <FolderOpen className="h-3.5 w-3.5" />
               {t('common.openDirectory')}
-            </button>
+            </ActionButton>
           }
         />
 
-        {/* 基本信息段，键值行收进白底卡，名称永远显示并在缺失时回退技能 ID，技能 ID 与作者缺省时省略对应行 */}
+        {/* 基本信息段，键值行收进白底卡，名称永远显示并在缺失时回退技能 ID，技能 ID 行只在显示名存在且与之不同时出现，作者缺省时省略对应行 */}
         <DetailSection title={t('skills.sectionBasic')}>
           <DetailTable>
             <DetailRow label={t('skills.fieldDisplayName')}>
@@ -144,7 +140,7 @@ export function SkillDetailPanel({
             hint={t('skills.confirmUninstall')}
           />
         )}
-      </div>
+      </DetailShell>
 
       <SkillInstructionsOverlay
         skill={skill}
@@ -152,6 +148,6 @@ export function SkillDetailPanel({
         open={fullscreen}
         onOpenChange={setFullscreen}
       />
-    </ScrollArea>
+    </>
   );
 }

@@ -9,6 +9,12 @@
     flex-shrink 220ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* 手机预览屏盖住与让位的程序化过渡：只在按钮触发的切换期间由舞台 Group 上的 data-stage-transition 挂上，
+   拖拽分隔条时不挂，分隔条始终跟手。时长由接线层用 --stage-transition 下发，曲线用 --ease-panel */
+[data-stage-transition] > [data-panel] {
+  transition: flex-grow var(--stage-transition, 200ms) var(--ease-panel);
+}
+
 @keyframes slide-down {
   from {
     opacity: 0;
@@ -136,6 +142,11 @@
   .collapsible-content[data-state='open'],
   .collapsible-content[data-state='closed'] {
     animation-duration: 0.01ms;
+  }
+
+  /* 手机预览屏盖住与让位同样改为瞬时 */
+  [data-stage-transition] > [data-panel] {
+    transition: none;
   }
 }
 

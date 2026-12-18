@@ -1,7 +1,4 @@
-/**
- * @file src/renderer/components/shell/SessionItem.tsx
- * @description 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作
- */
+/** @fileoverview 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作 */
 
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,6 +9,7 @@ import { cn } from '../../lib/utils';
 import { useInlineRename } from '../../hooks/useInlineRename';
 import { useChatStore } from '../../stores/chatStore';
 import { SignalSlot } from './SignalSlot';
+import { InlineEdit } from '../ui/InlineEdit';
 
 interface SessionItemProps {
   session: SessionMeta;
@@ -26,9 +24,6 @@ interface MenuPosition {
   left: number;
 }
 
-/**
- * 会话列表项组件，支持选中、删除、重命名及右键菜单操作
- */
 export const SessionItem: React.FC<SessionItemProps> = ({
   session,
   isActive,
@@ -41,34 +36,18 @@ export const SessionItem: React.FC<SessionItemProps> = ({
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const { editingKey, draft, setDraft, inputRef, start, confirm, cancel } =
+  const { editingKey, draft, setDraft, start, confirm, cancel } =
     useInlineRename<string>((id, title) => onRename(id, title));
   const isEditing = editingKey === session.id;
 
-  // 运行腿取全局广播集合,本机 isLoading 兜底,取或覆盖跨端广播与本地乐观两种来源
+  // 运行判定来源有两个，跨端广播集合与本机 isLoading，任一为真即在跑
   const isRunning = useChatStore(
     (s) =>
       s.runningSessions.includes(session.id) ||
       (s.sessionStates.get(session.id)?.isLoading ?? false)
   );
 
-  /**
-   * 处理重命名输入框的键盘事件：Enter 保存，Escape 取消
-   * @param e - 键盘事件
-   */
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      confirm();
-    } else if (e.key === 'Escape') {
-      cancel();
-    }
-  };
-
-  /**
-   * 打开右键菜单，根据屏幕空间自动调整菜单位置
-   * @param e - 鼠标事件
-   */
+  /** 打开右键菜单，根据屏幕空间自动调整菜单位置 */
   const handleMenuClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -82,10 +61,6 @@ export const SessionItem: React.FC<SessionItemProps> = ({
     setMenuOpen(true);
   };
 
-  /**
-   * 从菜单进入重命名模式
-   * @param e - 鼠标事件
-   */
   const handleMenuRename = (e: React.MouseEvent) => {
     e.stopPropagation();
     setMenuOpen(false);
@@ -120,7 +95,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         )}
         onClick={() => !isEditing && onSelect(session.id)}
       >
-        {/* 运行与未读收敛到行首缩进区同一个信号位,标题位置恒定不移 */}
+        {/* 运行与未读收敛到行首同一个信号位，标题位置恒定不移 */}
         <SignalSlot
           running={isRunning}
           unread={Boolean(session.hasUnread) && !isActive}
@@ -133,12 +108,11 @@ export const SessionItem: React.FC<SessionItemProps> = ({
                 className="flex items-center gap-1"
                 onClick={(e) => e.stopPropagation()}
               >
-                <input
-                  ref={inputRef}
-                  type="text"
+                <InlineEdit
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={handleKeyDown}
+                  onChange={setDraft}
+                  onConfirm={confirm}
+                  onCancel={cancel}
                   className="flex-1 px-2 py-0.5 text-content border border-blue-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <button
@@ -205,7 +179,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
             </button>
             <button
               onClick={handleMenuDelete}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-content text-red-500 hover:bg-red-50"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-content text-destructive hover:bg-destructive/10"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{t('sessionItem.delete')}</span>

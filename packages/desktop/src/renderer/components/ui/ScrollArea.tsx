@@ -1,6 +1,5 @@
 /**
- * @file src/renderer/components/ui/ScrollArea.tsx
- * @description 滚动区域组件，封装 @radix-ui/react-scroll-area
+ * @fileoverview 滚动区域组件，封装 @radix-ui/react-scroll-area
  * 默认 type="hover"：悬停显示、移开约 50ms 自动隐藏；滚动条覆盖在内容上方，不占布局空间
  */
 
