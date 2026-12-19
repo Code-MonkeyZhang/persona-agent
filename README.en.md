@@ -49,10 +49,9 @@
 
 <table>
   <tr>
-    <td><img src="assets/preview-1.jpg" width="360" /></td>
-    <td><img src="assets/preview-2.jpg" width="360" /></td>
-    <td><img src="assets/preview-3.jpg" width="360" /></td>
-    <td><img src="assets/preview-4.jpg" width="360" /></td>
+    <td nowrap>
+      <img src="assets/preview-1.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-2.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-3.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-4.jpg" width="540" />
+    </td>
   </tr>
 </table>
 
@@ -60,11 +59,9 @@
 
 <table>
   <tr>
-    <td><img src="assets/mobile-preview-1.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-2.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-3.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-4.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-5.png" width="230" /></td>
+    <td nowrap>
+      <img src="assets/mobile-preview-1.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-2.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-3.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-4.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-5.png" width="255" />
+    </td>
   </tr>
 </table>
 
