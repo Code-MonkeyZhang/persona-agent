@@ -23,9 +23,9 @@
 
 ## 📢 Recent Updates
 
-- **2026-12-18 `v1.22.5`** Long pasted text collapses into draft cards. The phone panel can cover the chat with a button to switch back, and the title capsule opens the phone app in the system browser. The companion pose now follows the emotion of every turn, and the memory, tasks, tools and skills pages share one header. The model catalog moves to pi-ai 1.10.0 with GPT-6.3 Astra and MiniMax-M4 added, and 82 discontinued models removed, so an Agent on a removed model needs a new model choice. Fixes the mini window growing while dragged on Windows, the mini window landing on another display when it restores its position, and remote MCP servers such as Notion hanging for 60 seconds with the marketplace list timing out on networks where IPv6 to some sites is unreachable.
-- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. Give an Agent a prompt, a model and a time, once or repeating by day, week or month, and it runs in the target session on time. The mini window gets a context menu and an always on top setting, the tray menu follows, and the app remembers whether the window was open.
-- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
+- **2026-12-18 `v1.22.5`** Long pasted text collapses into a draft card, and the model catalog drops 82 discontinued models so affected Agents need a new choice. Fixes several bugs.
+- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. An Agent runs in the target session on time.
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
 
 <details>
 <summary>Update History</summary>
