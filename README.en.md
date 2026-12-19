@@ -21,29 +21,13 @@
 
 ---
 
-## 📢 Recent Updates
+## ✨ Highlights
 
-- **2026-12-18 `v1.22.5`** Long pasted text collapses into a draft card, and the model catalog drops 82 discontinued models so affected Agents need a new choice. Fixes several bugs.
-- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. An Agent runs in the target session on time.
-- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
-
-<details>
-<summary>Update History</summary>
-
-- **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
-- **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
-- **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
-- **2026-11-07 `v1.15.0`** Long-term memory for AI characters with triggered and persistent recall. Images and files can be sent directly in chat.
-- **2026-10-10 `v1.12.0`** Multi-device connections with device management, offline conversation mirror with automatic catch-up, content-hash caching for images and assets, live connection status, sessions migrated to SQLite.
-- **2026-08-17 `v1.7.0`** Agent Apps — a new App tab in the marketplace for one-click install of mini-apps, with an app panel and app notifications.
-- **2026-06-28 `v1.5.0`** New Agent Marketplace for browsing and installing skills & MCP tools; unified HTTP error handling; design system rollout.
-- **2026-06-23 `v1.4.0`** Redesigned desktop UI (TitleBar + dual sidebars), agent chat with multi-session management, dedicated skill/tool assignment views.
-- **2026-05-24 `v1.2.1`** Windows platform support, bilingual (CN/EN) UI.
-- **2026-04-27 `v1.0.x`** First public release of Persona Agent (MVP).
-
-</details>
-
-→ [Full release history](https://github.com/Code-MonkeyZhang/persona-agent/releases)
+- **Create AI characters of your own, switch freely between chat and portrait views** — Give multiple characters their own personality, portraits, chat backgrounds, and voices. Switch anytime between the classic messaging interface and the portrait view. Characters come with breathing animations and thinking bubbles, switch expressions to match the mood of the conversation, and speak their replies out loud.
+- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS or Windows for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
+- **Remote phone connection keeps them by your side even when you are out** — Native iOS (App Store) and Android (APK) clients pair with your desktop by scanning a QR code, with no LAN restriction. Commuting, out shopping, or away on business, pull out your phone and pick the conversation right back up, with messages and state synced across devices in real time.
+- **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
+- **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
 
 ## 🖥️ Desktop App
 
@@ -69,19 +53,35 @@
 
 <table>
   <tr>
-    <td><img src="assets/pet-preview-1.jpg" width="205" height="320" /></td>
-    <td><img src="assets/pet-preview-2.jpg" width="190" height="320" /></td>
-    <td><img src="assets/pet-preview-3.jpg" width="230" height="320" /></td>
+    <td nowrap>
+      <img src="assets/pet-preview-1.jpg" width="356" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-2.jpg" width="370" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-3.jpg" width="396" />
+    </td>
   </tr>
 </table>
 
-## ✨ Highlights
+## 📢 Recent Updates
 
-- **Create AI characters of your own, switch freely between chat and portrait views** — Give multiple characters their own personality, portraits, chat backgrounds, and voices. Switch anytime between the classic messaging interface and the portrait view. Characters come with breathing animations and thinking bubbles, switch expressions to match the mood of the conversation, and speak their replies out loud.
-- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS or Windows for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
-- **Remote phone connection keeps them by your side even when you are out** — Native iOS (App Store) and Android (APK) clients pair with your desktop by scanning a QR code, with no LAN restriction. Commuting, out shopping, or away on business, pull out your phone and pick the conversation right back up, with messages and state synced across devices in real time.
-- **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
-- **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
+- **2026-12-18 `v1.22.5`** Long pasted text collapses into a draft card, and the model catalog drops 82 discontinued models so affected Agents need a new choice. Fixes several bugs.
+- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. An Agent runs in the target session on time.
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
+
+<details>
+<summary>Update History</summary>
+
+- **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
+- **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
+- **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
+- **2026-11-07 `v1.15.0`** Long-term memory for AI characters with triggered and persistent recall. Images and files can be sent directly in chat.
+- **2026-10-10 `v1.12.0`** Multi-device connections with device management, offline conversation mirror with automatic catch-up, content-hash caching for images and assets, live connection status, sessions migrated to SQLite.
+- **2026-08-17 `v1.7.0`** Agent Apps — a new App tab in the marketplace for one-click install of mini-apps, with an app panel and app notifications.
+- **2026-06-28 `v1.5.0`** New Agent Marketplace for browsing and installing skills & MCP tools; unified HTTP error handling; design system rollout.
+- **2026-06-23 `v1.4.0`** Redesigned desktop UI (TitleBar + dual sidebars), agent chat with multi-session management, dedicated skill/tool assignment views.
+- **2026-05-24 `v1.2.1`** Windows platform support, bilingual (CN/EN) UI.
+- **2026-04-27 `v1.0.x`** First public release of Persona Agent (MVP).
+
+</details>
+
+→ [Full release history](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 
 ## 🚀 Quick Start
 
