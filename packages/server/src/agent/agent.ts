@@ -176,6 +176,8 @@ export class AgentCore {
             ? result.content
             : `Error: ${result.error ?? 'Unknown error'}`,
           isError: !result.success,
+          // 截图这类工具随结果带回图片，哈希引用跟着落盘，进模型上下文时才读附件仓
+          ...(result.images?.length ? { images: result.images } : {}),
         };
       }
 

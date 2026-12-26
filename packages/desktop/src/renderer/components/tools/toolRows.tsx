@@ -9,6 +9,7 @@ import {
   AlarmClock,
   AppWindow,
   BookHeart,
+  Compass,
   FileText,
   Globe,
   Smile,
@@ -26,7 +27,7 @@ import { mcpStatusMeta } from './mcpStatus';
 /** 工具页选中态坐标，注册表条目 id 全局唯一，一元坐标够用 */
 export type ToolSelection = { id: string };
 
-const [TERMINAL_ID, FILES_ID, WEB_ID, POSE_ID, MEMORY_ID, TASK_ID] =
+const [TERMINAL_ID, FILES_ID, WEB_ID, POSE_ID, MEMORY_ID, TASK_ID, BROWSER_ID] =
   BUILTIN_TOOLSET_IDS;
 
 /** 内置条目的行首图标，键取 shared 的条目 id 常量，改名自动跟随 */
@@ -37,6 +38,7 @@ export const BUILTIN_ICONS: Record<string, LucideIcon> = {
   [POSE_ID]: Smile,
   [MEMORY_ID]: BookHeart,
   [TASK_ID]: AlarmClock,
+  [BROWSER_ID]: Compass,
 };
 
 export const BUILTIN_ICON_FALLBACK: LucideIcon = Wrench;

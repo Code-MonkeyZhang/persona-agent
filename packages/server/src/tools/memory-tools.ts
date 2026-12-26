@@ -14,6 +14,7 @@ import {
   MemoryUpdateInputSchema,
   MemoryWriteInputSchema,
 } from '@persona/shared';
+import { describeIssues } from '../util/errors.js';
 import { Logger } from '../util/logger.js';
 
 const MEMORY_WRITE_DESCRIPTION = `Save one new memory entry about the user. Entries persist across all sessions and matching memories are injected into the conversation automatically.
@@ -147,16 +148,6 @@ function takeUid(params: Record<string, unknown>): number | undefined {
   const raw = params['uid'];
   if (typeof raw === 'number' && Number.isInteger(raw) && raw > 0) return raw;
   return undefined;
-}
-
-/** zod issue 列表压成一句英文说明 */
-function describeIssues(
-  issues: { path: PropertyKey[]; message: string }[]
-): string {
-  const first = issues[0];
-  return first
-    ? `Invalid parameter at ${String(first.path[0] ?? '')}: ${first.message}`
-    : 'Invalid parameters';
 }
 
 /**

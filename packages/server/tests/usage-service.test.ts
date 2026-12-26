@@ -410,7 +410,9 @@ describe('usage-service', () => {
   });
 
   describe('sessionContextSnapshot 与 refreshUsageSnapshot 集成', () => {
-    function setupAgent(defaultModel = { provider: 'openai', model: 'gpt-4o' }) {
+    function setupAgent(
+      defaultModel = { provider: 'openai', model: 'gpt-4o' }
+    ) {
       const input: AgentConfigInput = {
         name: 'Test Agent',
         systemPrompt: 'p',
@@ -476,9 +478,10 @@ describe('usage-service', () => {
         source: 'estimate',
       });
       const used = (broadcast.event as { used: number }).used;
-      // 100000 减报数时装配 1000 加现行装配，现行装配为真实链现算
+      // 100000 减报数时装配 1000 加现行装配，现行装配为真实链现算。
+      // 默认分配含浏览器分组，它的八件定义按估算约占两千四百 token，装配落在三千到七千之间
       expect(used).toBeGreaterThan(99000);
-      expect(used).toBeLessThan(104000);
+      expect(used).toBeLessThan(107000);
     });
   });
 });

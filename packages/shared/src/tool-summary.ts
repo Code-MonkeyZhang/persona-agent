@@ -8,6 +8,13 @@ import {
   isBubbleName,
   isMotionName,
 } from './performance.js';
+import { isSnapshotRef } from './browser.js';
+
+/**
+ * 浏览器条目 id，能力住在桌面端主进程的引擎里。
+ * 追加在内置清单末尾，没改过分配的 Agent 自动获得。放在末尾是为了不打乱服务商的提示词缓存前缀。
+ */
+export const BROWSER_TOOLSET_ID = 'built_in_browser';
 
 /**
  * 内置条目 id，顺序即工具页内置组的展示顺序。
@@ -20,6 +27,7 @@ export const BUILTIN_TOOLSET_IDS = [
   'built_in_pose',
   'built_in_memory',
   'built_in_task',
+  BROWSER_TOOLSET_ID,
 ] as const;
 
 /** 立绘条目 id，可见性按 Agent 资产现算 */
@@ -84,10 +92,12 @@ export function shortToolName(toolName: string): string {
  * 摘要只取关键参数字段，缺参返回空串由调用方走文案回退
  * @param toolName 工具实名
  * @param toolInput 解析后的入参对象
+ * @param resolveRef 把快照编号换成元素名的回调，浏览器分组的点击与填写用它，缺省时摘要留编号
  */
 export function summarizeToolInput(
   toolName: string,
-  toolInput?: Record<string, unknown>
+  toolInput?: Record<string, unknown>,
+  resolveRef?: (ref: string) => string | undefined
 ): string {
   if (!toolInput) return '';
   const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -107,6 +117,28 @@ export function summarizeToolInput(
       break;
     case 'web_fetch':
       summary = hostnameFromUrl(str(toolInput['url']));
+      break;
+    case 'navigate':
+      // 后退时没有网址，摘要为空，动向句只说正在打开
+      summary = hostnameFromUrl(str(toolInput['url']));
+      break;
+    case 'snapshot':
+    case 'read':
+    case 'screenshot':
+      summary = '';
+      break;
+    case 'click':
+    case 'type': {
+      // 换不到元素名时摘要留编号，动向句遇到裸编号退回通用文案
+      const ref = str(toolInput['ref']);
+      summary = resolveRef?.(ref) || ref;
+      break;
+    }
+    case 'wait':
+      summary = str(toolInput['text']);
+      break;
+    case 'scroll':
+      summary = '';
       break;
     case 'show_pose': {
       const motion = toolInput['motion'];
@@ -184,11 +216,39 @@ export function stepPhrase<T extends NarrationStep>(
       return step.detail
         ? `${t('live.webfetch')} ${step.detail}`
         : t('live.webfetchFallback');
+    case 'navigate':
+      return step.detail
+        ? `${t('live.browserOpen')} ${step.detail}`
+        : t('live.browserOpen');
+    case 'snapshot':
+      return t('live.browserSnapshot');
+    case 'read':
+      return t('live.browserRead');
+    case 'screenshot':
+      return t('live.browserScreenshot');
+    case 'click':
+      return clickOrType('live.browserClick', 'live.browserClickFallback');
+    case 'type':
+      return clickOrType('live.browserType', 'live.browserTypeFallback');
+    case 'wait':
+      return t('live.browserWait');
+    case 'scroll':
+      return t('live.browserScroll');
     case 'show_pose':
       return t('live.showPose');
     case 'get_current_pose':
       return t('live.getPose');
     default:
       return `${t('live.executing')} ${shortToolName(step.tool)}`;
+  }
+
+  /**
+   * 点击与填写的动向句。摘要已是元素名时接在动词后面，
+   * 摘要为空或还是裸编号时用通用文案，历史行没有编号表就是这种情况。
+   */
+  function clickOrType(verb: string, fallback: string): string {
+    return step.detail && !isSnapshotRef(step.detail)
+      ? `${t(verb)} ${step.detail}`
+      : t(fallback);
   }
 }

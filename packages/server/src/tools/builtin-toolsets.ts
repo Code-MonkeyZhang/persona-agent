@@ -1,9 +1,9 @@
 /**
- * @fileoverview 内置工具集定义，六组条目的声明式清单。
+ * @fileoverview 内置工具集定义，七组条目的声明式清单。
  *
  * 定义是静态的，条目顺序即定义顺序。
  * 执行体按会话构造，create 收会话依赖返回实例，功能全名在这里统一加条目前缀，
- * 前缀知识不散进各工具类，十七个既有类的接口边界零改动。
+ * 前缀知识不散进各工具类，二十一个既有类的接口边界零改动。
  */
 
 import * as fs from 'node:fs';
@@ -30,13 +30,27 @@ import { Logger } from '../util/logger.js';
 import { errorMessage } from '../util/errors.js';
 import { toolRegistry } from './registry.js';
 import type { RegistryEntry, RegistryFunction } from './registry.js';
-import { POSE_TOOLSET_ID, TASK_TOOLSET_ID } from './tool-ids.js';
+import {
+  BROWSER_TOOLSET_ID,
+  POSE_TOOLSET_ID,
+  TASK_TOOLSET_ID,
+} from './tool-ids.js';
+import {
+  BrowserClickTool,
+  BrowserNavigateTool,
+  BrowserReadTool,
+  BrowserScreenshotTool,
+  BrowserScrollTool,
+  BrowserSnapshotTool,
+  BrowserTypeTool,
+  BrowserWaitTool,
+} from './browser/browser-tools.js';
 
 export {
   BUILTIN_TOOLSET_IDS,
-  BUILTIN_TOOLSET_ID_SET,
   POSE_TOOLSET_ID,
   TASK_TOOLSET_ID,
+  BROWSER_TOOLSET_ID,
   effectiveToolNames,
 } from './tool-ids.js';
 
@@ -280,6 +294,44 @@ Manages this agent's scheduled tasks with one function each to create, list, upd
 - Never create or change a task from inside a scheduled run
 - Each agent has at most forty tasks, including paused and finished ones`;
 
+const BROWSER_INSTRUCTIONS = `## 能力说明
+
+打开网页、读取内容、点击填写并截图。页面要等脚本渲染完才有正文时用它，也能用上已经登录的状态。桌面程序在线时才可用。
+
+## 使用方式
+
+- navigate 打开网页，默认在当前标签里跳转，加载最多等 30 秒
+- snapshot 取页面的结构文本，可操作元素带编号，read 把正文转成 Markdown，screenshot 对当前标签截图
+- click 与 type 按 snapshot 里的编号定位元素，wait 等一段文字或一个元素出现，scroll 向上或向下滚动
+- 点击、填写、滚动之后页面可能变了，先重新取一次 snapshot 再决定下一步
+- 静态页面优先用 web_fetch，打不开、内容不全或者需要登录态时再用浏览器
+- 打开后先取一次 snapshot 或 read，再决定下一步
+
+## 安全边界
+
+- 只能打开 http 与 https 的公网网址，内网地址与其余协议会被拦截
+- 不要点击发布、提交订单、支付、发送这类撤不回的按钮，密码和验证码不要替用户填
+- 遇到人机验证页或登录墙不要重试，直接换别的来源`;
+
+const BROWSER_INSTRUCTIONS_EN = `## What it does
+
+Opens pages, reads their content, clicks and types, and takes screenshots. Use it when a page only shows its content after scripts run, or when a login state is needed. It works only while the desktop app is online.
+
+## How to use it
+
+- navigate opens a page in the current tab by default and waits up to 30 seconds for it to load
+- snapshot returns the page structure with refs on interactive elements, read extracts the content as Markdown, and screenshot captures the current tab
+- click and type target the element a snapshot ref points to, wait waits for text or an element to appear, and scroll moves the page up or down
+- The page may change after click, type, or scroll, so take a new snapshot before deciding the next step
+- Prefer web_fetch for static pages, and fall back to the browser when it fails, misses content, or a login state is needed
+- After opening a page, run snapshot or read once before deciding the next step
+
+## Safety
+
+- Only public http and https pages open, intranet addresses and other protocols are blocked
+- Never click irreversible buttons such as publish, place order, pay, or send, and never type passwords or verification codes for the user
+- When a page shows a bot check or a login wall, do not retry, switch to another source`;
+
 /** create 里的构造参数与各工具类的既有签名一致。 */
 export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
   {
@@ -467,6 +519,69 @@ export const BUILTIN_TOOLSETS: ToolsetDefinition[] = [
         new TaskDeleteTool(deps),
       ]),
   },
+  {
+    id: BROWSER_TOOLSET_ID,
+    name: '浏览器',
+    nameEn: 'Browser',
+    description: '打开网页、读取内容、点击填写、截图',
+    descriptionEn: 'Open pages, read content, click and type, take screenshots',
+    instructions: BROWSER_INSTRUCTIONS,
+    instructionsEn: BROWSER_INSTRUCTIONS_EN,
+    functions: [
+      {
+        shortName: 'navigate',
+        description: '在浏览器里打开一个网页并等它加载',
+        descriptionEn: 'Open a page in the browser and wait for it to load',
+      },
+      {
+        shortName: 'snapshot',
+        description: '取当前页面的结构文本，可操作元素带编号',
+        descriptionEn:
+          'Read the page structure with refs on interactive elements',
+      },
+      {
+        shortName: 'read',
+        description: '抽取当前页面的正文并转成 Markdown',
+        descriptionEn: 'Extract the page content as Markdown',
+      },
+      {
+        shortName: 'screenshot',
+        description: '对当前标签截图',
+        descriptionEn: 'Take a screenshot of the current tab',
+      },
+      {
+        shortName: 'click',
+        description: '点击结构里某个编号对应的元素',
+        descriptionEn: 'Click the element a snapshot ref points to',
+      },
+      {
+        shortName: 'type',
+        description: '向某个编号对应的输入框填写文本',
+        descriptionEn: 'Type text into the input a snapshot ref points to',
+      },
+      {
+        shortName: 'wait',
+        description: '等页面上出现一段文字或某个元素',
+        descriptionEn: 'Wait for text or an element to appear on the page',
+      },
+      {
+        shortName: 'scroll',
+        description: '把当前页面向上或向下滚动',
+        descriptionEn: 'Scroll the page up or down',
+      },
+    ],
+    create: (deps) =>
+      prefixed(BROWSER_TOOLSET_ID, [
+        new BrowserNavigateTool(deps),
+        new BrowserSnapshotTool(deps),
+        new BrowserReadTool(deps),
+        new BrowserScreenshotTool(deps),
+        new BrowserClickTool(deps),
+        new BrowserTypeTool(deps),
+        new BrowserWaitTool(deps),
+        new BrowserScrollTool(deps),
+      ]),
+  },
 ];
 
 /**
@@ -493,11 +608,11 @@ export function hasPoseAssets(agentId: string): boolean {
 }
 
 /**
- * 启动时把六个内置条目登记进注册表。
+ * 启动时把七个内置条目登记进注册表。
  *
  * 幂等，重复调用只登记一次。模块装载时自动执行，
  * 任何导入方跑起装配或 API 前内置条目必然在表，不依赖 http-server 的启动顺序。
- * 内置 id 是固定六个，登记失败按错误落日志不阻断启动。
+ * 内置 id 是固定七个，登记失败按错误落日志不阻断启动。
  */
 export function registerBuiltinToolsets(): void {
   for (const def of BUILTIN_TOOLSETS) {

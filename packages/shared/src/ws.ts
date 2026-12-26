@@ -366,6 +366,46 @@ interface CompressionFailedEvent {
   reason: 'no_material' | 'provider' | 'bad_summary' | 'interrupted';
 }
 
+// ── 能力通道 ──
+
+/**
+ * 客户端声明自己能提供的能力，连上后发一次，重连后重发。
+ * 服务端只向声明过某能力的客户端发这种能力的请求。
+ */
+interface AnnounceMessage {
+  type: 'announce';
+  capabilities: string[];
+}
+
+/** 能力请求的应答本体，能力提供方处理完直接给出这个形状，连接层补上路由字段 */
+export interface CapabilityResult {
+  ok: boolean;
+  result?: unknown;
+  error?: { code: string; message: string };
+}
+
+/** 客户端对能力请求的应答，id 与请求一致 */
+export interface CapabilityResultMessage extends CapabilityResult {
+  type: 'capability_result';
+  id: string;
+}
+
+/**
+ * 服务端向声明过该能力的客户端发起的请求。
+ * deadline 是绝对时间戳，客户端的排队与执行都受它约束。
+ */
+export interface CapabilityRequestMessage {
+  type: 'capability_request';
+  id: string;
+  capability: string;
+  method: string;
+  params: unknown;
+  deadline: number;
+}
+
+/** 浏览器能力的名字，桌面端主进程的引擎在连上服务端时声明它 */
+export const CLIENT_CAPABILITY_BROWSER = 'browser';
+
 // ── 运行时环境 ──
 
 /**
@@ -461,6 +501,7 @@ export type ServerMessage =
   | CompressionStartedEvent
   | CompressionCompleteEvent
   | CompressionFailedEvent
+  | CapabilityRequestMessage
   | ChangeMessage
   | RuntimeInstallMessage;
 
@@ -480,4 +521,6 @@ export type ClientMessage =
   | { type: 'viewed'; payload: { sessionId: string } }
   | { type: 'ping' }
   | RegisterMessage
+  | AnnounceMessage
+  | CapabilityResultMessage
   | { type: 'abort'; payload: { sessionId: string } };
