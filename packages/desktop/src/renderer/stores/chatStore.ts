@@ -43,6 +43,9 @@ import { useProviderStore } from './providerStore';
 /** 缓存变更驱动界面刷新的去抖间隔，主窗口和小窗共用一个数 */
 export const CACHE_REFRESH_DEBOUNCE_MS = 300;
 
+/** messages 选择器的稳定空数组，会话缺席时返回它，避免每次快照新建引用触发多余渲染 */
+export const EMPTY_MESSAGES: UIMessage[] = [];
+
 /**
  * 将 step_complete 消息中的思考过程和工具调用转换为 Thought 数组。
  * 每步的 content 作为 text thought 保留在时间线，最终回答会在 complete 时移除。
