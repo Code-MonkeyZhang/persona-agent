@@ -12,6 +12,7 @@ import { useAgentStore } from '../../stores/agentStore';
 import { useViewStore } from '../../stores/viewStore';
 import { hasMissingLandingCharacter } from '../../lib/landing';
 import {
+  remoteOf,
   useConnectionStore,
   useCurrentDevice,
 } from '../../stores/connectionStore';
@@ -66,9 +67,7 @@ export const ConfigForm: React.FC = () => {
   /**
    * 重放引导会向所连 server 写角色与凭据，闸门与首次打开同口径，仅本机连接可用
    */
-  const isLocalConnection = useConnectionStore(
-    (s) => !!s.snapshot && s.snapshot.current.hostId === s.snapshot.local.hostId
-  );
+  const isLocalConnection = useConnectionStore((s) => !remoteOf(s.snapshot));
   /** 卡头归属标记走当前设备解析，快照未就绪视为本机，不亮标记 */
   const { remote } = useCurrentDevice();
 

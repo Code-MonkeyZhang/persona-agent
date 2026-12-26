@@ -5,6 +5,7 @@
  * 主布局内部由 viewStore.activeNav 切换右侧内容区，一共六个视图，分别是 chat、agent-settings、memory、tasks、tools、skills。
  * Session 栏的折叠状态由 viewStore.sessionSidebarCollapsed 管理，折叠开关在 TitleBar 上。
  * 聊天与手机预览屏住在舞台这一层 Group 里，舞台是 Session 栏以右的区域。手机预览屏可以盖住聊天，盖住与让位的开关在 TitleBar 上，接线在 usePhonePanelLayout。
+ * 舞台面板分小手机与浏览器两页，两页常驻挂载，显示哪一页由 useShownPhonePanelPage 决定，连着别的主机时只显示小手机。
  */
 import {
   useCallback,
@@ -35,6 +36,7 @@ import { MarketplaceView } from './components/marketplace/MarketplaceView';
 import { CompanionContent } from './components/companion/CompanionContent';
 import { CompanionReplyBubble } from './components/companion/CompanionReplyBubble';
 import { PhonePanel } from './components/phone/PhonePanel';
+import { BrowserPage } from './components/browser/BrowserPage';
 import { LandingView } from './components/landing/LandingView';
 import {
   Group,
@@ -60,10 +62,16 @@ import { useSettingsStore } from './stores/settingsStore';
 import {
   SESSION_SIDEBAR_MAX_PX,
   SESSION_SIDEBAR_MIN_PERCENT,
+  useShownPhonePanelPage,
   useViewStore,
 } from './stores/viewStore';
+import {
+  useBrowserOcclusion,
+  useBrowserStore,
+  useBrowserSync,
+} from './stores/browserStore';
 import { useTunnelStore } from './stores/tunnelStore';
-import { useConnectionStore } from './stores/connectionStore';
+import { remoteOf, useConnectionStore } from './stores/connectionStore';
 import { PHONE_PANEL_MIN_PX } from './lib/phonePanelLayout';
 import { logger } from './lib/logger';
 import { cn } from './lib/utils';
@@ -90,6 +98,7 @@ const overlayViews = {
  * 视图覆盖层：非 chat 视图与启动引导在内容区之上的宿主。
  * 绝对定位盖满内容区，不透明背景隔离底层视觉，挂载时接管焦点。
  * inert 为真时阻断焦点与读屏，引导盖在设置页上时设置页那一层用它。
+ * 它盖不住浏览器页的原生视图，浏览器页开着时先报遮盖，等主进程把原生视图换成定帧再上屏。
  */
 function ViewLayer({
   children,
@@ -99,10 +108,14 @@ function ViewLayer({
   inert?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
+  useBrowserOcclusion();
+  /** 主进程还没回话，图层先不上屏，否则原生视图会露在图层上面一瞬 */
+  const waiting = useBrowserStore((s) => s.cover === 'covering');
 
   useEffect(() => {
-    layerRef.current?.focus();
-  }, []);
+    // 隐藏着的元素拿不到焦点，上屏那一刻再接
+    if (!waiting) layerRef.current?.focus();
+  }, [waiting]);
 
   /** React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性 */
   useEffect(() => {
@@ -117,6 +130,7 @@ function ViewLayer({
       tabIndex={-1}
       data-view-layer
       className="absolute inset-0 z-30 bg-background outline-none"
+      style={waiting ? { visibility: 'hidden' } : undefined}
     >
       {children}
     </div>
@@ -133,6 +147,7 @@ function AppContent() {
   const phonePanelCollapsed = useViewStore((s) => s.phonePanelCollapsed);
   const phonePanelSize = useViewStore((s) => s.phonePanelSize);
   const phonePanelCover = useViewStore((s) => s.phonePanelCover);
+  const shownPage = useShownPhonePanelPage();
   const sessionSidebarCollapsed = useViewStore(
     (s) => s.sessionSidebarCollapsed
   );
@@ -152,6 +167,9 @@ function AppContent() {
     onSeparatorPointerDown,
   } = usePhonePanelLayout();
   const chatHostRef = useRef<HTMLDivElement>(null);
+
+  // 把浏览器页接到主进程的状态上，TitleBar 的 chip 与浏览器页都读同一份镜像
+  useBrowserSync();
 
   /** 盖住时聊天宽度为零，照基座被覆盖时的做法写 inert，阻断键盘焦点与读屏进入 */
   useEffect(() => {
@@ -406,9 +424,7 @@ function AppContent() {
   const connectionSnapshot = useConnectionStore((s) => s.snapshot);
   useEffect(() => {
     if (connectionStatus !== 'connected' || !connectionSnapshot) return;
-    const isLocal =
-      connectionSnapshot.current.hostId === connectionSnapshot.local.hostId;
-    if (!isLocal) return;
+    if (remoteOf(connectionSnapshot)) return;
     let cancelled = false;
     void getSeedStatus()
       .then((status) => {
@@ -818,7 +834,13 @@ function AppContent() {
                     collapsible
                     panelRef={phonePanelRef}
                   >
-                    <PhonePanel />
+                    {/* 两页都常驻挂载，不是当前显示的页时隐藏，小手机里的 Agent App 不因换页重载 */}
+                    <div className="h-full" hidden={shownPage !== 'phone'}>
+                      <PhonePanel />
+                    </div>
+                    <div className="h-full" hidden={shownPage !== 'browser'}>
+                      <BrowserPage />
+                    </div>
                   </Panel>
                 </Group>
               </Panel>
