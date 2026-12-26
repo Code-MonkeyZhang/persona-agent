@@ -9,6 +9,7 @@ export type {
   ErrorMessage,
   AssistantMessage,
   ToolCall,
+  ToolResultImage,
   Message,
 } from './schema.js';
 

@@ -53,7 +53,8 @@ export function registerImageProtocol(
     if (!image) {
       return new Response('Image unavailable', { status: 502 });
     }
-    return new Response(image.data, {
+    // Node 读文件给出的是 Buffer，lib.dom 的响应体类型只认以 ArrayBuffer 为底的视图，运行时两者都能直接当响应体
+    return new Response(image.data as Uint8Array<ArrayBuffer>, {
       headers: {
         'Content-Type': image.contentType,
         'Cache-Control': 'public, max-age=31536000, immutable',

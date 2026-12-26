@@ -12,6 +12,7 @@ export type {
   UserMessage,
   ErrorMessage,
   ToolCall,
+  ToolResultImage,
   AssistantMessage,
   Message,
 } from '@persona/shared';

@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import {
   Settings,
   Plus,
-  Compass,
+  Store,
   MonitorSmartphone,
   Router,
   Loader2,
@@ -307,7 +307,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                 : 'text-muted-foreground hover:bg-muted'
             )}
           >
-            <Compass className="w-5 h-5" />
+            <Store className="w-5 h-5" />
           </button>
 
           {/* 设备入口：图标本体颜色跟出站连接，本机恒灰，点开设备清单浮层 */}

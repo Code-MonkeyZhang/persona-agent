@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   ServerMessage,
   ClientMessage,
+  CapabilityRequestMessage,
   DeviceType,
   SessionChange,
 } from '@persona/shared';
@@ -16,6 +17,12 @@ import { Logger } from '../util/logger.js';
 import * as sessionRegistry from './services/session-registry.js';
 import { getActivity } from './services/activity-registry.js';
 import { upsertDevice, touchLastOnline } from './services/device-store.js';
+import {
+  failCapabilityClient,
+  failPendingCapabilities,
+  setCapabilitySender,
+  settleCapability,
+} from './services/capability-bridge.js';
 import { sessionChangeEmitter } from '../session/changes.js';
 
 interface WebSocketClient {
@@ -25,6 +32,8 @@ interface WebSocketClient {
   deviceId: string | null;
   deviceType: DeviceType | null;
   deviceName: string | null;
+  /** 客户端声明的能力名，收到 announce 时整体替换 */
+  capabilities: string[];
   lastSeen: number;
   missedPongs: number;
   /** 最近一次下行发送时间，保活循环据此挑选空闲连接 */
@@ -91,6 +100,7 @@ export function initWebSocket(server: import('http').Server): WebSocketServer {
       deviceId: null,
       deviceType: null,
       deviceName: null,
+      capabilities: [],
       lastSeen: Date.now(),
       missedPongs: 0,
       lastSentAt: Date.now(),
@@ -141,6 +151,7 @@ export function initWebSocket(server: import('http').Server): WebSocketServer {
   startProbe();
   startKeepalive();
   subscribeToSessionChanges();
+  setCapabilitySender(sendCapabilityRequest);
 
   Logger.log('WS', 'WebSocket server initialized (noServer mode, /ws)');
   return instance;
@@ -252,7 +263,35 @@ function handleClientMessage(
       Logger.log('WS', 'Abort requested', { sessionId, triggered });
       break;
     }
+
+    case 'announce':
+      client.capabilities = message.capabilities;
+      Logger.log('WS', 'Client announced capabilities', {
+        clientId: client.id,
+        capabilities: message.capabilities,
+      });
+      break;
+
+    case 'capability_result':
+      settleCapability(message);
+      break;
   }
+}
+
+/**
+ * 把一条能力请求送到第一个声明了该能力的连接。
+ * 实际只有桌面端主进程的那一条连接会声明，所以不做负载分配。
+ * @returns 承接请求的连接编号，没有连接声明时返回 null
+ */
+function sendCapabilityRequest(
+  message: CapabilityRequestMessage
+): string | null {
+  const client = [...clients.values()].find((candidate) =>
+    candidate.capabilities.includes(message.capability)
+  );
+  if (!client || client.ws.readyState !== WebSocket.OPEN) return null;
+  sendToClient(client, message);
+  return client.id;
 }
 
 /**
@@ -262,6 +301,7 @@ function handleClientMessage(
 function handleClientDisconnect(client: WebSocketClient): void {
   clients.delete(client.id);
   Logger.log('WS', `Client disconnected: ${client.id}`);
+  failCapabilityClient(client.id);
 
   if (client.deviceId) {
     const stillOnline = [...clients.values()].some(
@@ -420,6 +460,7 @@ export function shutdownWebSocket(): void {
     for (const client of clients.values()) {
       client.ws.close();
     }
+    failPendingCapabilities();
     clients.clear();
     wss.close();
     wss = null;

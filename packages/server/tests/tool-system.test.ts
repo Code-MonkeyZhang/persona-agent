@@ -1,7 +1,7 @@
 /**
  * @fileoverview 工具系统核心机制的测试。
  *
- * 覆盖：ToolRegistry 的同名报错与顺序稳定与订阅、内置六组的登记与全名、
+ * 覆盖：ToolRegistry 的同名报错与顺序稳定与订阅、内置七组的登记与全名、
  * effectiveToolNames 的默认派生、updateAgentConfig 的分配直写、
  * migrateLegacyToolNames 的存量迁移。
  * Mock 策略：mock paths.js 到临时目录，agent 配置走真实文件落盘。
@@ -94,7 +94,7 @@ describe('ToolRegistry', () => {
 });
 
 describe('builtin toolsets', () => {
-  it('六组登记进注册表，顺序即定义顺序，功能名带前缀', () => {
+  it('七组登记进注册表，顺序即定义顺序，功能名带前缀', () => {
     registerBuiltinToolsets();
     const snapshot = toolRegistry.snapshot();
 
@@ -105,6 +105,7 @@ describe('builtin toolsets', () => {
       'built_in_pose',
       'built_in_memory',
       'built_in_task',
+      'built_in_browser',
     ]);
     expect(snapshot.every((e) => e.kind === 'builtin')).toBe(true);
     expect(snapshot.every((e) => e.status === 'connected')).toBe(true);
@@ -131,6 +132,17 @@ describe('builtin toolsets', () => {
     ]);
     expect(task.meta?.instructions).toContain('安全边界');
     expect(task.meta?.instructionsEn).toContain('## Safety');
+    const browser = toolRegistry.get('built_in_browser')!;
+    expect(browser.functions.map((fn) => fn.name)).toEqual([
+      'built_in_browser__navigate',
+      'built_in_browser__snapshot',
+      'built_in_browser__read',
+      'built_in_browser__screenshot',
+      'built_in_browser__click',
+      'built_in_browser__type',
+      'built_in_browser__wait',
+      'built_in_browser__scroll',
+    ]);
   });
 
   it('中文基底与英文覆盖成对登记，条目与功能与文档俱全', () => {
@@ -175,7 +187,15 @@ describe('builtin toolsets', () => {
     expect(names).toContain('built_in_task__list');
     expect(names).toContain('built_in_task__update');
     expect(names).toContain('built_in_task__delete');
-    expect(names).toHaveLength(17);
+    expect(names).toContain('built_in_browser__navigate');
+    expect(names).toContain('built_in_browser__snapshot');
+    expect(names).toContain('built_in_browser__read');
+    expect(names).toContain('built_in_browser__screenshot');
+    expect(names).toContain('built_in_browser__click');
+    expect(names).toContain('built_in_browser__type');
+    expect(names).toContain('built_in_browser__wait');
+    expect(names).toContain('built_in_browser__scroll');
+    expect(names).toHaveLength(25);
     expect(toFullName('built_in_memory', 'write')).toBe(
       'built_in_memory__write'
     );
@@ -198,7 +218,7 @@ describe('pickDisplayText', () => {
 });
 
 describe('effectiveToolNames', () => {
-  it('toolNames 缺失时内置全分配', () => {
+  it('toolNames 缺失时默认分配内置七组，浏览器分组排在末尾', () => {
     const derived = effectiveToolNames({});
     expect(derived).toEqual([
       'built_in_terminal',
@@ -207,6 +227,7 @@ describe('effectiveToolNames', () => {
       'built_in_pose',
       'built_in_memory',
       'built_in_task',
+      'built_in_browser',
     ]);
   });
 
@@ -296,9 +317,8 @@ describe('migrateLegacyToolNames 存量迁移', () => {
 
   it('toolNames 缺失且 mcpNames 有值时折算写回并剥掉旧字段', async () => {
     writeLegacyConfig('legacy-a', { mcpNames: ['ticktick'] });
-    const { migrateLegacyToolNames } = await import(
-      '../src/agent/agent-config-store.js'
-    );
+    const { migrateLegacyToolNames } =
+      await import('../src/agent/agent-config-store.js');
     migrateLegacyToolNames();
 
     const raw = readRawConfig('legacy-a');
@@ -310,6 +330,8 @@ describe('migrateLegacyToolNames 存量迁移', () => {
       'built_in_pose',
       'built_in_memory',
       'built_in_task',
+      // 内置全开，浏览器分组排在末尾
+      'built_in_browser',
       'ticktick',
     ]);
   });
@@ -319,9 +341,8 @@ describe('migrateLegacyToolNames 存量迁移', () => {
       toolNames: ['bash', 'ticktick', 'memory'],
       mcpNames: ['ticktick'],
     });
-    const { migrateLegacyToolNames } = await import(
-      '../src/agent/agent-config-store.js'
-    );
+    const { migrateLegacyToolNames } =
+      await import('../src/agent/agent-config-store.js');
     migrateLegacyToolNames();
 
     const raw = readRawConfig('legacy-b');
@@ -339,9 +360,8 @@ describe('migrateLegacyToolNames 存量迁移', () => {
       path.join(agentsDir, 'legacy-c', 'config.json'),
       'utf-8'
     );
-    const { migrateLegacyToolNames } = await import(
-      '../src/agent/agent-config-store.js'
-    );
+    const { migrateLegacyToolNames } =
+      await import('../src/agent/agent-config-store.js');
     migrateLegacyToolNames();
 
     const after = fs.readFileSync(

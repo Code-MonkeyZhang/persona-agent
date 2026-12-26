@@ -54,6 +54,15 @@ export interface UserMessage {
   content: string | ContentBlock[];
 }
 
+/**
+ * 工具结果里随结果一起回给模型的图片，只带哈希，字节在附件仓。
+ * 读取与降级规则和用户上传的图片附件一致，落盘的只有这个哈希引用。
+ */
+export interface ToolResultImage {
+  type: 'image';
+  hash: string;
+}
+
 export interface ToolCall {
   id: string;
   type: string;
@@ -70,6 +79,8 @@ export interface ToolCall {
   toolResult?: {
     content: string;
     isError: boolean;
+    /** 工具随结果带回的图片，进模型上下文时按哈希读附件仓 */
+    images?: ToolResultImage[];
   };
 }
 

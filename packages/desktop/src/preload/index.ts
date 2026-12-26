@@ -6,7 +6,14 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { electronAPI } from '@electron-toolkit/preload';
 import { IPC } from '@shared/channels';
-import type { WindowAPI, UpdateStatus, ConnectionSnapshot } from '@shared/api';
+import type {
+  WindowAPI,
+  UpdateStatus,
+  ConnectionSnapshot,
+  BrowserTravel,
+  BrowserUiState,
+  BrowserViewport,
+} from '@shared/api';
 
 /**
  * 订阅主进程推来的一个布尔值，小窗的开关、悬停显示和小窗置顶都用它
@@ -289,6 +296,48 @@ const api: WindowAPI = {
       ipcRenderer.on(IPC.CACHE_CHANGED, listener);
       return () => ipcRenderer.removeListener(IPC.CACHE_CHANGED, listener);
     },
+  },
+
+  /** 浏览器页的状态、动作与遮盖通知，全部转给主进程的浏览器引擎 */
+  browser: {
+    getState: () => ipcRenderer.invoke(IPC.BROWSER_GET_STATE),
+
+    /** 监听界面状态推送，主进程每次变化整份推过来 */
+    onChanged: (callback) => {
+      const listener = (_: Electron.IpcRendererEvent, state: BrowserUiState) =>
+        callback(state);
+      ipcRenderer.on(IPC.BROWSER_CHANGED, listener);
+      return () => ipcRenderer.removeListener(IPC.BROWSER_CHANGED, listener);
+    },
+
+    /**
+     * 页面区位置与遮盖通知这两条上报每秒可能上百次，走 send 不走 invoke
+     * @param viewport - 页面区的位置，浏览器页不在屏幕上时为 null
+     */
+    setViewport: (viewport: BrowserViewport | null) =>
+      ipcRenderer.send(IPC.BROWSER_SET_VIEWPORT, viewport),
+    setOccluded: (occluded: boolean) =>
+      ipcRenderer.send(IPC.BROWSER_SET_OCCLUDED, occluded),
+
+    /** 监听遮盖期间顶替原生视图的截图，恢复时主进程推 null */
+    onPlaceholder: (callback) => {
+      const listener = (
+        _: Electron.IpcRendererEvent,
+        dataUrl: string | null
+      ): void => callback(dataUrl);
+      ipcRenderer.on(IPC.BROWSER_PLACEHOLDER, listener);
+      return () =>
+        ipcRenderer.removeListener(IPC.BROWSER_PLACEHOLDER, listener);
+    },
+
+    createTab: () => ipcRenderer.invoke(IPC.BROWSER_CREATE_TAB),
+    closeTab: (id: string) => ipcRenderer.invoke(IPC.BROWSER_CLOSE_TAB, id),
+    activateTab: (id: string) =>
+      ipcRenderer.invoke(IPC.BROWSER_ACTIVATE_TAB, id),
+    navigate: (input: string) =>
+      ipcRenderer.invoke(IPC.BROWSER_NAVIGATE, input),
+    travel: (id: string, action: BrowserTravel) =>
+      ipcRenderer.invoke(IPC.BROWSER_TRAVEL, id, action),
   },
 };
 

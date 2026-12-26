@@ -39,10 +39,14 @@ export class LocalHostProvider {
 
     killOrphanProcesses();
 
+    // 轨迹脚本靠环境变量固定端口，设了合法值就直接用，否则现找一个空闲端口
+    const fixed = fixedLocalPort();
     let port: number;
     try {
-      port = await findAvailablePort();
-      log.info(`[local-host] Found available port: ${port}`);
+      port = fixed ?? (await findAvailablePort());
+      log.info(
+        `[local-host] Using port: ${port}${fixed ? ' fixed by PERSONA_AGENT_LOCAL_PORT' : ' (available)'}`
+      );
     } catch (err: unknown) {
       log.error('[local-host] Failed to find available port:', err);
       return null;
@@ -181,6 +185,18 @@ function getTemplatesPath(): string {
     return join(__dirname, '../../../server/templates');
   }
   return join(process.resourcesPath, 'templates');
+}
+
+/**
+ * 环境变量 PERSONA_AGENT_LOCAL_PORT 指定的固定端口。
+ * 回归脚本要让外部工具知道服务端在哪，启动应用前设它。没设或者不是合法端口时返回 null。
+ */
+function fixedLocalPort(): number | null {
+  const raw = process.env['PERSONA_AGENT_LOCAL_PORT'];
+  const port = Number(raw);
+  return raw && Number.isInteger(port) && port > 0 && port < 65536
+    ? port
+    : null;
 }
 
 async function findAvailablePort(): Promise<number> {

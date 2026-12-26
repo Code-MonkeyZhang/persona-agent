@@ -14,6 +14,16 @@ export function errorMessage(err: unknown): string {
   return String(err);
 }
 
+/** zod issue 列表压成一句英文说明，取第一条的字段与原因，工具回给模型时用 */
+export function describeIssues(
+  issues: { path: PropertyKey[]; message: string }[]
+): string {
+  const first = issues[0];
+  return first
+    ? `Invalid parameter at ${String(first.path[0] ?? '')}: ${first.message}`
+    : 'Invalid parameters';
+}
+
 /**
  * 应用层业务错误，携带 HTTP 状态码。
  *

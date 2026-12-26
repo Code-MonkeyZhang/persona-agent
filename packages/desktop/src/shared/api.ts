@@ -11,6 +11,9 @@ import type {
   SyncSnapshot,
 } from '@persona/shared';
 import type { MiniScale } from './mini-window';
+import type { BrowserTravel, BrowserUiState, BrowserViewport } from './browser';
+
+export type { BrowserTravel, BrowserUiState, BrowserViewport };
 
 export interface SelectFolderOptions {
   title?: string;
@@ -200,5 +203,29 @@ export interface WindowAPI {
     reset: () => Promise<void>;
     /** 缓存写操作后的更新通知，返回退订函数 */
     onChanged: (callback: () => void) => () => void;
+  };
+  /** 浏览器页的状态、动作与遮盖通知，实现在主进程 browser-ipc，状态的事实在引擎 */
+  browser: {
+    /** 查询界面状态，窗口刚挂载时在订阅之后调 */
+    getState: () => Promise<BrowserUiState>;
+    /** 状态变化推送，返回退订函数 */
+    onChanged: (callback: (state: BrowserUiState) => void) => () => void;
+    /**
+     * 报页面区在窗口内容区里的位置。
+     * 浏览器页不在屏幕上，或者被整窗图层与对话框遮住时传 null，原生视图挪回宿主窗口
+     */
+    setViewport: (viewport: BrowserViewport | null) => void;
+    /** 整窗图层或对话框开合时通知。渲染层的图层盖不住原生视图，要由主进程换成截图 */
+    setOccluded: (occluded: boolean) => void;
+    /** 遮盖期间顶替原生视图的截图，恢复时为 null，返回退订函数 */
+    onPlaceholder: (callback: (dataUrl: string | null) => void) => () => void;
+    /** 新建用户标签并成为正在看的那个 */
+    createTab: () => Promise<void>;
+    closeTab: (id: string) => Promise<void>;
+    activateTab: (id: string) => Promise<void>;
+    /** 地址栏提交，输入不是网址时由主进程拼成搜索 */
+    navigate: (input: string) => Promise<void>;
+    /** 后退、前进与刷新 */
+    travel: (id: string, action: BrowserTravel) => Promise<void>;
   };
 }
