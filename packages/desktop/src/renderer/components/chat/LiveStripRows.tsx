@@ -33,13 +33,13 @@ function ToolLeadingIcon({ row }: { row: ToolRow }) {
       <img
         src={row.iconUrl}
         alt=""
-        className="w-3.5 h-3.5 mt-0.5 shrink-0 object-contain"
+        className="mt-0.5 h-3.5 w-3.5 shrink-0 object-contain"
         onError={() => setLogoFailed(true)}
       />
     );
   }
   const Icon = toolIcon(row.tool);
-  return <Icon className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />;
+  return <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />;
 }
 
 /**
@@ -92,25 +92,25 @@ function CompressionRow({ record }: { record: CompressionRecord }) {
             }
           : undefined
       }
-      className={`flex items-start gap-2 px-4 py-1.5 transition-colors group/row ${
+      className={`group/row flex items-start gap-2 px-4 py-1.5 transition-colors ${
         canSummary ? 'cursor-pointer hover:bg-muted/40' : ''
       }`}
     >
       {red ? (
-        <XCircle className="w-3.5 h-3.5 mt-0.5 text-[#d5392e] shrink-0" />
+        <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#d5392e]" />
       ) : (
         <Minimize2
-          className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+          className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
             live ? 'text-primary' : 'text-muted-foreground'
           }`}
         />
       )}
       <span
-        className={`min-w-0 text-caption leading-relaxed line-clamp-2 ${
+        className={`line-clamp-2 min-w-0 text-caption leading-relaxed ${
           red
             ? 'text-[#d5392e]'
             : live
-              ? 'text-foreground font-medium'
+              ? 'font-medium text-foreground'
               : 'text-muted-foreground'
         } ${canSummary ? 'group-hover/row:underline' : ''}`}
       >
@@ -127,7 +127,7 @@ function CompressionRow({ record }: { record: CompressionRecord }) {
       {live && <Dots className="mt-[7px]" />}
       {canSummary && (
         <>
-          <ArrowUpRight className="ml-auto w-3 h-3 mt-1 text-muted-foreground/70 shrink-0 opacity-0 group-hover/row:opacity-100 transition-opacity" />
+          <ArrowUpRight className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover/row:opacity-100" />
           <RowDetailDialog
             detail={{ kind: 'summary', text: summaryText }}
             open={detailOpen}
@@ -198,10 +198,10 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
     if (!detailOpen) setDetailOpen(true);
   };
   const affordance = detail ? (
-    <ArrowUpRight className="ml-auto w-3 h-3 mt-1 text-muted-foreground/70 shrink-0 opacity-0 group-hover/row:opacity-100 transition-opacity" />
+    <ArrowUpRight className="ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover/row:opacity-100" />
   ) : legacyTool ? (
     <ChevronDown
-      className={`ml-auto w-3 h-3 mt-1 text-muted-foreground/70 shrink-0 transition-transform ${
+      className={`ml-auto mt-1 h-3 w-3 shrink-0 text-muted-foreground/70 transition-transform ${
         expanded ? 'rotate-180' : ''
       }`}
     />
@@ -214,10 +214,10 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
           if (!fromRow(e)) return;
           openDetail();
         }}
-        className="flex items-start gap-2 px-4 py-1.5 cursor-pointer hover:bg-muted/40 transition-colors group/row"
+        className="group/row flex cursor-pointer items-start gap-2 px-4 py-1.5 transition-colors hover:bg-muted/40"
       >
-        <MessageCircle className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
-        <span className="flex-1 min-w-0 text-caption text-muted-foreground line-clamp-2 group-hover/row:underline">
+        <MessageCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <span className="line-clamp-2 min-w-0 flex-1 text-caption text-muted-foreground group-hover/row:underline">
           {row.text}
         </span>
         {affordance}
@@ -241,15 +241,15 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
                 openDetail();
               }
         }
-        className={`flex items-start gap-2 px-4 py-1.5 transition-colors group/row ${
+        className={`group/row flex items-start gap-2 px-4 py-1.5 transition-colors ${
           live ? '' : 'cursor-pointer hover:bg-muted/40'
         }`}
       >
-        <Lightbulb className="w-3.5 h-3.5 mt-0.5 text-muted-foreground shrink-0" />
+        <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span
-          className={`min-w-0 text-caption line-clamp-2 ${
+          className={`line-clamp-2 min-w-0 text-caption ${
             live
-              ? 'text-foreground font-medium'
+              ? 'font-medium text-foreground'
               : 'text-muted-foreground group-hover/row:underline'
           }`}
         >
@@ -283,19 +283,19 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
                 openDetail();
               }
         }
-        className={`flex items-start gap-2 px-4 py-1.5 transition-colors group/row ${
+        className={`group/row flex items-start gap-2 px-4 py-1.5 transition-colors ${
           live ? '' : 'cursor-pointer hover:bg-muted/40'
         }`}
       >
         <TextIcon
-          className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+          className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
             live ? 'text-primary' : 'text-muted-foreground'
           }`}
         />
         <span
-          className={`min-w-0 text-caption line-clamp-2 ${
+          className={`line-clamp-2 min-w-0 text-caption ${
             live
-              ? 'text-foreground font-medium'
+              ? 'font-medium text-foreground'
               : 'text-muted-foreground group-hover/row:underline'
           }`}
         >
@@ -331,28 +331,28 @@ export function TimelineRow({ row }: { row: TimelineRowData }) {
                 setExpanded((v) => !v);
               }
       }
-      className={`flex items-start gap-2 px-4 py-1.5 transition-colors group/row ${
+      className={`group/row flex items-start gap-2 px-4 py-1.5 transition-colors ${
         live ? '' : 'cursor-pointer hover:bg-muted/40'
       }`}
     >
       <ToolLeadingIcon row={row} />
       {row.failed ? (
         // 失败行主文字不撑满整行，标记贴着文字尾部
-        <div className="flex-1 min-w-0 flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
           <span className="min-w-0 text-caption text-[#d5392e]">{summary}</span>
-          <XCircle className="w-[13px] h-[13px] mt-px text-[#d5392e] shrink-0" />
+          <XCircle className="mt-px h-[13px] w-[13px] shrink-0 text-[#d5392e]" />
         </div>
       ) : (
         <div className="min-w-0">
           <span
             className={`block text-caption ${
-              live ? 'text-foreground font-medium' : 'text-muted-foreground'
+              live ? 'font-medium text-foreground' : 'text-muted-foreground'
             } ${canDetail ? 'group-hover/row:underline' : ''}`}
           >
             {summary}
           </span>
           {!canDetail && expanded && row.detail && (
-            <code className="mt-1 w-fit block text-micro text-primary bg-primary/10 rounded px-2 py-0.5 font-mono break-all">
+            <code className="mt-1 block w-fit break-all rounded bg-primary/10 px-2 py-0.5 font-mono text-micro text-primary">
               {row.tool} · {row.detail}
             </code>
           )}

@@ -46,7 +46,7 @@ export function LandingFooter({
         </Button>
       )}
       <div
-        className="col-start-2 flex justify-self-center gap-2"
+        className="col-start-2 flex gap-2 justify-self-center"
         aria-hidden
         data-testid="landing-steps"
       >
@@ -60,7 +60,7 @@ export function LandingFooter({
           />
         ))}
       </div>
-      <div className="col-start-3 flex items-center justify-self-end gap-3">
+      <div className="col-start-3 flex items-center gap-3 justify-self-end">
         {finishFailed && (
           <p
             className="text-[12.5px] text-destructive"

@@ -63,7 +63,7 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
       <div className="mb-4 flex items-center gap-3">
         <ProviderMark providerId={providerId} name={providerName} size={48} />
         <div className="min-w-0">
-          <h3 className="text-title-section font-semibold text-foreground mb-1">
+          <h3 className="mb-1 text-title-section font-semibold text-foreground">
             {providerName}
           </h3>
           <p className="text-caption text-muted-foreground">{desc}</p>
@@ -82,7 +82,7 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
               title={t('provider.officialDocs')}
               aria-label={t('provider.officialDocs')}
             >
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="h-4 w-4" />
             </a>
           </Button>
         )}
@@ -95,7 +95,7 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
           </span>
           {verified && (
             <span className="flex items-center gap-0.5 text-caption text-green-600">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+              <CheckCircle2 className="h-3.5 w-3.5" />
               {t('provider.configured')}
             </span>
           )}
@@ -115,7 +115,7 @@ export const ApiKeyCard: React.FC<ApiKeyCardProps> = ({
             className="shrink-0 rounded-lg"
           >
             {verifying
-              ? (verifyingLabel ?? <Loader2 className="w-4 h-4 animate-spin" />)
+              ? (verifyingLabel ?? <Loader2 className="h-4 w-4 animate-spin" />)
               : verifyLabel}
           </Button>
         </div>

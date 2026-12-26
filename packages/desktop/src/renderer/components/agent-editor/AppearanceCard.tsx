@@ -45,7 +45,7 @@ export const AppearanceCard: React.FC<AppearanceCardProps> = ({
           <LabelWithTooltip
             label={t('agentEditor.poseImage')}
             tooltip={t('agentEditor.poseTooltip')}
-            className="text-body mb-2"
+            className="mb-2 text-body"
           />
           <PoseImageCardList
             images={poseImages}
@@ -60,25 +60,25 @@ export const AppearanceCard: React.FC<AppearanceCardProps> = ({
           <LabelWithTooltip
             label={t('agentEditor.backgroundImage')}
             tooltip={t('agentEditor.bgTooltip')}
-            className="text-body mb-2"
+            className="mb-2 text-body"
           />
           {bgPreviewUrl ? (
-            <div className="relative group inline-block">
+            <div className="group relative inline-block">
               <div
-                className="relative rounded-lg overflow-hidden cursor-pointer"
+                className="relative cursor-pointer overflow-hidden rounded-lg"
                 style={{ width: 90, height: 160 }}
                 onClick={() => setBgPreviewOpen(true)}
               >
                 <img
                   src={bgPreviewUrl}
                   alt=""
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                   onError={onBgPreviewError}
                 />
               </div>
               <HoverDeleteButton
                 variant="dark"
-                className="absolute top-1 right-1"
+                className="absolute right-1 top-1"
                 onClick={onBgRemove}
               />
               {bgPreviewOpen && (

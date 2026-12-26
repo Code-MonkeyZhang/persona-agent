@@ -689,11 +689,11 @@ function AppContent() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
+    <div className="flex h-full flex-col overflow-hidden bg-background">
       <TitleBar />
-      <div className="flex-1 flex overflow-hidden min-h-0">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <AgentSidebar />
-        <div className="relative flex-1 flex min-h-0 min-w-0">
+        <div className="relative flex min-h-0 min-w-0 flex-1">
           {/* 基座层：三栏常驻挂载，覆盖期间布局尺寸保持真实值，仅被盖住不卸载 */}
           <div
             ref={baseHostRef}
@@ -704,7 +704,7 @@ function AppContent() {
               orientation="horizontal"
               elementRef={rowElementRef}
               className={cn(
-                'flex-1 min-w-0',
+                'min-w-0 flex-1',
                 (sessionAnimating || phoneAnimating) && 'panels-animating'
               )}
               onLayoutChanged={handleLayoutChanged}
@@ -744,9 +744,9 @@ function AppContent() {
                   >
                     <div ref={chatHostRef} className="h-full overflow-hidden">
                       {activeNav === 'chat' && (
-                        <div className="h-full flex flex-col">
+                        <div className="flex h-full flex-col">
                           <Header />
-                          <div className="flex-1 min-h-0 relative">
+                          <div className="relative min-h-0 flex-1">
                             {/* 双 pane 横向滑动容器，整屏滑动同一时间只看到一个 pane */}
                             <div className="absolute inset-0 overflow-hidden">
                               <motion.div
@@ -759,7 +759,7 @@ function AppContent() {
                               >
                                 {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不悬条 */}
                                 <div
-                                  className="relative w-1/2 h-full flex flex-col min-h-0"
+                                  className="relative flex h-full min-h-0 w-1/2 flex-col"
                                   {...bindDrop()}
                                 >
                                   {/* 顶栏时间线浮层，浮在聊天 pane 消息区上方不占布局，输入浮层保持更高层级 */}
@@ -776,7 +776,7 @@ function AppContent() {
                                   />
                                 </div>
                                 {/* Pane 2: 陪伴展示 */}
-                                <div className="w-1/2 h-full">
+                                <div className="h-full w-1/2">
                                   <CompanionContent agent={currentAgent} />
                                 </div>
                               </motion.div>

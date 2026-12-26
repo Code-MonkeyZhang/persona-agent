@@ -119,8 +119,8 @@ export const ProviderConfigPanel: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+      <div className="flex h-full items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
       </div>
     );
   }
@@ -133,27 +133,27 @@ export const ProviderConfigPanel: React.FC = () => {
    */
   return (
     <div className="h-full overflow-hidden p-5">
-      <div className="rounded-xl border border-border bg-white overflow-hidden flex h-full">
-        <div className="w-56 shrink-0 border-r border-border py-3 flex flex-col min-h-0">
-          <div className="px-4 pb-2 mb-1 shrink-0">
+      <div className="flex h-full overflow-hidden rounded-xl border border-border bg-white">
+        <div className="flex min-h-0 w-56 shrink-0 flex-col border-r border-border py-3">
+          <div className="mb-1 shrink-0 px-4 pb-2">
             <span className="text-body font-medium text-muted-foreground">
               {t('provider.selectProvider')}
             </span>
           </div>
-          <ScrollArea className="flex-1 min-h-0">
-            <div className="px-2 flex flex-col gap-0.5">
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="flex flex-col gap-0.5 px-2">
               {orderedProviders.map((provider) => (
                 <button
                   key={provider.id}
                   onClick={() => handleSelectProvider(provider.id)}
                   className={cn(
-                    'w-full px-3 py-2 text-left text-body rounded-lg transition-colors flex items-center justify-between',
+                    'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-body transition-colors',
                     selectedProvider === provider.id
-                      ? 'bg-secondary text-foreground font-medium'
+                      ? 'bg-secondary font-medium text-foreground'
                       : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
-                  <span className="flex items-center gap-2 min-w-0">
+                  <span className="flex min-w-0 items-center gap-2">
                     <ProviderMark
                       providerId={provider.id}
                       name={provider.name}
@@ -170,7 +170,7 @@ export const ProviderConfigPanel: React.FC = () => {
           </ScrollArea>
         </div>
 
-        <div className="flex-1 min-w-0 px-5 py-4 flex flex-col min-h-0">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col px-5 py-4">
           {currentProvider ? (
             <>
               <div className="shrink-0">
@@ -193,7 +193,7 @@ export const ProviderConfigPanel: React.FC = () => {
                   onVerify={handleVerify}
                   feedback={
                     verifyError && (
-                      <p className="text-caption text-destructive mt-2">
+                      <p className="mt-2 text-caption text-destructive">
                         {verifyError}
                       </p>
                     )
@@ -201,7 +201,7 @@ export const ProviderConfigPanel: React.FC = () => {
                 />
               </div>
 
-              <ScrollArea className="mt-6 flex-1 min-h-0">
+              <ScrollArea className="mt-6 min-h-0 flex-1">
                 <div className="mb-3 flex items-baseline justify-between">
                   <h3 className="text-title-section font-semibold text-foreground">
                     {t('provider.availableModels')}
@@ -212,7 +212,7 @@ export const ProviderConfigPanel: React.FC = () => {
                     })}
                   </span>
                 </div>
-                <div className="rounded-lg border border-border overflow-hidden">
+                <div className="overflow-hidden rounded-lg border border-border">
                   <div className="flex flex-col">
                     {currentProvider.models.map((model) => (
                       <div
@@ -228,7 +228,7 @@ export const ProviderConfigPanel: React.FC = () => {
                           />
                           <span
                             title={model}
-                            className="font-mono text-body text-foreground truncate"
+                            className="truncate font-mono text-body text-foreground"
                           >
                             {model}
                           </span>
@@ -242,14 +242,14 @@ export const ProviderConfigPanel: React.FC = () => {
               {isConfigured && (
                 <button
                   onClick={handleDelete}
-                  className="text-caption text-placeholder hover:text-destructive/80 transition-colors mt-4 shrink-0"
+                  className="mt-4 shrink-0 text-caption text-placeholder transition-colors hover:text-destructive/80"
                 >
                   {t('provider.deleteApiKey')}
                 </button>
               )}
             </>
           ) : (
-            <div className="flex items-center justify-center h-full text-muted-foreground">
+            <div className="flex h-full items-center justify-center text-muted-foreground">
               {t('provider.selectToConfigure')}
             </div>
           )}

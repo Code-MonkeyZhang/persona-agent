@@ -47,13 +47,13 @@ const SelectedHighlight: React.FC = () => (
     <motion.div
       layoutId="agent-selected-bg"
       transition={springTransition}
-      className="absolute left-0 top-2 bottom-2 right-3 rounded-r-2xl bg-background shadow-soft"
+      className="absolute bottom-2 left-0 right-3 top-2 rounded-r-2xl bg-background shadow-soft"
     />
     {/* 选中态蓝色竖条，跟随卡片一起滑动 */}
     <motion.div
       layoutId="agent-selected-bar"
       transition={springTransition}
-      className="absolute left-0 top-2 bottom-2 w-1 bg-primary rounded-r z-10"
+      className="absolute bottom-2 left-0 top-2 z-10 w-1 rounded-r bg-primary"
     />
   </>
 );
@@ -208,10 +208,10 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
   };
 
   return (
-    <aside className="w-[72px] h-full bg-gradient-to-b from-muted via-muted to-muted/60 border-r border-border flex flex-col shrink-0">
+    <aside className="flex h-full w-[72px] shrink-0 flex-col border-r border-border bg-gradient-to-b from-muted via-muted to-muted/60">
       <div
         ref={scrollRef}
-        className="min-h-0 scroll-hidden overflow-y-auto py-2"
+        className="scroll-hidden min-h-0 overflow-y-auto py-2"
         style={{
           flexGrow: 1,
           flexBasis: 0,
@@ -228,7 +228,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
               <div key={agent.id} className="relative">
                 <button
                   onClick={() => handleAgentClick(agent.id)}
-                  className="w-full h-auto py-3 flex flex-col items-center relative"
+                  className="relative flex h-auto w-full flex-col items-center py-3"
                 >
                   {isSelected && <SelectedHighlight />}
                   <div className="relative z-10 inline-flex">
@@ -251,7 +251,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
                     )}
                     <AgentAvatar agent={agent} size="md" />
                     {unreadAgentIds.includes(agent.id) && (
-                      <UnreadDot className="absolute -top-0.5 -right-0.5" />
+                      <UnreadDot className="absolute -right-0.5 -top-0.5" />
                     )}
                   </div>
                 </button>
@@ -263,11 +263,11 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
           {!firstRun && (
             <button
               onClick={handleAddClick}
-              className="relative w-full h-auto py-3 flex flex-col items-center text-muted-foreground rounded-md transition-colors hover:bg-muted"
+              className="relative flex h-auto w-full flex-col items-center rounded-md py-3 text-muted-foreground transition-colors hover:bg-muted"
             >
               {isCreating && <SelectedHighlight />}
-              <div className="w-10 h-10 rounded-lg border-2 border-dashed border-muted-foreground/30 flex items-center justify-center">
-                <Plus className="w-5 h-5" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/30">
+                <Plus className="h-5 w-5" />
               </div>
             </button>
           )}
@@ -275,7 +275,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
       </div>
 
       {!firstRun && (
-        <div className="border-t border-border p-2 flex flex-col gap-1">
+        <div className="flex flex-col gap-1 border-t border-border p-2">
           {/* 小窗入口：开着时亮绿，绿和设备在线是同一个，提示文字跟着开关换 */}
           <button
             onClick={() => {
@@ -286,13 +286,13 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
             aria-label={t('mini.mode')}
             aria-pressed={miniOpen}
             className={cn(
-              'w-full flex flex-col items-center py-2 rounded transition-colors',
+              'flex w-full flex-col items-center rounded py-2 transition-colors',
               miniOpen
                 ? 'text-green-500'
                 : 'text-muted-foreground hover:bg-muted'
             )}
           >
-            <Bot className="w-5 h-5" />
+            <Bot className="h-5 w-5" />
           </button>
 
           <button
@@ -301,13 +301,13 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
               setView('marketplace');
             }}
             className={cn(
-              'w-full flex flex-col items-center py-2 rounded transition-colors',
+              'flex w-full flex-col items-center rounded py-2 transition-colors',
               currentView === 'marketplace'
                 ? 'bg-background shadow-inner'
                 : 'text-muted-foreground hover:bg-muted'
             )}
           >
-            <Store className="w-5 h-5" />
+            <Store className="h-5 w-5" />
           </button>
 
           {/* 设备入口：图标本体颜色跟出站连接，本机恒灰，点开设备清单浮层 */}
@@ -319,14 +319,14 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
               }}
               title={t('device.title')}
               className={cn(
-                'w-full flex flex-col items-center py-2 rounded transition-colors hover:bg-muted',
+                'flex w-full flex-col items-center rounded py-2 transition-colors hover:bg-muted',
                 connToneClass[deviceTone]
               )}
             >
               {deviceTone === 'busy' ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
-                <MonitorSmartphone className="w-5 h-5" />
+                <MonitorSmartphone className="h-5 w-5" />
               )}
             </button>
             {devicePopoverOpen && (
@@ -345,11 +345,11 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
             }}
             title={t(tunnelIcon.titleKey)}
             className={cn(
-              'w-full flex flex-col items-center py-2 rounded transition-colors hover:bg-muted',
+              'flex w-full flex-col items-center rounded py-2 transition-colors hover:bg-muted',
               tunnelIcon.color
             )}
           >
-            <Router className="w-5 h-5" />
+            <Router className="h-5 w-5" />
           </button>
 
           <DeviceManageModal
@@ -363,16 +363,16 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = () => {
           <button
             onClick={handleOpenSettings}
             className={cn(
-              'w-full flex flex-col items-center py-2 rounded transition-colors',
+              'flex w-full flex-col items-center rounded py-2 transition-colors',
               currentView === 'settings'
                 ? 'bg-background shadow-inner'
                 : 'text-muted-foreground hover:bg-muted'
             )}
           >
             <span className="relative">
-              <Settings className="w-5 h-5" />
+              <Settings className="h-5 w-5" />
               {updatePending && (
-                <UnreadDot className="absolute -top-0.5 -right-0.5" />
+                <UnreadDot className="absolute -right-0.5 -top-0.5" />
               )}
             </span>
           </button>

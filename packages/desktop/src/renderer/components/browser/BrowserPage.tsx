@@ -76,7 +76,7 @@ function BrowserTabItem({
       aria-selected={active}
       onClick={onSelect}
       className={cn(
-        'group h-[25px] max-w-[180px] min-w-[72px] flex cursor-pointer select-none items-center gap-1.5 rounded-t-lg pl-2 pr-1 text-[12px] transition-colors',
+        'group flex h-[25px] min-w-[72px] max-w-[180px] cursor-pointer select-none items-center gap-1.5 rounded-t-lg pl-2 pr-1 text-[12px] transition-colors',
         active
           ? 'border border-b-0 border-border bg-background font-medium text-foreground'
           : 'text-muted-foreground hover:bg-black/[0.04]'
@@ -340,7 +340,7 @@ export function BrowserPage() {
   return (
     <div className="flex h-full flex-col border-l border-border bg-background">
       {/* 标签栏 30px，与 35px 的地址栏合起来正好对齐左边的表头线 */}
-      <div className="flex h-[30px] shrink-0 items-end gap-1 overflow-x-auto scroll-hidden border-b border-border bg-[#f2f4f7] px-2">
+      <div className="scroll-hidden flex h-[30px] shrink-0 items-end gap-1 overflow-x-auto border-b border-border bg-[#f2f4f7] px-2">
         {tabs.map((tab) => (
           <BrowserTabItem
             key={tab.id}

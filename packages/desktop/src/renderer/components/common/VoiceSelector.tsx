@@ -128,9 +128,9 @@ export const VoiceSelector: React.FC<VoiceSelectorProps> = ({
         loading={!!previewingVoiceId}
         variant="outline"
         size="icon"
-        icon={<Volume2 className="w-3.5 h-3.5" />}
+        icon={<Volume2 className="h-3.5 w-3.5" />}
         className={cn(
-          'shrink-0 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted disabled:pointer-events-auto disabled:cursor-not-allowed',
+          'shrink-0 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-auto disabled:cursor-not-allowed',
           buttonClassName
         )}
       ></Button>

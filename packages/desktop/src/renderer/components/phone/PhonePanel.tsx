@@ -34,12 +34,12 @@ export function PhonePanel() {
   }, [loadApps]);
 
   return (
-    <div className="h-full flex flex-col bg-background border-l border-border">
+    <div className="flex h-full flex-col border-l border-border bg-background">
       <div
-        className="relative flex-1 min-h-0 m-2.5 rounded-[26px] overflow-hidden flex flex-col"
+        className="relative m-2.5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[26px]"
         style={{ background: background ?? DEFAULT_WALLPAPER_CSS }}
       >
-        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div className="relative flex min-h-0 flex-1 flex-col">
           <PhoneHome dark={dark} />
 
           <AnimatePresence initial={false}>

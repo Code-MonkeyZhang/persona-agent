@@ -43,7 +43,7 @@ export const MarketplaceLogo: React.FC<MarketplaceLogoProps> = ({
     logoUrl={logoUrl}
     alt={name}
     fallbackIcon={fallbackIcon}
-    boxClass={cn(BOX_SIZES[size], 'rounded-lg bg-muted flex-shrink-0')}
+    boxClass={cn(BOX_SIZES[size], 'flex-shrink-0 rounded-lg bg-muted')}
     iconClass={ICON_SIZES[size]}
   />
 );

@@ -19,7 +19,7 @@ export function UninstallButton({ onUninstall, hint }: UninstallButtonProps) {
       <ActionButton
         onClick={() => setConfirming(true)}
         variant="outline"
-        className="gap-1 rounded-lg px-3 text-caption text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/45 hover:bg-destructive/10"
+        className="gap-1 rounded-lg border-destructive/30 px-3 text-caption text-destructive hover:border-destructive/45 hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 className="h-3.5 w-3.5" />
         {t('marketplace.uninstall')}
@@ -36,7 +36,7 @@ export function UninstallButton({ onUninstall, hint }: UninstallButtonProps) {
               <ActionButton
                 onClick={() => setConfirming(false)}
                 variant="ghost"
-                className="rounded-lg text-caption text-muted-foreground hover:text-muted-foreground hover:bg-muted"
+                className="rounded-lg text-caption text-muted-foreground hover:bg-muted hover:text-muted-foreground"
               >
                 {t('common.cancel')}
               </ActionButton>

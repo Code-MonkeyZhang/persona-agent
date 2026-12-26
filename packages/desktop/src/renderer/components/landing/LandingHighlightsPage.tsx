@@ -55,7 +55,7 @@ export function LandingHighlightsPage() {
               <Icon className="h-[22px] w-[22px]" />
             </span>
             {/* 句子只在逗号后折行不拆词，窄窗口下一截放不下才兜底硬断 */}
-            <p className="text-[17px] font-semibold leading-[1.6] text-foreground [word-break:keep-all] [overflow-wrap:anywhere] [@container(min-width:640px)]:mt-[14px]">
+            <p className="text-[17px] font-semibold leading-[1.6] text-foreground [overflow-wrap:anywhere] [word-break:keep-all] [@container(min-width:640px)]:mt-[14px]">
               {t(key)}
             </p>
           </div>

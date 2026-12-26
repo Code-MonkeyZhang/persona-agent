@@ -23,20 +23,20 @@ export function ModalShell({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/20 z-40" onClick={onClose} />
+      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} />
       <div className="fixed inset-0 z-50 flex items-center justify-center">
         <div
-          className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
+          className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-6 pt-6 pb-0">
+          <div className="px-6 pb-0 pt-6">
             <div className="flex items-center justify-between">
               <h3 className="text-foreground">{title}</h3>
               <button
                 onClick={onClose}
-                className="p-1 hover:bg-muted rounded text-muted-foreground"
+                className="rounded p-1 text-muted-foreground hover:bg-muted"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
           </div>

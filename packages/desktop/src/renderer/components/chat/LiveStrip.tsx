@@ -149,26 +149,26 @@ export function LiveStrip() {
   const idleFailed = idle?.failed ?? false;
 
   return (
-    <div className="absolute inset-x-0 top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+    <div className="absolute inset-x-0 top-0 z-10 border-b border-border bg-background/80 backdrop-blur-md">
       {/* 行档高 h-9 加边线 1px 共 37px，MessageList 顶部留白常量按此预留，两边调整需同步 */}
       <div className="flex h-9 items-stretch">
         <button
           type="button"
           onClick={() => applyMode(mode === 'open' ? 'line' : 'open')}
           aria-expanded={mode === 'open'}
-          className="flex-1 min-w-0 flex items-center gap-2 px-4 hover:bg-muted/50 transition-colors"
+          className="flex min-w-0 flex-1 items-center gap-2 px-4 transition-colors hover:bg-muted/50"
         >
           {PhaseIcon ? (
             <PhaseIcon
-              className={`w-[13px] h-[13px] shrink-0 ${
+              className={`h-[13px] w-[13px] shrink-0 ${
                 comp?.failed ? 'text-[#d5392e]' : 'text-primary'
               }`}
             />
           ) : idleFailed ? null : (
-            <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+            <CheckCircle className="h-4 w-4 shrink-0 text-green-500" />
           )}
           <span
-            className={`min-w-0 text-left text-caption truncate ${
+            className={`min-w-0 truncate text-left text-caption ${
               labelRed
                 ? 'font-semibold text-[#d5392e]'
                 : 'font-medium text-foreground'
@@ -186,9 +186,9 @@ export function LiveStrip() {
           type="button"
           onClick={() => applyMode('hair')}
           aria-label={t('live.collapse')}
-          className="flex items-center px-3 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
+          className="flex items-center px-3 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-          <ChevronUp className="w-4 h-4" />
+          <ChevronUp className="h-4 w-4" />
         </button>
       </div>
       <div
@@ -235,15 +235,15 @@ function HairSeam({
       type="button"
       onClick={onRestore}
       aria-label={label}
-      className="block w-full relative h-5"
+      className="relative block h-5 w-full"
     >
       <span
-        className={`absolute left-1/2 top-1.5 -translate-x-1/2 w-[84px] h-1 rounded-full overflow-hidden ${
+        className={`absolute left-1/2 top-1.5 h-1 w-[84px] -translate-x-1/2 overflow-hidden rounded-full ${
           running ? 'bg-primary/15' : 'bg-muted-foreground/35'
         }`}
       >
         {running && (
-          <span className="absolute left-0 top-0 h-full w-2/5 bg-gradient-to-r from-transparent via-primary to-transparent animate-hair-sweep" />
+          <span className="absolute left-0 top-0 h-full w-2/5 animate-hair-sweep bg-gradient-to-r from-transparent via-primary to-transparent" />
         )}
       </span>
     </button>

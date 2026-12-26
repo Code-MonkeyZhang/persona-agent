@@ -43,7 +43,7 @@ export const LabelWithTooltip: React.FC<LabelWithTooltipProps> = ({
                 aria-label={tooltip}
                 className="inline-flex cursor-help rounded-full text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <HelpCircle className="w-3.5 h-3.5" />
+                <HelpCircle className="h-3.5 w-3.5" />
               </button>
             </Tooltip.Trigger>
             <Tooltip.Portal>
@@ -52,7 +52,7 @@ export const LabelWithTooltip: React.FC<LabelWithTooltipProps> = ({
                 side="right"
                 sideOffset={6}
                 collisionPadding={8}
-                className="pointer-events-none z-50 max-w-[280px] rounded-lg border border-input bg-popover px-3 py-2 text-caption text-muted-foreground shadow-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+                className="pointer-events-none z-50 max-w-[280px] rounded-lg border border-input bg-popover px-3 py-2 text-caption text-muted-foreground shadow-sm data-[state=delayed-open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=delayed-open]:fade-in-0"
               >
                 {tooltip}
               </Tooltip.Content>

@@ -50,13 +50,13 @@ function LivePill({
     <div className="mini-surface flex h-11 items-center justify-center gap-2 rounded-[20px] px-4">
       <PhaseIcon
         className={cn(
-          'w-[13px] h-[13px] shrink-0',
+          'h-[13px] w-[13px] shrink-0',
           failed ? 'text-red-400' : 'text-primary'
         )}
       />
       <span
         className={cn(
-          'min-w-0 text-caption truncate',
+          'min-w-0 truncate text-caption',
           failed ? 'font-semibold text-red-400' : 'font-medium text-white'
         )}
       >
@@ -92,13 +92,13 @@ function BubbleBody({
   return (
     // 面是竖向的 flex 容器并裁掉溢出，放字的那一层被面的最高限住，尾巴在面的外面不受影响
     <div
-      className="mini-surface mini-ink relative flex flex-col overflow-hidden rounded-[20px] group/bubble"
+      className="mini-surface mini-ink group/bubble relative flex flex-col overflow-hidden rounded-[20px]"
       style={{ maxHeight }}
     >
       <div
         ref={scrollRef}
         style={{ maskImage, WebkitMaskImage: maskImage }}
-        className="scroll-hidden overflow-y-auto px-[18px] py-1.5 text-caption leading-relaxed text-white cursor-pointer"
+        className="scroll-hidden cursor-pointer overflow-y-auto px-[18px] py-1.5 text-caption leading-relaxed text-white"
       >
         <Markdown content={text} variant="mini" />
       </div>
@@ -106,7 +106,7 @@ function BubbleBody({
         // 照主窗口实时步骤的行
         <ArrowUpRight
           aria-hidden
-          className="absolute right-2 top-1.5 w-3 h-3 text-white/70 opacity-0 group-hover/bubble:opacity-100 transition-opacity pointer-events-none"
+          className="pointer-events-none absolute right-2 top-1.5 h-3 w-3 text-white/70 opacity-0 transition-opacity group-hover/bubble:opacity-100"
         />
       )}
     </div>
@@ -191,7 +191,7 @@ export function MiniBubble({ container, onPointerDown }: MiniBubbleProps) {
               {/* 气泡尾巴，一个旋转 45 度的小方块，压在气泡下沿的正中 */}
               <span
                 aria-hidden
-                className="absolute left-1/2 -bottom-[5px] -ml-[5px] w-[10px] h-[10px] rotate-45 rounded-[2px]"
+                className="absolute -bottom-[5px] left-1/2 -ml-[5px] h-[10px] w-[10px] rotate-45 rounded-[2px]"
                 style={{ background: 'rgba(10, 10, 10, 0.6)' }}
               />
             </motion.div>

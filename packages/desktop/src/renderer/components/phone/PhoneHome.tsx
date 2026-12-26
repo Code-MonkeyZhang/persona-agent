@@ -86,7 +86,7 @@ function GridTile({
         zIndex: isDragging ? 10 : undefined,
       }}
       className={cn(
-        'group relative flex flex-col items-center gap-[7px] rounded-2xl transition-colors select-none',
+        'group relative flex select-none flex-col items-center gap-[7px] rounded-2xl transition-colors',
         isOver && 'bg-[#228be6]/[0.08]'
       )}
     >
@@ -96,14 +96,14 @@ function GridTile({
             onClick={onOpen}
             title={label}
             className={cn(
-              'relative w-14 h-14 rounded-[17px] border shadow-soft flex items-center justify-center overflow-hidden transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:scale-[1.04]',
+              'relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[17px] border shadow-soft transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:scale-[1.04]',
               dark
-                ? 'bg-white/90 border-white/40'
-                : 'bg-background border-[#ececec]'
+                ? 'border-white/40 bg-white/90'
+                : 'border-[#ececec] bg-background'
             )}
           >
             {settings ? (
-              <Settings className="w-[30px] h-[30px] text-muted-foreground" />
+              <Settings className="h-[30px] w-[30px] text-muted-foreground" />
             ) : (
               <>
                 <span className="text-base font-medium text-muted-foreground">
@@ -113,7 +113,7 @@ function GridTile({
                   <img
                     src={logoUrl}
                     alt={label}
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
                     }}
@@ -124,7 +124,7 @@ function GridTile({
           </button>
           <span
             className={cn(
-              'text-[11px] max-w-[80px] truncate transition-colors',
+              'max-w-[80px] truncate text-[11px] transition-colors',
               dark
                 ? 'text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.45)]'
                 : 'text-[#3a3f47]'
@@ -160,7 +160,7 @@ function PhoneClock({ dark }: { dark: boolean }) {
     <div className="mt-[9vh] text-center">
       <div
         className={cn(
-          'text-[56px] leading-none font-extralight tracking-wide tabular-nums transition-colors',
+          'text-[56px] font-extralight tabular-nums leading-none tracking-wide transition-colors',
           dark
             ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]'
             : 'text-[#111827]'
@@ -239,12 +239,12 @@ export function PhoneHome({ dark }: { dark: boolean }) {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PhoneClock dark={dark} />
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={items} strategy={rectSwappingStrategy}>
-          <div className="mt-12 flex-1 min-h-0 px-5 grid grid-cols-4 auto-rows-[84px] gap-y-5 gap-x-2 content-start">
+          <div className="mt-12 grid min-h-0 flex-1 auto-rows-[84px] grid-cols-4 content-start gap-x-2 gap-y-5 px-5">
             {apps.length === 0 && (
               <div className="col-span-4 pb-2 text-center text-micro text-muted-foreground">
                 {t('phone.empty')}

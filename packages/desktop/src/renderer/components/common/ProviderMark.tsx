@@ -31,7 +31,7 @@ function BrandMark({ entry, name, size = 20, className }: BrandMarkProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-md border border-border shrink-0 overflow-hidden align-middle',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-border align-middle',
         className
       )}
       style={{

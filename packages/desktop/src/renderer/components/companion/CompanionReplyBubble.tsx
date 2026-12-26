@@ -83,15 +83,15 @@ export function CompanionReplyBubble({
     const PhaseIcon = phaseIcon(liveRun);
     return (
       <motion.div
-        className="px-4 pb-2 shrink-0"
+        className="shrink-0 px-4 pb-2"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
       >
-        <div className="flex h-11 items-center justify-center gap-2 rounded-[24px] bg-white/80 backdrop-blur-md border border-white/50 shadow-[0_2px_12px_rgba(0,0,0,0.08)] px-4">
-          <PhaseIcon className="w-[13px] h-[13px] text-primary shrink-0" />
+        <div className="flex h-11 items-center justify-center gap-2 rounded-[24px] border border-white/50 bg-white/80 px-4 shadow-[0_2px_12px_rgba(0,0,0,0.08)] backdrop-blur-md">
+          <PhaseIcon className="h-[13px] w-[13px] shrink-0 text-primary" />
           <span
-            className={`min-w-0 text-caption truncate ${
+            className={`min-w-0 truncate text-caption ${
               failed
                 ? 'font-semibold text-[#d5392e]'
                 : 'font-medium text-foreground'
@@ -110,16 +110,16 @@ export function CompanionReplyBubble({
   return (
     <motion.div
       key={lastAgentMessage.id}
-      className="px-4 pb-2 shrink-0"
+      className="shrink-0 px-4 pb-2"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: 'easeOut' }}
     >
-      <div className="relative overflow-hidden rounded-[24px] bg-white/80 backdrop-blur-md border border-white/50 shadow-[0_2px_12px_rgba(0,0,0,0.08)]">
+      <div className="relative overflow-hidden rounded-[24px] border border-white/50 bg-white/80 shadow-[0_2px_12px_rgba(0,0,0,0.08)] backdrop-blur-md">
         <div
           ref={scrollRef}
           style={{ maskImage, WebkitMaskImage: maskImage }}
-          className="scroll-hidden px-4 pt-7 pb-7 max-h-[160px] overflow-y-auto text-content text-foreground leading-relaxed"
+          className="scroll-hidden max-h-[160px] overflow-y-auto px-4 pb-7 pt-7 text-content leading-relaxed text-foreground"
         >
           <Markdown content={lastAgentMessage.content} />
         </div>

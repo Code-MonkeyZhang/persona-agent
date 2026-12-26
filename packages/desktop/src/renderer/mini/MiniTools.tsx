@@ -21,7 +21,7 @@ const TOOL_GAP = 8;
 /** 竖排按钮共用的类，开着时换成实底 */
 function toolClass(active: boolean): string {
   return cn(
-    'mini-tool w-8 h-8 rounded-full mini-surface flex items-center justify-center transition-all',
+    'mini-tool mini-surface flex h-8 w-8 items-center justify-center rounded-full transition-all',
     active ? 'mini-tool-on' : 'text-white/90'
   );
 }
@@ -70,27 +70,27 @@ export function MiniTools() {
           aria-label={t('mini.switchAgent')}
           className={toolClass(false)}
         >
-          {agent && <AgentAvatar agent={agent} className="w-[26px] h-[26px]" />}
+          {agent && <AgentAvatar agent={agent} className="h-[26px] w-[26px]" />}
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content
             side="right"
             align="start"
             sideOffset={4}
-            className="mini-surface w-[132px] rounded-[10px] p-1 z-50"
+            className="mini-surface z-50 w-[132px] rounded-[10px] p-1"
           >
             {agents.map((item) => (
               <DropdownMenu.Item
                 key={item.id}
                 onSelect={() => setAgentId(item.id)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-[7px] px-2 py-1.5 text-caption text-left outline-none cursor-pointer data-[highlighted]:bg-white/10',
+                  'flex w-full cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 text-left text-caption outline-none data-[highlighted]:bg-white/10',
                   item.id === agent?.id
                     ? 'bg-primary/10 text-primary'
                     : 'text-white'
                 )}
               >
-                <AgentAvatar agent={item} className="w-5 h-5" />
+                <AgentAvatar agent={item} className="h-5 w-5" />
                 <span className="truncate">{item.name}</span>
               </DropdownMenu.Item>
             ))}
@@ -102,7 +102,7 @@ export function MiniTools() {
         onClick={toggleBubble}
         title={t('mini.bubbleToggle')}
       >
-        <MessageCircle className="w-4 h-4" />
+        <MessageCircle className="h-4 w-4" />
       </ToolButton>
       <ToolButton
         active={voiceEnabled}
@@ -110,9 +110,9 @@ export function MiniTools() {
         title={t('header.voice')}
       >
         {voiceEnabled ? (
-          <Volume2 className="w-4 h-4" />
+          <Volume2 className="h-4 w-4" />
         ) : (
-          <VolumeX className="w-4 h-4" />
+          <VolumeX className="h-4 w-4" />
         )}
       </ToolButton>
     </div>

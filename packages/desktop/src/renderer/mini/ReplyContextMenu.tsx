@@ -53,14 +53,14 @@ export function ReplyContextMenu({
       <ContextMenu.Portal>
         <ContextMenu.Content
           aria-label={t('mini.bubbleMenu')}
-          className="mini-surface min-w-[96px] rounded-[10px] p-1 z-50"
+          className="mini-surface z-50 min-w-[96px] rounded-[10px] p-1"
         >
           {selection !== '' && (
             <ContextMenu.Item
               onSelect={() => copyWithToast('selection', selection)}
               className={ITEM_CLASS}
             >
-              <Copy className="w-3.5 h-3.5 shrink-0" />
+              <Copy className="h-3.5 w-3.5 shrink-0" />
               <span>{t('common.copy')}</span>
             </ContextMenu.Item>
           )}
@@ -68,7 +68,7 @@ export function ReplyContextMenu({
             onSelect={() => copyWithToast('reply', text)}
             className={ITEM_CLASS}
           >
-            <Copy className="w-3.5 h-3.5 shrink-0" />
+            <Copy className="h-3.5 w-3.5 shrink-0" />
             <span>{t('mini.copyReply')}</span>
           </ContextMenu.Item>
         </ContextMenu.Content>

@@ -197,7 +197,7 @@ export function UpdateNotice() {
     state === 'available' || state === 'downloading' || state === 'downloaded';
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 w-[480px] max-w-[calc(100%-2rem)] animate-in rounded-xl border border-border bg-white p-4 shadow-pop duration-300 fade-in-0 slide-in-from-bottom-4">
+    <div className="fixed bottom-4 right-4 z-40 w-[480px] max-w-[calc(100%-2rem)] rounded-xl border border-border bg-white p-4 shadow-pop duration-300 animate-in fade-in-0 slide-in-from-bottom-4">
       <div className="flex items-center gap-3">
         <LeadIcon state={state} />
         <div className="min-w-0 flex-1">

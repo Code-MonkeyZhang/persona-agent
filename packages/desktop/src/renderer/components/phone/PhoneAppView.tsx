@@ -17,7 +17,7 @@ import { PhoneAppBar } from './PhoneAppBar';
 /** 顶栏下的游走进度线，与加载进度数值无关，只在途与不在途两种观感。 */
 function ProgressLine() {
   return (
-    <div className="h-[2.5px] mx-3.5 rounded-[2px] bg-[rgba(22,32,46,0.08)] overflow-hidden">
+    <div className="mx-3.5 h-[2.5px] overflow-hidden rounded-[2px] bg-[rgba(22,32,46,0.08)]">
       <motion.div
         className="h-full w-[38%] rounded-[2px] bg-primary"
         animate={{ x: ['-100%', '263%'] }}
@@ -37,9 +37,9 @@ function ErrorStrip({
   return (
     <div
       onClick={onReload}
-      className="min-h-[52px] bg-[#ff4444] flex items-center gap-2 px-4 py-2 cursor-pointer"
+      className="flex min-h-[52px] cursor-pointer items-center gap-2 bg-[#ff4444] px-4 py-2"
     >
-      <WifiOff className="w-[18px] h-[18px] shrink-0 text-white" />
+      <WifiOff className="h-[18px] w-[18px] shrink-0 text-white" />
       <span className="flex-1 text-[14px] font-semibold text-white">
         {text}
       </span>
@@ -49,7 +49,7 @@ function ErrorStrip({
 
 function MiniAppTile({ app }: { app: AppInfo }) {
   return (
-    <div className="relative w-6 h-6 rounded-[6px] shrink-0 overflow-hidden flex items-center justify-center bg-white border border-[rgba(22,32,46,0.10)]">
+    <div className="relative flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[rgba(22,32,46,0.10)] bg-white">
       <span className="text-[10px] font-semibold text-muted-foreground">
         {app.displayName.charAt(0)}
       </span>
@@ -57,7 +57,7 @@ function MiniAppTile({ app }: { app: AppInfo }) {
         <img
           src={app.logoUrl}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
           }}
@@ -160,7 +160,7 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
   };
 
   return (
-    <div className="h-full flex flex-col bg-background">
+    <div className="flex h-full flex-col bg-background">
       <PhoneAppBar
         title={app.displayName}
         tile={<MiniAppTile app={app} />}
@@ -178,7 +178,7 @@ export function PhoneAppView({ app }: { app: AppInfo }) {
           ) : undefined
         }
       />
-      <div className="flex-1 relative min-h-0 bg-white">
+      <div className="relative min-h-0 flex-1 bg-white">
         <div ref={containerRef} className="absolute inset-0" />
       </div>
     </div>

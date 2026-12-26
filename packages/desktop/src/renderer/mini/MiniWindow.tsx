@@ -138,7 +138,7 @@ export function MiniWindow() {
     !miniHoverReveal || hovered || chatInput.input !== '' || hasCards;
 
   return (
-    <div className="h-screen w-screen overflow-hidden select-none">
+    <div className="h-screen w-screen select-none overflow-hidden">
       <MiniContextMenu>
         <div
           ref={contentRef}
@@ -164,7 +164,7 @@ export function MiniWindow() {
           {drop.dragOver && (
             <div
               aria-hidden
-              className="absolute inset-0 pointer-events-none z-[7] border-2 border-dashed border-primary"
+              className="pointer-events-none absolute inset-0 z-[7] border-2 border-dashed border-primary"
               style={{ borderRadius: MINI_RADIUS }}
             />
           )}

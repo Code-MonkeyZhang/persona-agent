@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="group"
       aria-label={ariaLabel}
-      className="flex rounded-lg border border-border overflow-hidden"
+      className="flex overflow-hidden rounded-lg border border-border"
     >
       {options.map((option) => {
         const selected = option.value === value;

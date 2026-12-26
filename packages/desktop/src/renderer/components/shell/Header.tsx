@@ -43,9 +43,9 @@ export const Header: React.FC = () => {
   }, [toggleVoice]);
 
   return (
-    <header className="h-[65px] border-b border-border flex items-center justify-between bg-background">
-      <div className="flex items-center gap-3 pl-4 min-w-0">
-        <h1 className="font-semibold text-title-section text-foreground truncate">
+    <header className="flex h-[65px] items-center justify-between border-b border-border bg-background">
+      <div className="flex min-w-0 items-center gap-3 pl-4">
+        <h1 className="truncate text-title-section font-semibold text-foreground">
           {sessionTitle || t('header.newChat')}
         </h1>
       </div>
@@ -67,9 +67,9 @@ export const Header: React.FC = () => {
               title={t('header.voice')}
             >
               {voiceEnabled ? (
-                <Volume2 className="w-4 h-4 mr-1" />
+                <Volume2 className="mr-1 h-4 w-4" />
               ) : (
-                <VolumeX className="w-4 h-4 mr-1" />
+                <VolumeX className="mr-1 h-4 w-4" />
               )}
               <span>{t('header.voice')}</span>
               <span
@@ -99,7 +99,7 @@ export const Header: React.FC = () => {
                 visible ? t('header.hideCompanion') : t('header.showCompanion')
               }
             >
-              <VenetianMask className="w-4 h-4 mr-1" />
+              <VenetianMask className="mr-1 h-4 w-4" />
               <span>{t('header.avatar')}</span>
             </Button>
           </>

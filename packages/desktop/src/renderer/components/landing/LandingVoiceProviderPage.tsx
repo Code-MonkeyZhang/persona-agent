@@ -119,7 +119,7 @@ export function LandingVoiceProviderPage({
         <div
           data-testid="voice-grid"
           className={cn(
-            'mt-1 -mx-2 grid min-h-40 flex-1 auto-rows-[52px] grid-cols-1 content-start gap-2 overflow-y-auto px-2 pt-2',
+            '-mx-2 mt-1 grid min-h-40 flex-1 auto-rows-[52px] grid-cols-1 content-start gap-2 overflow-y-auto px-2 pt-2',
             TWO_COLS,
             !unlocked && 'pointer-events-none opacity-[0.45]'
           )}
@@ -162,7 +162,7 @@ export function LandingVoiceProviderPage({
                     {WAVE_BARS.map((delay) => (
                       <i
                         key={delay}
-                        className="block h-2.5 w-[3px] origin-center rounded-full bg-primary animate-[landing-wave_1s_ease-in-out_infinite]"
+                        className="block h-2.5 w-[3px] origin-center animate-[landing-wave_1s_ease-in-out_infinite] rounded-full bg-primary"
                         style={{ animationDelay: `${delay}s` }}
                       />
                     ))}

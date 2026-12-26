@@ -12,9 +12,9 @@ export function BackButton({ onClick }: BackButtonProps) {
   return (
     <button
       onClick={onClick}
-      className="header-no-drag text-gray-400 hover:text-gray-600 transition-colors"
+      className="header-no-drag text-gray-400 transition-colors hover:text-gray-600"
     >
-      <ArrowLeft className="w-4 h-4" />
+      <ArrowLeft className="h-4 w-4" />
     </button>
   );
 }

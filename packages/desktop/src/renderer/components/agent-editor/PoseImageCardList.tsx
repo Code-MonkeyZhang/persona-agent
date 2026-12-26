@@ -52,7 +52,7 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
       {images.map((img, idx) => (
         <div
           key={img.name + img.status}
-          className="relative group shrink-0 rounded-lg overflow-hidden bg-muted"
+          className="group relative shrink-0 overflow-hidden rounded-lg bg-muted"
           style={{ width: 90, height: 120 }}
         >
           <img
@@ -61,7 +61,7 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
               (agentId ? getPoseImageUrl(agentId, img.name, img.hash) : '')
             }
             alt=""
-            className="w-full h-full object-contain cursor-pointer"
+            className="h-full w-full cursor-pointer object-contain"
             onClick={() =>
               setPreviewSrc(
                 img.previewUrl ||
@@ -69,7 +69,7 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
               )
             }
           />
-          <div className="absolute bottom-0 inset-x-0 px-1.5 py-1 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-1.5 py-1 opacity-0 transition-opacity group-hover:opacity-100">
             {renamingIdx === idx ? (
               <InlineEdit
                 value={renameInput}
@@ -77,18 +77,18 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
                 onConfirm={confirmRename}
                 onCancel={cancelRename}
                 confirmOnBlur
-                className="text-micro text-white bg-background/20 rounded px-1 py-0.5 w-full outline-none border border-white/30"
+                className="w-full rounded border border-white/30 bg-background/20 px-1 py-0.5 text-micro text-white outline-none"
               />
             ) : (
               <div className="flex items-center gap-1">
                 <div
-                  className="text-micro text-white/90 truncate flex-1"
+                  className="flex-1 truncate text-micro text-white/90"
                   onDoubleClick={() => handleStartRename(idx)}
                 >
                   {img.name}
                 </div>
                 {img.name === 'default' ? (
-                  <span className="shrink-0 text-micro bg-background/25 text-white/90 rounded px-1">
+                  <span className="shrink-0 rounded bg-background/25 px-1 text-micro text-white/90">
                     {t('agentEditor.defaultPose')}
                   </span>
                 ) : (
@@ -97,9 +97,9 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
                       e.stopPropagation();
                       handleStartRename(idx);
                     }}
-                    className="shrink-0 w-3.5 h-3.5 flex items-center justify-center rounded hover:bg-background/20 text-white/60 hover:text-white/90"
+                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded text-white/60 hover:bg-background/20 hover:text-white/90"
                   >
-                    <PenLine className="w-2.5 h-2.5" />
+                    <PenLine className="h-2.5 w-2.5" />
                   </button>
                 )}
               </div>
@@ -107,7 +107,7 @@ export const PoseImageCardList: React.FC<PoseImageCardListProps> = ({
           </div>
           <HoverDeleteButton
             variant="dark"
-            className="absolute top-1 right-1"
+            className="absolute right-1 top-1"
             onClick={(e) => {
               e.stopPropagation();
               onRemove(idx);

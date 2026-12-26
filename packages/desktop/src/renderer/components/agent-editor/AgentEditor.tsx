@@ -335,8 +335,8 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
     draft.poseImages.indexOf(visiblePoseImages[index]);
 
   return (
-    <div className="h-full w-full flex flex-col bg-muted">
-      <div className="shrink-0 flex items-center gap-2 px-5 h-[65px] border-b border-border bg-muted">
+    <div className="flex h-full w-full flex-col bg-muted">
+      <div className="flex h-[65px] shrink-0 items-center gap-2 border-b border-border bg-muted px-5">
         <BackButton onClick={() => requestLeaveAgentEditor()} />
         <h1 className="text-title-page font-bold text-foreground">
           {draft.agentId
@@ -357,7 +357,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
             onClick={handleSave}
             disabled={!draft.name.trim() || draft.saving}
             size="sm"
-            className="rounded-lg px-5 bg-foreground text-background hover:bg-foreground/90 disabled:pointer-events-auto disabled:cursor-not-allowed"
+            className="rounded-lg bg-foreground px-5 text-background hover:bg-foreground/90 disabled:pointer-events-auto disabled:cursor-not-allowed"
           >
             {draft.saving
               ? t('common.saving')
@@ -428,7 +428,7 @@ export const AgentEditor: React.FC<AgentEditorProps> = ({ onDelete }) => {
                 <div className="flex justify-center pb-6">
                   <button
                     onClick={handleDelete}
-                    className="text-body text-destructive/80 hover:text-destructive transition-colors"
+                    className="text-body text-destructive/80 transition-colors hover:text-destructive"
                   >
                     {t('agentEditor.deleteAgent')}
                   </button>

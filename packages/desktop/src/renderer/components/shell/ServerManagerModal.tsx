@@ -71,7 +71,7 @@ function TunnelSection() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="font-medium text-content text-foreground">
+          <p className="text-content font-medium text-foreground">
             {t('server.remoteAccess')}
           </p>
           <p className="text-body text-muted-foreground">
@@ -98,8 +98,8 @@ function TunnelSection() {
       </div>
 
       {status === 'starting' && (
-        <div className="rounded-[16px] border border-border p-3 flex items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-yellow-500" />
+        <div className="flex items-center gap-2 rounded-[16px] border border-border p-3">
+          <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
           <span className="text-content text-muted-foreground">
             {t('server.tunnelConnectingMsg')}
           </span>
@@ -107,15 +107,15 @@ function TunnelSection() {
       )}
 
       {status === 'running' && url && isUnhealthy && (
-        <div className="bg-orange-500/10 border border-orange-500/30 rounded-[16px] p-3 space-y-3">
+        <div className="space-y-3 rounded-[16px] border border-orange-500/30 bg-orange-500/10 p-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0" />
+            <AlertTriangle className="h-4 w-4 shrink-0 text-orange-500" />
             <span className="text-content text-orange-500">
               {t('server.tunnelUnreachable')}
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <code className="text-body bg-white px-2 py-1 rounded-[12px] text-orange-500">
+            <code className="rounded-[12px] bg-white px-2 py-1 text-body text-orange-500">
               {url}
             </code>
             <Button
@@ -123,7 +123,7 @@ function TunnelSection() {
               size="sm"
               className="gap-1 rounded-xl bg-orange-500/20 text-orange-500 hover:bg-orange-500/30"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="h-3.5 w-3.5" />
               {t('server.retry')}
             </Button>
           </div>
@@ -131,17 +131,17 @@ function TunnelSection() {
       )}
 
       {status === 'running' && url && !isUnhealthy && (
-        <div className="bg-green-500/10 border border-green-500/30 rounded-[16px] p-3">
+        <div className="rounded-[16px] border border-green-500/30 bg-green-500/10 p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Router className="w-4 h-4 text-green-500" />
+              <Router className="h-4 w-4 text-green-500" />
               <span className="text-content text-green-500">
                 {t('server.publicUrl')}
               </span>
               <StatusDot color="bg-green-500" />
             </div>
             <div className="flex items-center gap-2">
-              <code className="text-body bg-white px-2 py-1 rounded-[12px] text-green-500">
+              <code className="rounded-[12px] bg-white px-2 py-1 text-body text-green-500">
                 {url}
               </code>
               <CopyButton
@@ -150,7 +150,7 @@ function TunnelSection() {
               />
             </div>
           </div>
-          <div className="flex flex-col items-center gap-2 mt-3">
+          <div className="mt-3 flex flex-col items-center gap-2">
             <QRCodeSVG value={url} size={180} />
             <span className="text-body text-muted-foreground">
               {t('server.scanToConnect')}
@@ -160,7 +160,7 @@ function TunnelSection() {
       )}
 
       {status === 'error' && error && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-[16px] p-3">
+        <div className="rounded-[16px] border border-destructive/30 bg-destructive/10 p-3">
           <p className="text-content text-destructive">
             {t('server.tunnelFailed')}: {error}
           </p>

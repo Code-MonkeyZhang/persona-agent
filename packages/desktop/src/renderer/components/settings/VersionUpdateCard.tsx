@@ -65,7 +65,7 @@ export const VersionUpdateCard: React.FC = () => {
             }
           >
             <ActionButton variant="outline" onClick={check}>
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               {t('config.checkUpdate')}
             </ActionButton>
           </SettingRow>
@@ -77,7 +77,7 @@ export const VersionUpdateCard: React.FC = () => {
             desc={t('config.checkingDesc')}
           >
             <span className="flex items-center gap-1.5 text-content text-primary">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
               {t('config.checkingUpdate')}
             </span>
           </SettingRow>
@@ -93,7 +93,7 @@ export const VersionUpdateCard: React.FC = () => {
             }
           >
             <ActionButton variant="default" onClick={download}>
-              <Download className="w-3.5 h-3.5 mr-1.5" />
+              <Download className="mr-1.5 h-3.5 w-3.5" />
               {t('config.downloadUpdate')}
             </ActionButton>
           </SettingRow>
@@ -123,7 +123,7 @@ export const VersionUpdateCard: React.FC = () => {
             <ActionButton
               variant="default"
               loading={restarting}
-              icon={<Download className="w-3.5 h-3.5" />}
+              icon={<Download className="h-3.5 w-3.5" />}
               onClick={install}
             >
               {restarting
@@ -140,7 +140,7 @@ export const VersionUpdateCard: React.FC = () => {
             descClassName="break-all"
           >
             <ActionButton variant="outline" onClick={retry}>
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               {t('config.retry')}
             </ActionButton>
           </SettingRow>

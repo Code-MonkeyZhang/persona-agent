@@ -21,13 +21,13 @@ export const ImagePreviewOverlay: React.FC<ImagePreviewOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
       onClick={onClose}
     >
       <img
         src={src}
         alt=""
-        className="max-w-[90vw] max-h-[90vh] rounded-lg shadow-2xl"
+        className="max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl"
       />
     </div>
   );

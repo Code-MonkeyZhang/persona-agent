@@ -122,7 +122,7 @@ export function BuiltinToolRow({
       onClick={onClick}
       dimmed={!on}
       leading={
-        <span className="flex h-7 w-7 shrink-0 self-center items-center justify-center rounded-md bg-primary/10 text-primary">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-md bg-primary/10 text-primary">
           <Icon className="h-4 w-4" />
         </span>
       }

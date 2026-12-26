@@ -56,8 +56,8 @@ export function DeviceListPopover({
     <>
       {/* 透明遮罩只负责点外关闭，浮层本体挂在调用方的相对容器上 */}
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className="absolute left-[calc(100%+8px)] bottom-0 z-50 w-64 rounded-xl border border-border bg-white shadow-2xl overflow-hidden">
-        <div className="px-3 pt-2.5 pb-1">
+      <div className="absolute bottom-0 left-[calc(100%+8px)] z-50 w-64 overflow-hidden rounded-xl border border-border bg-white shadow-2xl">
+        <div className="px-3 pb-1 pt-2.5">
           <span className="text-xs text-muted-foreground">
             {t('device.title')}
           </span>
@@ -71,7 +71,7 @@ export function DeviceListPopover({
                 key={device.hostId}
                 onClick={() => handleSwitch(device.hostId, device.address)}
                 className={cn(
-                  'w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors',
+                  'flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors',
                   selected ? 'bg-primary/10' : 'hover:bg-muted'
                 )}
               >
@@ -85,7 +85,7 @@ export function DeviceListPopover({
                 <span
                   className={cn(
                     'flex-1 truncate text-sm',
-                    selected ? 'text-foreground font-medium' : 'text-foreground'
+                    selected ? 'font-medium text-foreground' : 'text-foreground'
                   )}
                 >
                   {device.local ? t('device.local') : deviceDisplayName(device)}
@@ -100,9 +100,9 @@ export function DeviceListPopover({
             onOpenDeviceManage();
             onClose();
           }}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 border-t border-border text-xs text-muted-foreground hover:bg-muted transition-colors"
+          className="flex w-full items-center justify-center gap-1.5 border-t border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-muted"
         >
-          <Settings2 className="w-3.5 h-3.5" />
+          <Settings2 className="h-3.5 w-3.5" />
           {t('device.manage')}
         </button>
       </div>

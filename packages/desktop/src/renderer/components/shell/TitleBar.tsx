@@ -74,7 +74,7 @@ export const TitleBar: React.FC = () => {
   };
 
   return (
-    <div className="h-9 shrink-0 flex items-center bg-muted border-b border-border header-drag select-none">
+    <div className="header-drag flex h-9 shrink-0 select-none items-center border-b border-border bg-muted">
       <div
         className="header-no-drag flex items-center"
         style={{ paddingLeft: isMac ? '70px' : '12px', gap: '12px' }}
@@ -84,7 +84,7 @@ export const TitleBar: React.FC = () => {
         {showPanelControls && (
           <button
             onClick={toggleSessionSidebar}
-            className="p-1.5 rounded-md hover:bg-black/[0.06] text-muted-foreground hover:text-foreground transition-colors"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground"
             title={
               sessionSidebarCollapsed
                 ? t('common.expandSidebar')
@@ -92,16 +92,16 @@ export const TitleBar: React.FC = () => {
             }
           >
             {sessionSidebarCollapsed ? (
-              <PanelLeft className="w-4 h-4" />
+              <PanelLeft className="h-4 w-4" />
             ) : (
-              <PanelLeftClose className="w-4 h-4" />
+              <PanelLeftClose className="h-4 w-4" />
             )}
           </button>
         )}
       </div>
       {showPanelControls && (
         <div
-          className="header-no-drag flex items-center gap-1.5 ml-auto"
+          className="header-no-drag ml-auto flex items-center gap-1.5"
           style={{ paddingRight: isMac ? '12px' : '12px' }}
         >
           {!phonePanelCollapsed && (
@@ -110,7 +110,7 @@ export const TitleBar: React.FC = () => {
                 setPhonePanelMode(phonePanelCover ? 'side' : 'cover')
               }
               className={cn(
-                'h-7 px-1.5 rounded-md flex items-center justify-center transition-colors hover:bg-black/[0.06]',
+                'flex h-7 items-center justify-center rounded-md px-1.5 transition-colors hover:bg-black/[0.06]',
                 phonePanelCover
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
@@ -122,9 +122,9 @@ export const TitleBar: React.FC = () => {
               }
             >
               {phonePanelCover ? (
-                <MessageCircle className="w-4 h-4 shrink-0" />
+                <MessageCircle className="h-4 w-4 shrink-0" />
               ) : (
-                <Maximize2 className="w-4 h-4 shrink-0" />
+                <Maximize2 className="h-4 w-4 shrink-0" />
               )}
               {/* 文字放在一行网格列里，字号与字重写在文字自己身上。并排时列宽为零只剩图标，
                   盖住时撑开，按钮宽度随之过渡，文字在收起的过程中不会变大小 */}
@@ -149,10 +149,10 @@ export const TitleBar: React.FC = () => {
                 onClick={openBrowser}
                 data-browser-chip
                 className={cn(
-                  'h-[26px] max-w-[186px] min-w-0 rounded-[8px] px-2 flex items-center gap-1.5 border text-[11.5px] font-medium transition-colors',
+                  'flex h-[26px] min-w-0 max-w-[186px] items-center gap-1.5 rounded-[8px] border px-2 text-[11.5px] font-medium transition-colors',
                   pageActive('browser')
-                    ? 'bg-[#e9effa] border-[#9dc2f7] text-[#2f6fd8]'
-                    : 'bg-[#f2f4f8] border-[#cfe0fb] text-[#2a3442] hover:bg-[#e9effa]/70'
+                    ? 'border-[#9dc2f7] bg-[#e9effa] text-[#2f6fd8]'
+                    : 'border-[#cfe0fb] bg-[#f2f4f8] text-[#2a3442] hover:bg-[#e9effa]/70'
                 )}
                 title={
                   activeTab
@@ -168,7 +168,7 @@ export const TitleBar: React.FC = () => {
                   <span
                     data-browser-spinner
                     aria-label={t('browser.lockedTip')}
-                    className="w-3 h-3 rounded-full border-[1.75px] border-[#b6d0fb] border-t-[#2f6fd8] animate-spin shrink-0"
+                    className="h-3 w-3 shrink-0 animate-spin rounded-full border-[1.75px] border-[#b6d0fb] border-t-[#2f6fd8]"
                   />
                 )}
               </button>
@@ -177,27 +177,27 @@ export const TitleBar: React.FC = () => {
                 onClick={openBrowser}
                 data-browser-chip
                 className={cn(
-                  'w-[30px] h-[26px] rounded-md flex items-center justify-center transition-colors',
+                  'flex h-[26px] w-[30px] items-center justify-center rounded-md transition-colors',
                   pageActive('browser')
-                    ? 'text-primary bg-primary/10'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-black/[0.06]'
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-black/[0.06] hover:text-foreground'
                 )}
                 title={t('rightPanel.browser')}
               >
-                <Compass className="w-4 h-4" />
+                <Compass className="h-4 w-4" />
               </button>
             ))}
           <button
             onClick={() => selectPhonePanelPage('phone')}
             className={cn(
-              'p-1.5 rounded-md hover:bg-black/[0.06] transition-colors',
+              'rounded-md p-1.5 transition-colors hover:bg-black/[0.06]',
               pageActive('phone')
                 ? 'text-primary'
                 : 'text-muted-foreground hover:text-foreground'
             )}
             title={t('common.togglePhonePanel')}
           >
-            <Smartphone className="w-4 h-4" />
+            <Smartphone className="h-4 w-4" />
           </button>
         </div>
       )}

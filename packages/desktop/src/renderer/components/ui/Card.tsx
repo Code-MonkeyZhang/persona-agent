@@ -45,7 +45,7 @@ export const Card: React.FC<CardProps> = ({
       )}
     >
       {Icon && (
-        <Icon className="w-4 h-4 inline-block mr-1.5 -mt-0.5 text-muted-foreground" />
+        <Icon className="-mt-0.5 mr-1.5 inline-block h-4 w-4 text-muted-foreground" />
       )}
       {title}
     </h3>
@@ -67,7 +67,7 @@ export const Card: React.FC<CardProps> = ({
         titleNode
       )}
       {desc && (
-        <p className="text-caption text-muted-foreground mb-4">{desc}</p>
+        <p className="mb-4 text-caption text-muted-foreground">{desc}</p>
       )}
       {children}
     </div>

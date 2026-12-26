@@ -64,7 +64,7 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
         title={value || resolvedPlaceholder}
         variant="ghost"
         size="sm"
-        className="gap-1 rounded-lg px-2 text-caption text-muted-foreground/70 hover:text-muted-foreground hover:bg-muted/50 duration-150 max-w-[140px] disabled:pointer-events-auto disabled:cursor-not-allowed"
+        className="max-w-[140px] gap-1 rounded-lg px-2 text-caption text-muted-foreground/70 duration-150 hover:bg-muted/50 hover:text-muted-foreground disabled:pointer-events-auto disabled:cursor-not-allowed"
       >
         <FolderOpen className="h-4 w-4 shrink-0 text-blue-500" />
         <span className="truncate">
@@ -78,11 +78,11 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
     <div className="flex items-center gap-2">
       <div
         onClick={handleSelectFolder}
-        className={`flex-1 flex items-center gap-2 px-3 py-2 border border-gray-200 rounded-md cursor-pointer hover:bg-gray-50 transition-colors ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`flex flex-1 cursor-pointer items-center gap-2 rounded-md border border-gray-200 px-3 py-2 transition-colors hover:bg-gray-50 ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
       >
-        <FolderOpen className="w-4 h-4 text-gray-400 flex-shrink-0" />
+        <FolderOpen className="h-4 w-4 flex-shrink-0 text-gray-400" />
         {value ? (
-          <span className="text-content text-gray-900 truncate" title={value}>
+          <span className="truncate text-content text-gray-900" title={value}>
             {getFolderName(value)}
           </span>
         ) : (
@@ -94,10 +94,10 @@ export const WorkspaceSelector: React.FC<WorkspaceSelectorProps> = ({
       {value && !disabled && (
         <button
           onClick={handleClear}
-          className="p-1.5 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600"
+          className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           title={t('workspace.clearWorkspace')}
         >
-          <X className="w-4 h-4" />
+          <X className="h-4 w-4" />
         </button>
       )}
     </div>

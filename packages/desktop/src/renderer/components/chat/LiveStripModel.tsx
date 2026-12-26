@@ -148,7 +148,7 @@ export function deriveLivePhase(liveRun: LiveRunState | null): GeneratingPhase {
 export function Dots({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`tl-dots shrink-0 pointer-events-none ${className}`}
+      className={`tl-dots pointer-events-none shrink-0 ${className}`}
       aria-hidden
     >
       <i />

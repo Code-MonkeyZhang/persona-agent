@@ -39,17 +39,17 @@ const NavItem: React.FC<{
     onClick={onClick}
     disabled={disabled}
     className={cn(
-      'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg relative transition-colors disabled:opacity-50 disabled:pointer-events-none',
+      'relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 transition-colors disabled:pointer-events-none disabled:opacity-50',
       active
         ? 'bg-muted text-foreground'
         : 'text-muted-foreground hover:bg-muted'
     )}
   >
     {active && (
-      <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary rounded-r" />
+      <span className="absolute bottom-1.5 left-0 top-1.5 w-0.5 rounded-r bg-primary" />
     )}
-    <Icon className="w-[18px] h-[18px]" />
-    <span className="flex-1 text-left text-title-section truncate">
+    <Icon className="h-[18px] w-[18px]" />
+    <span className="flex-1 truncate text-left text-title-section">
       {label}
     </span>
   </button>
@@ -211,14 +211,14 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
           editingPreviewUrl={draftAvatarPreviewUrl}
         />
       ) : (
-        <div className="w-11 h-11 rounded-full flex items-center justify-center text-content font-medium bg-muted text-foreground">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-content font-medium text-foreground">
           ?
         </div>
       )}
       <div className="min-w-0 flex-1 text-left">
         <div
           className={cn(
-            'font-semibold text-title-section truncate',
+            'truncate text-title-section font-semibold',
             isCreating && !draftName
               ? 'text-muted-foreground'
               : 'text-foreground'
@@ -226,26 +226,26 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
         >
           {headerName}
         </div>
-        <div className="text-content text-muted-foreground truncate">
+        <div className="truncate text-content text-muted-foreground">
           {headerDescription}
         </div>
       </div>
       {!editing && (
-        <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
       )}
     </>
   );
 
   return (
-    <aside className="h-full w-full bg-gradient-to-b from-background to-muted/40 flex flex-col overflow-hidden">
+    <aside className="flex h-full w-full flex-col overflow-hidden bg-gradient-to-b from-background to-muted/40">
       {/* - Header：Agent 信息块。编辑期间是草稿的只读展示，其余时间整块可点击进入编辑 */}
-      <div className="h-[65px] px-4 border-b border-border flex items-center shrink-0">
+      <div className="flex h-[65px] shrink-0 items-center border-b border-border px-4">
         {editing ? (
-          <div className="w-full flex items-center gap-3.5">{headerBody}</div>
+          <div className="flex w-full items-center gap-3.5">{headerBody}</div>
         ) : (
           <button
             onClick={() => currentAgent && openAgentEditor(currentAgent)}
-            className="w-full flex items-center gap-3.5"
+            className="flex w-full items-center gap-3.5"
           >
             {headerBody}
           </button>
@@ -256,7 +256,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
       <ConnectionStrip />
 
       {/* - 上半固定区：聊天入口 + 分隔线 + 记忆 + 任务 + 工具 + 技能 */}
-      <div className="px-2 shrink-0">
+      <div className="shrink-0 px-2">
         {/* 聊天入口，钉顶单独渲染，新建态置灰占位 */}
         {(chatSession || isCreating) && (
           <div className="pt-2">
@@ -264,19 +264,19 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
               onClick={() => chatSessionId && handleItemSelect(chatSessionId)}
               disabled={isCreating}
               className={cn(
-                'w-full flex items-start gap-2.5 px-3 py-2 rounded-lg relative transition-colors disabled:opacity-50 disabled:pointer-events-none',
+                'relative flex w-full items-start gap-2.5 rounded-lg px-3 py-2 transition-colors disabled:pointer-events-none disabled:opacity-50',
                 isChatOnStage ? 'bg-muted' : 'hover:bg-muted'
               )}
             >
               {isChatOnStage && (
-                <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary rounded-r" />
+                <span className="absolute bottom-1.5 left-0 top-1.5 w-0.5 rounded-r bg-primary" />
               )}
-              <MessageCircle className="w-[18px] h-[18px] flex-shrink-0 mt-0.5 text-muted-foreground" />
-              <div className="flex-1 min-w-0 text-left">
-                <span className="text-title-section text-foreground block">
+              <MessageCircle className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-muted-foreground" />
+              <div className="min-w-0 flex-1 text-left">
+                <span className="block text-title-section text-foreground">
                   {t('sessionSidebar.chat')}
                 </span>
-                <span className="text-caption text-muted-foreground truncate block">
+                <span className="block truncate text-caption text-muted-foreground">
                   {chatPreview}
                 </span>
               </div>
@@ -284,7 +284,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
               <SignalSlot
                 running={chatRunning}
                 unread={Boolean(chatSession?.hasUnread) && !isChatOnStage}
-                className="self-start mt-1"
+                className="mt-1 self-start"
               />
             </button>
           </div>
@@ -330,21 +330,21 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
         {/* 「会话」标题行，右侧 Plus 按钮进入新对话草稿态，新建态整行置灰 */}
         <div
           className={cn(
-            'w-full flex items-center gap-2.5 px-3 py-2',
+            'flex w-full items-center gap-2.5 px-3 py-2',
             isCreating && 'opacity-50'
           )}
         >
-          <MessagesSquare className="w-[18px] h-[18px] text-muted-foreground" />
-          <span className="flex-1 text-left text-title-section text-muted-foreground truncate">
+          <MessagesSquare className="h-[18px] w-[18px] text-muted-foreground" />
+          <span className="flex-1 truncate text-left text-title-section text-muted-foreground">
             {t('sessionSidebar.sessions')}
           </span>
           <button
             onClick={() => requestLeaveAgentEditor(onNewChat)}
             disabled={isCreating}
             title={t('sessionSidebar.newChat')}
-            className="p-1 -mr-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:pointer-events-none"
+            className="-mr-1 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -352,7 +352,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
       {/* 普通会话列表，平铺无分组，占据底部剩余空间；滚动条隐藏，边缘渐隐指示可滚方向 */}
       <div
         ref={scrollRef}
-        className="min-h-0 scroll-hidden px-2 overflow-y-auto"
+        className="scroll-hidden min-h-0 overflow-y-auto px-2"
         style={{
           flexGrow: 1,
           flexBasis: 0,

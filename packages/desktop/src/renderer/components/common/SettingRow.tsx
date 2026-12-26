@@ -32,7 +32,7 @@ export function SettingRow({
   children,
 }: SettingRowProps) {
   return (
-    <div className="flex items-center justify-between min-h-[32px] gap-4">
+    <div className="flex min-h-[32px] items-center justify-between gap-4">
       <div className="min-w-0">
         <LabelWithTooltip
           label={label}
@@ -41,7 +41,7 @@ export function SettingRow({
         />
         {desc && (
           <div
-            className={`text-caption text-muted-foreground mt-0.5 ${descClassName ?? ''}`}
+            className={`mt-0.5 text-caption text-muted-foreground ${descClassName ?? ''}`}
           >
             {desc}
           </div>

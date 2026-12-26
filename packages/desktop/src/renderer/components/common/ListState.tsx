@@ -25,7 +25,7 @@ export const ListState: React.FC<ListStateProps> = ({
     return (
       <div className="p-5">
         <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+          <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
         </div>
       </div>
     );

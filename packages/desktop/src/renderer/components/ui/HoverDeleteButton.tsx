@@ -28,12 +28,12 @@ export function HoverDeleteButton({
     <button
       onClick={onClick}
       className={cn(
-        'w-5 h-5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center',
+        'flex h-5 w-5 items-center justify-center rounded-full opacity-0 transition-opacity group-hover:opacity-100',
         variantStyles[variant],
         className
       )}
     >
-      <X className="w-3 h-3" />
+      <X className="h-3 w-3" />
     </button>
   );
 }

@@ -85,7 +85,7 @@ export function MiniInput({
       />
       {/* 右键落在输入框上不往上传，小窗的右键菜单挂在根容器上。这里不拦默认行为，系统给输入框的文字菜单照旧 */}
       <div
-        className="mini-surface mini-reveal absolute flex flex-col pt-0.5 pb-[3px] pl-1.5 pr-[5px]"
+        className="mini-surface mini-reveal absolute flex flex-col pb-[3px] pl-1.5 pr-[5px] pt-0.5"
         onContextMenu={(e) => e.stopPropagation()}
         style={{
           left: 8,
@@ -121,7 +121,7 @@ export function MiniInput({
             maskImage,
             WebkitMaskImage: maskImage,
           }}
-          className="block w-full min-h-0 resize-none scroll-hidden bg-transparent outline-none text-caption leading-[18px] text-white placeholder:text-white/40 px-1 py-[3px]"
+          className="scroll-hidden block min-h-0 w-full resize-none bg-transparent px-1 py-[3px] text-caption leading-[18px] text-white outline-none placeholder:text-white/40"
         />
         <div className="flex h-7 shrink-0 items-center justify-between">
           <button
@@ -129,9 +129,9 @@ export function MiniInput({
             onClick={() => fileRef.current?.click()}
             aria-label={t('inputBox.addAttachment')}
             title={t('inputBox.addAttachment')}
-            className="w-[26px] h-[26px] shrink-0 rounded-full flex items-center justify-center text-white/90 hover:bg-white/10 transition-colors"
+            className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/10"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="h-4 w-4" />
           </button>
           <button
             type="button"
@@ -140,13 +140,13 @@ export function MiniInput({
             aria-label={actionLabel}
             title={actionLabel}
             className={cn(
-              'w-7 h-7 shrink-0 rounded-full flex items-center justify-center transition-colors',
+              'flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors',
               canSend
-                ? 'bg-white text-[#1c1c1e] hover:bg-[#f4f4f5] shadow-[0_4px_15px_rgba(15,23,42,0.18)]'
-                : 'bg-white/40 text-[#1c1c1e]/50 cursor-not-allowed'
+                ? 'bg-white text-[#1c1c1e] shadow-[0_4px_15px_rgba(15,23,42,0.18)] hover:bg-[#f4f4f5]'
+                : 'cursor-not-allowed bg-white/40 text-[#1c1c1e]/50'
             )}
           >
-            <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
+            <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
           </button>
         </div>
       </div>

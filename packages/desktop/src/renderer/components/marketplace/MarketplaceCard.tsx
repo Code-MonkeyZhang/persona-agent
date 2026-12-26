@@ -54,7 +54,7 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-2 h-full px-3.5 py-3 rounded-xl border border-border bg-background hover:bg-muted transition-colors">
+    <div className="flex h-full flex-col gap-2 rounded-xl border border-border bg-background px-3.5 py-3 transition-colors hover:bg-muted">
       <div className="flex items-start gap-2.5">
         <MarketplaceLogo
           logoUrl={item.logoUrl}
@@ -70,11 +70,11 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
           }
         />
         <div className="min-w-0 flex-1">
-          <div className="text-body font-medium text-foreground truncate">
+          <div className="truncate text-body font-medium text-foreground">
             {item.name}
           </div>
           {item.author && (
-            <div className="text-micro text-muted-foreground truncate">
+            <div className="truncate text-micro text-muted-foreground">
               @{item.author}
             </div>
           )}
@@ -82,7 +82,7 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
       </div>
 
       {item.description && (
-        <p className="text-micro text-muted-foreground line-clamp-2 leading-[18px] h-[36px]">
+        <p className="line-clamp-2 h-[36px] text-micro leading-[18px] text-muted-foreground">
           {item.description}
         </p>
       )}
@@ -95,17 +95,17 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
           size="icon"
           className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          <ExternalLink className="w-3.5 h-3.5" />
+          <ExternalLink className="h-3.5 w-3.5" />
         </Button>
         <div className="flex-1" />
         {installed ? (
-          <span className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-muted text-muted-foreground text-caption">
-            <Check className="w-3.5 h-3.5" />
+          <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-muted px-2.5 text-caption text-muted-foreground">
+            <Check className="h-3.5 w-3.5" />
             {t('marketplace.installed')}
           </span>
         ) : installing ? (
-          <span className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-primary/10 text-primary text-caption">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary/10 px-2.5 text-caption text-primary">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
             {t('marketplace.installing')}
           </span>
         ) : (
@@ -113,7 +113,7 @@ export const MarketplaceCard: React.FC<MarketplaceCardProps> = ({
             onClick={onInstall}
             className="gap-1 rounded-lg text-caption"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="h-3.5 w-3.5" />
             {t('marketplace.install')}
           </ActionButton>
         )}

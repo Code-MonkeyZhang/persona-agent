@@ -9,7 +9,7 @@ interface StatusDotProps {
 
 export function StatusDot({ color, className }: StatusDotProps) {
   return (
-    <span className={cn('w-2 h-2 rounded-full shrink-0', color, className)} />
+    <span className={cn('h-2 w-2 shrink-0 rounded-full', color, className)} />
   );
 }
 

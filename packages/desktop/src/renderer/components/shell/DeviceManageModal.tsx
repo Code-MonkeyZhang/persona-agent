@@ -66,7 +66,7 @@ export function DeviceManageModal({ isOpen, onClose }: DeviceManageModalProps) {
 
         {/* 新建连接：握手 hostId 认主机，旧设备更新地址，新设备建立条目 */}
         <section>
-          <div className="text-xs text-muted-foreground mb-2">
+          <div className="mb-2 text-xs text-muted-foreground">
             {t('device.newConnect')}
           </div>
           <div className="rounded-[16px] border border-border bg-white p-4">
@@ -76,13 +76,13 @@ export function DeviceManageModal({ isOpen, onClose }: DeviceManageModalProps) {
                 onChange={(e) => setAddress(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleConnect()}
                 placeholder={t('device.addressPlaceholder')}
-                className="flex-1 min-w-0"
+                className="min-w-0 flex-1"
               />
               <Button
                 onClick={handleConnect}
                 disabled={!address.trim()}
                 loading={pending}
-                icon={<Plus className="w-3.5 h-3.5" />}
+                icon={<Plus className="h-3.5 w-3.5" />}
                 size="sm"
                 className="shrink-0 rounded-lg px-4"
               >
@@ -90,7 +90,7 @@ export function DeviceManageModal({ isOpen, onClose }: DeviceManageModalProps) {
               </Button>
             </div>
             {connectError && (
-              <p className="text-xs text-destructive mt-2">
+              <p className="mt-2 text-xs text-destructive">
                 {t(CONNECT_ERROR_KEYS[connectError])}
               </p>
             )}
@@ -154,16 +154,16 @@ function DeviceSection() {
 
   return (
     <section>
-      <div className="text-xs text-muted-foreground mb-2">
+      <div className="mb-2 text-xs text-muted-foreground">
         {t('device.title')}
       </div>
-      <div className="rounded-[16px] border border-border bg-white divide-y divide-border">
+      <div className="divide-y divide-border rounded-[16px] border border-border bg-white">
         {devices.map((device) => {
           const editingThis =
             editing?.hostId === device.hostId ? editing.field : null;
           const isLocal = device.local;
           return (
-            <div key={device.hostId} className="px-4 py-3 space-y-1.5">
+            <div key={device.hostId} className="space-y-1.5 px-4 py-3">
               <div className="flex items-center gap-3">
                 <StatusDot
                   color={
@@ -172,7 +172,7 @@ function DeviceSection() {
                     ]
                   }
                 />
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   {editingThis === 'name' ? (
                     <div className="flex gap-1.5">
                       <InlineEdit
@@ -180,7 +180,7 @@ function DeviceSection() {
                         onChange={setDraft}
                         onConfirm={commit}
                         onCancel={() => setEditing(null)}
-                        className="flex-1 min-w-0 text-sm rounded-lg border border-border bg-white px-2 py-1 outline-none focus:ring-1 focus:ring-primary/40"
+                        className="min-w-0 flex-1 rounded-lg border border-border bg-white px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-primary/40"
                       />
                       <ActionButton
                         onClick={commit}
@@ -190,8 +190,8 @@ function DeviceSection() {
                       </ActionButton>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-sm font-medium text-foreground truncate">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-sm font-medium text-foreground">
                         {isLocal
                           ? t('device.local')
                           : deviceDisplayName(device)}
@@ -206,9 +206,9 @@ function DeviceSection() {
                             )
                           }
                           title={t('device.rename')}
-                          className="shrink-0 p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                          className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                         >
-                          <Pencil className="w-3 h-3" />
+                          <Pencil className="h-3 w-3" />
                         </button>
                       )}
                     </div>
@@ -218,9 +218,9 @@ function DeviceSection() {
                   <button
                     onClick={() => handleRemove(device.hostId)}
                     title={t('device.delete')}
-                    className="shrink-0 p-1 rounded text-destructive/80 hover:text-destructive transition-colors"
+                    className="shrink-0 rounded p-1 text-destructive/80 transition-colors hover:text-destructive"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -231,14 +231,14 @@ function DeviceSection() {
                   {t('device.localMeta')}
                 </div>
               ) : editingThis === 'address' ? (
-                <div className="pl-[26px] flex gap-1.5">
+                <div className="flex gap-1.5 pl-[26px]">
                   <InlineEdit
                     value={draft}
                     onChange={setDraft}
                     onConfirm={commit}
                     onCancel={() => setEditing(null)}
                     placeholder={t('device.addressPlaceholder')}
-                    className="flex-1 min-w-0 text-xs font-mono rounded-lg border border-border bg-white px-2 py-1 outline-none focus:ring-1 focus:ring-primary/40"
+                    className="min-w-0 flex-1 rounded-lg border border-border bg-white px-2 py-1 font-mono text-xs outline-none focus:ring-1 focus:ring-primary/40"
                   />
                   <ActionButton
                     onClick={commit}
@@ -248,9 +248,9 @@ function DeviceSection() {
                   </ActionButton>
                 </div>
               ) : (
-                <div className="pl-[26px] space-y-0.5">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <code className="min-w-0 text-xs font-mono text-muted-foreground break-all">
+                <div className="space-y-0.5 pl-[26px]">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <code className="min-w-0 break-all font-mono text-xs text-muted-foreground">
                       {device.address}
                     </code>
                     {!editingThis && (
@@ -263,9 +263,9 @@ function DeviceSection() {
                           )
                         }
                         title={t('device.editAddress')}
-                        className="shrink-0 p-0.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                        className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                       >
-                        <Pencil className="w-3 h-3" />
+                        <Pencil className="h-3 w-3" />
                       </button>
                     )}
                   </div>

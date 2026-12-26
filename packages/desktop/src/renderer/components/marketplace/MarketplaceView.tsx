@@ -48,33 +48,33 @@ export const MarketplaceView: React.FC = () => {
   const active = TABS.find((x) => x.id === tab) ?? TABS[0];
 
   return (
-    <div className="relative h-full w-full flex flex-col bg-muted">
+    <div className="relative flex h-full w-full flex-col bg-muted">
       {/* 返回键：钉在窗口左上边缘，独立于居中列 */}
       <div className="shrink-0 px-5 pt-4">
         <BackButton onClick={() => setView('chat')} />
       </div>
 
       <div className="shrink-0 border-b border-border bg-muted">
-        <div className={cn('mx-auto px-6 pt-4 pb-4', MAX_W)}>
+        <div className={cn('mx-auto px-6 pb-4 pt-4', MAX_W)}>
           <div className="flex items-center gap-3">
-            <active.Icon className="w-8 h-8 text-primary" />
-            <h1 className="text-title-display font-bold text-foreground leading-none">
+            <active.Icon className="h-8 w-8 text-primary" />
+            <h1 className="text-title-display font-bold leading-none text-foreground">
               {t(active.labelKey)}
             </h1>
           </div>
 
-          <p className="text-body text-muted-foreground mt-5">
+          <p className="mt-5 text-body text-muted-foreground">
             {t(`marketplace.subtitle.${tab}`)}
           </p>
 
           <div className="mt-4 flex items-center gap-3">
-            <div className="inline-flex items-center gap-0.5 bg-background border border-border rounded-xl p-1">
+            <div className="inline-flex items-center gap-0.5 rounded-xl border border-border bg-background p-1">
               {TABS.map((tabItem) => (
                 <button
                   key={tabItem.id}
                   onClick={() => setTab(tabItem.id)}
                   className={cn(
-                    'px-4 h-9 rounded-lg text-content font-medium transition-colors',
+                    'h-9 rounded-lg px-4 text-content font-medium transition-colors',
                     tab === tabItem.id
                       ? 'bg-black/5 text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
@@ -85,19 +85,19 @@ export const MarketplaceView: React.FC = () => {
               ))}
             </div>
             <div className="relative ml-auto w-56">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('marketplace.search')}
-                className="w-full pl-9 pr-3 py-2 text-content bg-background border border-border rounded-xl outline-none focus:border-primary/30"
+                className="w-full rounded-xl border border-border bg-background py-2 pl-9 pr-3 text-content outline-none focus:border-primary/30"
               />
             </div>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn('mx-auto px-6 py-6', MAX_W)}>
           {tab === 'agent' && (
             <ListState
@@ -209,17 +209,17 @@ function CardGrid<T extends CardItem>({
 }) {
   if (entries.length === 0) {
     return (
-      <div className="text-muted-foreground text-body py-12 text-center">
+      <div className="py-12 text-center text-body text-muted-foreground">
         {emptyText}
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 justify-items-center">
+    <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {entries.map((e) => {
         const folder = folderNameOf(e);
         return (
-          <div key={folder} className="w-full h-full max-w-[240px]">
+          <div key={folder} className="h-full w-full max-w-[240px]">
             <MarketplaceCard
               type={type}
               item={e}

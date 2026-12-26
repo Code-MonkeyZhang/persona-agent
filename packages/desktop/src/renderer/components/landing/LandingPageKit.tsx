@@ -16,7 +16,7 @@ export const TWO_COLS = '[@container(min-width:448px)]:grid-cols-2';
 export function PageHead({ title, sub }: { title: string; sub: string }) {
   return (
     <div className="shrink-0">
-      <h1 className="font-semibold text-title-page text-foreground">{title}</h1>
+      <h1 className="text-title-page font-semibold text-foreground">{title}</h1>
       <p className="mt-2 text-content text-muted-foreground">{sub}</p>
     </div>
   );

@@ -46,9 +46,9 @@ function PathRow({ label, path }: { label: string; path: string }) {
         onClick={handleOpen}
         variant="ghost"
         size="icon"
-        className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
+        className="h-7 w-7 text-muted-foreground hover:bg-muted hover:text-foreground"
       >
-        <FolderOpen className="w-3.5 h-3.5" />
+        <FolderOpen className="h-3.5 w-3.5" />
       </Button>
     </SettingRow>
   );
@@ -101,7 +101,7 @@ export const ConfigForm: React.FC = () => {
   };
 
   return (
-    <div className="p-5 flex flex-col gap-4">
+    <div className="flex flex-col gap-4 p-5">
       <Card title={t('config.basic')}>
         <div className="flex flex-col gap-4">
           <SettingRow label={t('config.language')}>
