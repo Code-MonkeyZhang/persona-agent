@@ -138,8 +138,52 @@ function GridTile({
   );
 }
 
+/**
+ * 顶部的大时钟与日期
+ * 时间每秒跳动，单独成组件后每秒的重渲染只落在这一块，不带动下方的图标格子
+ * @param dark - 壁纸是否为深色，深色壁纸配白字与投影
+ */
+function PhoneClock({ dark }: { dark: boolean }) {
+  const { i18n } = useTranslation();
+  const now = useNow();
+
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const locale = i18n.language === 'en' ? 'en-US' : 'zh-CN';
+  const dateStr = now.toLocaleDateString(locale, {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  });
+
+  return (
+    <div className="mt-[9vh] text-center">
+      <div
+        className={cn(
+          'text-[56px] leading-none font-extralight tracking-wide tabular-nums transition-colors',
+          dark
+            ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]'
+            : 'text-[#111827]'
+        )}
+      >
+        {hh}:{mm}
+      </div>
+      <div
+        className={cn(
+          'mt-2 text-caption transition-colors',
+          dark
+            ? 'text-white/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]'
+            : 'text-[#6b7280]'
+        )}
+      >
+        {dateStr}
+      </div>
+    </div>
+  );
+}
+
 export function PhoneHome({ dark }: { dark: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const apps = useAppPanelStore((s) => s.apps);
   const selectedApp = useAppPanelStore((s) => s.selectedApp);
   const selectApp = useAppPanelStore((s) => s.selectApp);
@@ -147,7 +191,6 @@ export function PhoneHome({ dark }: { dark: boolean }) {
     (s) => s.appOrder?.payload.appOrder ?? null
   );
   const submitOrder = useLauncherPrefsStore((s) => s.submitOrder);
-  const now = useNow();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -195,39 +238,9 @@ export function PhoneHome({ dark }: { dark: boolean }) {
     void submitOrder(itemsToOrder(arraySwap(items, from, to)));
   };
 
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const locale = i18n.language === 'en' ? 'en-US' : 'zh-CN';
-  const dateStr = now.toLocaleDateString(locale, {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  });
-
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="mt-[9vh] text-center">
-        <div
-          className={cn(
-            'text-[56px] leading-none font-extralight tracking-wide tabular-nums transition-colors',
-            dark
-              ? 'text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]'
-              : 'text-[#111827]'
-          )}
-        >
-          {hh}:{mm}
-        </div>
-        <div
-          className={cn(
-            'mt-2 text-caption transition-colors',
-            dark
-              ? 'text-white/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)]'
-              : 'text-[#6b7280]'
-          )}
-        >
-          {dateStr}
-        </div>
-      </div>
+      <PhoneClock dark={dark} />
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext items={items} strategy={rectSwappingStrategy}>
