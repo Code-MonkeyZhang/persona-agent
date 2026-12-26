@@ -45,7 +45,7 @@ import {
 } from './components/common/resizable';
 import { ToastContainer } from './components/Toast';
 import { WebSocketProvider } from './components/WebSocketProvider';
-import { useChatStore } from './stores/chatStore';
+import { EMPTY_MESSAGES, useChatStore } from './stores/chatStore';
 import { useChatDrop } from './hooks/useChatDrop';
 import { usePhonePanelLayout } from './hooks/usePhonePanelLayout';
 import { DropOverlay } from './components/chat/DropOverlay';
@@ -339,11 +339,20 @@ function AppContent() {
   }, [companionVisible]);
 
   const currentSessionId = useChatStore((s) => s.currentSessionId);
-  const currentSessionState = useChatStore((s) =>
-    currentSessionId ? s.sessionStates.get(currentSessionId) : undefined
+  /**
+   * 只订阅消息数组与加载标记
+   * 步骤事件只换时间线的运行状态，这两个值不变，根组件就不跟着每个步骤事件重渲染整棵树
+   */
+  const messages = useChatStore((s) =>
+    currentSessionId
+      ? (s.sessionStates.get(currentSessionId)?.messages ?? EMPTY_MESSAGES)
+      : EMPTY_MESSAGES
   );
-  const messages = currentSessionState?.messages ?? [];
-  const isLoading = currentSessionState?.isLoading ?? false;
+  const isLoading = useChatStore((s) =>
+    currentSessionId
+      ? (s.sessionStates.get(currentSessionId)?.isLoading ?? false)
+      : false
+  );
 
   const connectionStatus = useChatStore((s) => s.connectionStatus);
   const sendMessage = useChatStore((s) => s.sendMessage);
@@ -362,16 +371,22 @@ function AppContent() {
     onDropFiles: (files) => inputBoxRef.current?.addDroppedFiles(files),
   });
 
-  const {
-    currentSession,
-    createNewSession,
-    convertSessionMessages,
-    loadSessions,
-  } = useSessionStore();
+  /** 三个 store 都按字段订阅，动作函数引用恒定，列表与配置的重取不让根组件跟着重渲染 */
+  const currentSession = useSessionStore((s) => s.currentSession);
+  const createNewSession = useSessionStore((s) => s.createNewSession);
+  const convertSessionMessages = useSessionStore(
+    (s) => s.convertSessionMessages
+  );
+  const loadSessions = useSessionStore((s) => s.loadSessions);
 
-  const { loadAgents, currentAgent, deleteAgentById, switchAgent } =
-    useAgentStore();
-  const { providers, loadProviders } = useProviderStore();
+  const loadAgents = useAgentStore((s) => s.loadAgents);
+  const currentAgent = useAgentStore((s) => s.currentAgent);
+  const deleteAgentById = useAgentStore((s) => s.deleteAgentById);
+  const switchAgent = useAgentStore((s) => s.switchAgent);
+  const providers = useProviderStore((s) => s.providers);
+  const loadProviders = useProviderStore((s) => s.loadProviders);
+  /** 副作用与回调只认角色 id，角色列表重新获取换一个角色对象时它们不重新触发 */
+  const currentAgentId = currentAgent?.id;
 
   const handleDeleteAgent = async (id: string) => {
     await deleteAgentById(id);
@@ -451,11 +466,11 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (currentAgent) {
+    if (currentAgentId) {
       // 读本地缓存即时渲染，同步引擎联网后经缓存更新事件刷新
-      loadSessions(currentAgent.id);
+      loadSessions(currentAgentId);
     }
-  }, [currentAgent, loadSessions]);
+  }, [currentAgentId, loadSessions]);
 
   useEffect(() => {
     if (connectionStatus === 'connected') {
@@ -469,13 +484,14 @@ function AppContent() {
     logger.info(
       `[App] agent context: ${currentAgent?.id ?? 'none'}, draft cleared`
     );
-  }, [currentAgent?.id, clearPendingDraft]);
+  }, [currentAgentId, clearPendingDraft]);
 
   const activeSessionId = currentSession?.id ?? null;
 
   /**
    * session 切换时更新 currentSessionId 指针并按需加载历史消息。
    * 已在 sessionStates Map 中存在的 session 直接复用，无需重新加载。
+   * 角色列表重新获取只换角色对象的引用，依赖收窄到角色 id，不因此重发订阅。
    */
   useEffect(() => {
     const session = useSessionStore.getState().currentSession;
@@ -505,10 +521,10 @@ function AppContent() {
       chatStore.subscribeSession(session.id);
     } else {
       chatStore.setCurrentSessionId(null);
-      setAgentId(currentAgent?.id ?? null);
+      setAgentId(currentAgentId ?? null);
       usePerformanceStore.getState().restore('default');
     }
-  }, [activeSessionId, currentAgent, setAgentId, convertSessionMessages]);
+  }, [activeSessionId, currentAgentId, setAgentId, convertSessionMessages]);
 
   /**
    * 前台会话的未读上报。

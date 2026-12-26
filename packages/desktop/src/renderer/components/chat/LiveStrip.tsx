@@ -4,10 +4,9 @@
  * 时间线三档浮在消息区上方不占布局，消息区高度恒定，行数据从消息流加运行缓冲推导不新增存储，中止的轮次不落盘，时间线上它没有发生过
  */
 
-import type { UIMessage } from '../../types/chat';
 import type { CompressionRecord } from '@persona/shared';
 import { useMemo, useState } from 'react';
-import { useChatStore } from '../../stores/chatStore';
+import { EMPTY_MESSAGES, useChatStore } from '../../stores/chatStore';
 import { Virtuoso } from 'react-virtuoso';
 import { CheckCircle, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,9 +17,6 @@ import { logger } from '../../lib/logger';
 
 /** 展开区时间线的高度上限，超出内部滚动 */
 const PANEL_MAX_H = 288;
-
-/** messages 选择器的稳定空数组，避免每次快照新建引用触发多余渲染 */
-const EMPTY_MESSAGES: UIMessage[] = [];
 
 /** 压缩记录选择器的稳定空数组，同 EMPTY_MESSAGES 的约定 */
 const EMPTY_RECORDS: CompressionRecord[] = [];
@@ -199,7 +195,8 @@ export function LiveStrip() {
         className="relative overflow-hidden transition-[max-height] duration-300 ease-out"
         style={{ maxHeight: mode === 'open' ? cappedPanelH : 0 }}
       >
-        {/* Virtuoso 虚拟化长会话只渲染可视行，followOutput 负责贴底跟随与上翻不拽，totalListHeightChanged 上报内容总高驱动收矮 */}
+        {/* Virtuoso 虚拟化长会话只渲染可视行，followOutput 负责贴底跟随与上翻不拽，totalListHeightChanged 上报内容总高驱动收矮
+            列表在收起时也保持挂载，点开就能看到已经渲染好的行。新挂载的列表不知道行高，要先估算末尾位置再量高度修正，这段时间面板是空白的 */}
         <Virtuoso
           data={rows}
           itemContent={(_, row) => <TimelineRow row={row} />}

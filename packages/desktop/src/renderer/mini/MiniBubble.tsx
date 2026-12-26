@@ -14,8 +14,7 @@ import { logger } from '../lib/logger';
 import { Markdown } from '../components/common/Markdown';
 import { lastRepliedMessage } from '../components/companion/CompanionReplyBubble';
 import { useScrollFade } from '../hooks/useScrollFade';
-import { useChatStore } from '../stores/chatStore';
-import type { UIMessage } from '../types/chat';
+import { EMPTY_MESSAGES, useChatStore } from '../stores/chatStore';
 import {
   Dots,
   liveRunLabel,
@@ -29,8 +28,6 @@ import { useMiniStore } from './miniStore';
 
 /** 气泡最高，长满时上沿离小窗顶边还有 6 */
 const BUBBLE_MAX_H = 128;
-
-const EMPTY_MESSAGES: UIMessage[] = [];
 
 interface MiniBubbleProps {
   /** 小窗内容的根节点，展开的那一块挂进它，跟着缩放 */

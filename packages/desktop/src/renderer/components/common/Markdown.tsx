@@ -14,6 +14,19 @@ import { CopyButton, MINI_COPIED_DURATION_MS } from '../ui/CopyButton';
 /** 代码块超过该行数时默认折叠 */
 const COLLAPSE_THRESHOLD = 7;
 
+/**
+ * 高亮的转换函数只在模块加载时创建一次，整个应用共用一份语法注册表
+ * rehype-highlight 在挂载时创建 lowlight 实例并注册 common 的全部语法
+ * react-markdown 每次渲染都重建处理管线，直接把插件放进 rehypePlugins 会让每次渲染重复注册
+ * 所以先取好转换函数，挂载函数每次都交回同一个
+ */
+const highlightTransform = rehypeHighlight();
+const sharedHighlight = () => highlightTransform;
+
+/** 插件数组放模块级，引用稳定 */
+const REMARK_PLUGINS = [remarkGfm];
+const REHYPE_PLUGINS = [sharedHighlight];
+
 function getLangName(lang: string): string {
   if (!lang) return 'code';
   const map: Record<string, string> = {
@@ -241,8 +254,8 @@ export function Markdown({
   return (
     <div className={cn('msg-content break-words', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={components as never}
       >
         {content}

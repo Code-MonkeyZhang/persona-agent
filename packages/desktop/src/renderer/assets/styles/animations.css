@@ -176,6 +176,8 @@
    空闲时宽度为零不占位，出声时展开到三根条
    的自然宽度，宽度透明度与左边距一起过渡，
    按钮布局不跳，播完平滑收回
+   动画只挂在 voice-eq-open 下的竖条上，不出声时没有动画在跑
+   竖条高度固定，关键帧只改 transform，不触发布局
    ============================================ */
 
 .voice-eq {
@@ -201,26 +203,32 @@
 
 .voice-eq i {
   width: 3px;
+  height: 12px;
   border-radius: 1px;
   background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(0.3333);
+}
+
+.voice-eq-open i {
   animation: voice-eq-bounce 0.9s ease-in-out infinite;
 }
 
-.voice-eq i:nth-child(2) {
+.voice-eq-open i:nth-child(2) {
   animation-delay: 0.15s;
 }
 
-.voice-eq i:nth-child(3) {
+.voice-eq-open i:nth-child(3) {
   animation-delay: 0.3s;
 }
 
 @keyframes voice-eq-bounce {
   0%,
   100% {
-    height: 4px;
+    transform: scaleY(0.3333);
   }
   50% {
-    height: 12px;
+    transform: scaleY(1);
   }
 }
 
