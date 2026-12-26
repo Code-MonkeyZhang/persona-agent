@@ -9,6 +9,7 @@ import React, {
   useImperativeHandle,
   useCallback,
   useMemo,
+  memo,
 } from 'react';
 import {
   Virtuoso,
@@ -166,8 +167,12 @@ function MessageAttachments({ attachments }: { attachments: UIAttachment[] }) {
  * - 助手消息：灰色背景左对齐，AgentAvatar 头像，气泡上方展示角色名与思考过程
  * - 错误消息：红色背景左对齐
  * hover 时显示复制按钮
+ * 包了 memo，消息对象与角色对象不变时跳过渲染，步骤事件不再让历史消息重跑
  */
-const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
+const MessageItem = memo(function MessageItem({
+  message,
+  agent,
+}: MessageItemProps) {
   const { t } = useTranslation();
   const isUser = message.type === 'user';
   const isError = message.type === 'error';
@@ -263,7 +268,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
       </div>
     </div>
   );
-};
+});
 
 /**
  * 列表顶部留白，头部组件定义在模块级，保证传给 Virtuoso 的 components 引用稳定。
@@ -272,6 +277,10 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
  */
 const STRIP_TOP_RESERVE = 53;
 const ListHeader = () => <div style={{ height: STRIP_TOP_RESERVE }} />;
+
+/** Virtuoso 的容器高度与视口外预留，放模块级保证引用稳定，父组件重渲染时 Virtuoso 不跟着重渲染 */
+const VIRTUOSO_STYLE = { height: '100%' };
+const INCREASE_VIEWPORT_BY = { top: 2000, bottom: 2000 };
 
 interface MessageListProps {
   messages: UIMessage[];
@@ -336,6 +345,20 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
       [bottomPadding]
     );
 
+    /** 传给 Virtuoso 的组件表，随 ListFooter 记忆化，理由同上 */
+    const virtuosoComponents = useMemo(
+      () => ({ Header: ListHeader, Footer: ListFooter }),
+      [ListFooter]
+    );
+
+    /** 行渲染函数只依赖角色对象，消息条目自身有 memo，未变的消息在父组件重渲染时直接跳过 */
+    const renderItem = useCallback(
+      (_index: number, message: UIMessage) => (
+        <MessageItem key={message.id} message={message} agent={agent} />
+      ),
+      [agent]
+    );
+
     /** 新消息到达时跟随滚底，仅在已处于底部时跟随，避免回翻历史被拽回底部 */
     useEffect(() => {
       if (!isAtBottomRef.current) return;
@@ -385,7 +408,7 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
       <div className="flex-1 min-h-0 relative">
         <Virtuoso
           ref={virtuosoRef}
-          style={{ height: '100%' }}
+          style={VIRTUOSO_STYLE}
           data={messages}
           followOutput="smooth"
           atBottomThreshold={100}
@@ -398,11 +421,9 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
             : {
                 initialTopMostItemIndex: messages.length - 1,
               })}
-          increaseViewportBy={{ top: 2000, bottom: 2000 }}
-          components={{ Header: ListHeader, Footer: ListFooter }}
-          itemContent={(_index, message) => (
-            <MessageItem key={message.id} message={message} agent={agent} />
-          )}
+          increaseViewportBy={INCREASE_VIEWPORT_BY}
+          components={virtuosoComponents}
+          itemContent={renderItem}
         />
         <ScrollToBottomButton
           visible={!isAtBottom && messages.length > 0}
