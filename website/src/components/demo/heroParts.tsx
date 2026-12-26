@@ -18,9 +18,17 @@ export function AgentRail() {
   return (
     <div className="flex w-14 shrink-0 flex-col items-center gap-3 border-r border-demo-border py-3">
       <span className="rounded-full ring-2 ring-demo-primary ring-offset-2 ring-offset-white">
-        <img src={aronaAvatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+        <img
+          src={aronaAvatar}
+          alt=""
+          className="h-9 w-9 rounded-full object-cover"
+        />
       </span>
-      <img src={kurisuAvatar} alt="" className="h-9 w-9 rounded-full object-cover opacity-60" />
+      <img
+        src={kurisuAvatar}
+        alt=""
+        className="h-9 w-9 rounded-full object-cover opacity-60"
+      />
       <div className="grow" />
       <Compass size={17} className="text-demo-muted-fg" />
       <MonitorSmartphone size={17} className="text-demo-muted-fg" />
@@ -30,11 +38,17 @@ export function AgentRail() {
 }
 
 /** Chat header replica, a slim strip where companionActive marks the companion pane as engaged. */
-export function ChatHeader({ companionActive = false }: { companionActive?: boolean }) {
+export function ChatHeader({
+  companionActive = false,
+}: {
+  companionActive?: boolean;
+}) {
   const { t } = useLocale();
   return (
     <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-demo-border px-4">
-      <span className="truncate text-[12px] font-semibold text-demo-fg">{t('hwin.s1')}</span>
+      <span className="truncate text-[12px] font-semibold text-demo-fg">
+        {t('hwin.s1')}
+      </span>
       <span
         className={`flex h-[22px] shrink-0 items-center gap-1 rounded-md border px-2 text-[10.5px] ${
           companionActive
@@ -50,7 +64,13 @@ export function ChatHeader({ companionActive = false }: { companionActive?: bool
 }
 
 /** Input box replica, typed renders the self typing message and caret blinks while typing. */
-export function InputBox({ typed, caret = false }: { typed: string; caret?: boolean }) {
+export function InputBox({
+  typed,
+  caret = false,
+}: {
+  typed: string;
+  caret?: boolean;
+}) {
   const { t } = useLocale();
   const armed = typed.trim().length > 0;
   return (
@@ -69,7 +89,9 @@ export function InputBox({ typed, caret = false }: { typed: string; caret?: bool
         <div className="flex items-center justify-end px-2 pb-2 pt-1">
           <span
             className={`grid h-8 w-8 place-items-center rounded-lg transition-colors ${
-              armed ? 'bg-demo-primary text-white' : 'bg-demo-muted text-white/70'
+              armed
+                ? 'bg-demo-primary text-white'
+                : 'bg-demo-muted text-white/70'
             }`}
           >
             <ArrowUp size={16} strokeWidth={2.5} />
@@ -110,7 +132,11 @@ export function AgentRow({ children }: { children: ReactNode }) {
       transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
       className="flex items-start gap-2.5"
     >
-      <img src={aronaAvatar} alt="" className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover" />
+      <img
+        src={aronaAvatar}
+        alt=""
+        className="mt-0.5 h-7 w-7 shrink-0 rounded-full object-cover"
+      />
       {children}
     </motion.div>
   );
@@ -140,7 +166,15 @@ export function ThinkingChip({ label }: { label: string }) {
 }
 
 /** Tool invocation card, done swaps the spinner for the green check. */
-export function ToolCard({ title, lines, done }: { title: string; lines: string[]; done: boolean }) {
+export function ToolCard({
+  title,
+  lines,
+  done,
+}: {
+  title: string;
+  lines: string[];
+  done: boolean;
+}) {
   return (
     <div className="flex w-fit flex-col items-start gap-1 rounded-lg border border-demo-border bg-[#fbfaf8] px-3.5 py-2.5">
       <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-demo-fg">
@@ -154,7 +188,10 @@ export function ToolCard({ title, lines, done }: { title: string; lines: string[
         {title}
       </span>
       {lines.map((line) => (
-        <p key={line} className="text-[11px] leading-relaxed text-demo-muted-fg">
+        <p
+          key={line}
+          className="text-[11px] leading-relaxed text-demo-muted-fg"
+        >
           {line}
         </p>
       ))}

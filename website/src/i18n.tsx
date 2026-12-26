@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 
 export type Locale = 'zh' | 'en';
 
@@ -22,9 +28,11 @@ const zh = {
   'hwin.btnCompanion': '陪伴',
   'hwin.userMsg': '明天北京天气怎么样？需要带伞吗',
   'hwin.thinking': '正在思考 · 3 步',
-  'hwin.thinkLines': '用户问的是明天北京的降水概率|需要调用天气工具拿到预报数据|结合早晚通勤时间给出建议',
+  'hwin.thinkLines':
+    '用户问的是明天北京的降水概率|需要调用天气工具拿到预报数据|结合早晚通勤时间给出建议',
   'hwin.tool': '天气查询 · Beijing · 0.4s',
-  'hwin.replyLines': '明天北京小雨，通勤时段降雨概率 80%|出门记得带伞|要不要帮你定个明早带伞的提醒？',
+  'hwin.replyLines':
+    '明天北京小雨，通勤时段降雨概率 80%|出门记得带伞|要不要帮你定个明早带伞的提醒？',
   'hwin.inputPh': '给阿罗娜发消息…',
 
   'comp.userMsg': '今天忙了一天，好累呀',
@@ -106,9 +114,11 @@ const en: typeof zh = {
   'nav.download': 'Download',
   'nav.docs': 'Docs',
 
-  'hero.free': 'Free and open source under the MIT license, one click install with zero setup',
+  'hero.free':
+    'Free and open source under the MIT license, one click install with zero setup',
   'hero.title': 'Entirely yours,\nthe open-source Personal Agent',
-  'hero.sub': 'Build a one-of-a-kind AI character to ease your worries and stay by your side.',
+  'hero.sub':
+    'Build a one-of-a-kind AI character to ease your worries and stay by your side.',
   'hero.downloadMac': 'Download for macOS',
   'hero.downloadWin': 'Download for Windows',
   'hero.downloadDesktop': 'Download desktop app',
@@ -120,7 +130,8 @@ const en: typeof zh = {
 
   'hwin.s1': 'Chat',
   'hwin.btnCompanion': 'Companion',
-  'hwin.userMsg': 'Will it rain in Beijing tomorrow? Should I bring an umbrella?',
+  'hwin.userMsg':
+    'Will it rain in Beijing tomorrow? Should I bring an umbrella?',
   'hwin.thinking': 'Thinking · 3 steps',
   'hwin.thinkLines':
     'The user asks about rain probability in Beijing|Call the weather tool for forecast data|Tie the advice to commute hours',
@@ -136,7 +147,8 @@ const en: typeof zh = {
 
   'ed.eyebrow': 'Editor',
   'ed.title': 'Build a one-of-a-kind AI character',
-  'ed.sub': 'Four preset characters to switch between, with the prompt, voice, art and memory all yours to define.',
+  'ed.sub':
+    'Four preset characters to switch between, with the prompt, voice, art and memory all yours to define.',
   'ed.pose': 'Pose',
   'ed.check1': 'System prompt, shape who they are',
   'ed.check2': 'Voice, clone your own or pick a preset',
@@ -149,7 +161,8 @@ const en: typeof zh = {
 
   'cap.eyebrow': 'Capabilities',
   'cap.title': 'Agent Marketplace',
-  'cap.sub': 'MCP tools, skills, and mini phone apps, one-click install from the marketplace with zero config',
+  'cap.sub':
+    'MCP tools, skills, and mini phone apps, one-click install from the marketplace with zero config',
   'cap.notN': 'Notion',
   'cap.diN': 'TickTick',
   'cap.muN': 'NetEase Music',
@@ -167,7 +180,8 @@ const en: typeof zh = {
 
   'tun.eyebrow': 'Mobile',
   'tun.title': 'Remote connection from mobile',
-  'tun.sub': 'Your AI character follows you everywhere, ready for a conversation anytime.',
+  'tun.sub':
+    'Your AI character follows you everywhere, ready for a conversation anytime.',
   'tun.appStore': 'Download on the App Store',
   'tun.apk': 'Android APK download',
 
@@ -256,7 +270,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     toggle: () => setLocale((prev) => (prev === 'zh' ? 'en' : 'zh')),
   };
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+  return (
+    <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+  );
 }
 
 export function useLocale() {

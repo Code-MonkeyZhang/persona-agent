@@ -15,7 +15,10 @@ export default function HeroStage() {
   const [paused, setPaused] = useState(false);
 
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div
         className={`select-none overflow-hidden ${paused ? 'player-paused' : ''}`}
         style={{ height: STAGE_HEIGHT }}

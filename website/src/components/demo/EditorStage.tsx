@@ -71,7 +71,7 @@ export default function EditorStage() {
     if (manual || reduce) return;
     const id = window.setInterval(
       () => setPose((current) => (current + 1) % CHARACTERS[char].poses.length),
-      3000,
+      3000
     );
     return () => window.clearInterval(id);
   }, [manual, reduce, char]);
@@ -102,10 +102,16 @@ export default function EditorStage() {
               setPose(0);
             }}
             className={`h-8 w-8 overflow-hidden rounded-full border-2 bg-white transition-transform duration-150 ease-emil-out hover:-translate-y-0.5 ${
-              char === index ? 'border-demo-primary ring-[3px] ring-demo-primary/20' : 'border-transparent'
+              char === index
+                ? 'border-demo-primary ring-[3px] ring-demo-primary/20'
+                : 'border-transparent'
             }`}
           >
-            <img src={item.avatar} alt="" className="h-full w-full object-cover" />
+            <img
+              src={item.avatar}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           </button>
         ))}
       </div>
@@ -143,7 +149,9 @@ export default function EditorStage() {
               setPose(index);
             }}
             className={`h-[7px] rounded-full transition-all duration-200 ${
-              pose === index ? 'w-5 bg-demo-primary' : 'w-[7px] bg-ink/15 hover:bg-ink/30'
+              pose === index
+                ? 'w-5 bg-demo-primary'
+                : 'w-[7px] bg-ink/15 hover:bg-ink/30'
             }`}
           />
         ))}

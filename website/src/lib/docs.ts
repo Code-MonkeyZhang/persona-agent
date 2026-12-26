@@ -66,11 +66,16 @@ export function resolveLegacySlug(slug: string): string | undefined {
   const segments = slug.split('/').filter(Boolean);
   if (segments.length === 0 || segments.length > 2) return undefined;
   const folder = LEGACY_FOLDERS[segments[0]] ?? segments[0];
-  return CHAPTERS.some((chapter) => chapter.slug === folder) ? folder : undefined;
+  return CHAPTERS.some((chapter) => chapter.slug === folder)
+    ? folder
+    : undefined;
 }
 
 // react-markdown 不认识 frontmatter，渲染前必须剥掉，这里顺手把标题描述取出来。
-function parseFrontmatter(raw: string): { data: Record<string, string>; content: string } {
+function parseFrontmatter(raw: string): {
+  data: Record<string, string>;
+  content: string;
+} {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
   if (!match) return { data: {}, content: raw };
   const data: Record<string, string> = {};
@@ -109,7 +114,11 @@ function extractHeadings(content: string): DocHeading[] {
     if (!match) continue;
     const text = cleanHeadingText(match[2]);
     if (!text) continue;
-    headings.push({ id: slugger.slug(text), text, level: match[1] === '##' ? 2 : 3 });
+    headings.push({
+      id: slugger.slug(text),
+      text,
+      level: match[1] === '##' ? 2 : 3,
+    });
   }
   return headings;
 }
@@ -138,10 +147,14 @@ export const docs = {
 };
 
 // 侧边栏条目视图，一章一条。
-export function getSidebarChapters(locale: 'zh' | 'en'): Array<{ slug: string; title: string }> {
+export function getSidebarChapters(
+  locale: 'zh' | 'en'
+): Array<{ slug: string; title: string }> {
   const loaded = new Set(docs[locale].map((page) => page.slug));
-  return CHAPTERS.filter((chapter) => loaded.has(chapter.slug)).map((chapter) => ({
-    slug: chapter.slug,
-    title: locale === 'zh' ? chapter.zh : chapter.en,
-  }));
+  return CHAPTERS.filter((chapter) => loaded.has(chapter.slug)).map(
+    (chapter) => ({
+      slug: chapter.slug,
+      title: locale === 'zh' ? chapter.zh : chapter.en,
+    })
+  );
 }

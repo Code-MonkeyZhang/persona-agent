@@ -27,14 +27,19 @@ function scrollToHeading(id: string) {
   if (!el) return;
   const startY = window.scrollY;
   const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  const targetY = Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY - 80, maxScroll));
+  const targetY = Math.max(
+    0,
+    Math.min(el.getBoundingClientRect().top + window.scrollY - 80, maxScroll)
+  );
   window.history.replaceState(null, '', `#${id}`);
 
   const jump = () => {
     window.scrollTo(0, targetY);
     window.dispatchEvent(new Event('scroll'));
   };
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches;
   if (reduceMotion || Math.abs(targetY - startY) < 4) {
     jump();
     return;
@@ -131,7 +136,8 @@ function Sidebar({
   // 桌面端监听 Cmd 加 K 聚焦搜索框，与输入框右侧的快捷键提示呼应。
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k')
+        return;
       if (!inputRef.current || inputRef.current.offsetParent === null) return;
       event.preventDefault();
       inputRef.current.focus();
@@ -142,7 +148,9 @@ function Sidebar({
   }, []);
 
   const keyword = query.trim().toLowerCase();
-  const results = keyword ? chapters.filter((item) => item.title.toLowerCase().includes(keyword)) : null;
+  const results = keyword
+    ? chapters.filter((item) => item.title.toLowerCase().includes(keyword))
+    : null;
 
   const linkClass = (active: boolean) =>
     'block rounded-md px-2.5 py-2 text-body transition-colors duration-100 ' +
@@ -154,7 +162,10 @@ function Sidebar({
     <aside className="w-40 shrink-0 border-r border-paper-line sm:w-48 lg:w-56">
       <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto px-3 py-8 sm:px-4 lg:px-5">
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+          <Search
+            size={14}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint"
+          />
           <input
             ref={inputRef}
             type="text"
@@ -163,7 +174,7 @@ function Sidebar({
             placeholder={locale === 'zh' ? '搜索文档' : 'Search docs'}
             className="w-full rounded-lg bg-paper-tint py-2 pl-8 pr-11 text-content text-ink outline-none placeholder:text-ink-faint focus:ring-1 focus:ring-paper-line"
           />
-          <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden rounded border border-paper-line bg-paper px-1.5 py-0.5 font-mono text-micro text-ink-faint sm:block">
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-paper-line bg-paper px-1.5 py-0.5 font-mono text-micro text-ink-faint sm:block">
             ⌘K
           </kbd>
         </div>
@@ -279,7 +290,7 @@ export default function Docs() {
       img: ({ src, alt }: { src?: string; alt?: string }) => {
         const resolved = src?.startsWith('/')
           ? import.meta.env.BASE_URL + src.slice(1)
-          : src ?? '';
+          : (src ?? '');
         // 头像类走圆形，SVG 品牌图标按 24 像素自然尺寸内联，其余缩略图走方形。
         // 垂直 margin 必须显式清零，prose 给图片挂的 2em 上下 margin 会把表格行撑到三倍高。
         const shape = resolved.includes('avatar')
@@ -287,7 +298,14 @@ export default function Docs() {
           : resolved.endsWith('.svg')
             ? 'inline my-0 size-6 align-middle'
             : 'inline my-0 size-12 rounded-lg';
-        return <img src={resolved} alt={alt ?? ''} loading="lazy" className={shape} />;
+        return (
+          <img
+            src={resolved}
+            alt={alt ?? ''}
+            loading="lazy"
+            className={shape}
+          />
+        );
       },
       h2: ({ id, children }: { id?: string; children?: ReactNode }) => (
         <AnchorHeading id={id} level={2} onJump={setActiveId}>
@@ -300,7 +318,7 @@ export default function Docs() {
         </AnchorHeading>
       ),
     }),
-    [],
+    []
   );
 
   if (segments.length === 0) {
@@ -329,11 +347,13 @@ export default function Docs() {
                 {page.title}
               </h1>
               {page.description && (
-                <p className="mt-3 text-content-lg text-ink-soft">{page.description}</p>
+                <p className="mt-3 text-content-lg text-ink-soft">
+                  {page.description}
+                </p>
               )}
             </header>
 
-            <article className="prose prose-docs prose-neutral max-w-none prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink-soft prose-li:text-ink-soft prose-strong:text-ink prose-a:text-demo-primary prose-a:decoration-demo-primary/40 hover:prose-a:decoration-demo-primary prose-code:text-ink prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-lg prose-pre:border prose-pre:border-paper-line prose-pre:bg-paper-tint prose-hr:border-paper-line prose-blockquote:border-paper-line">
+            <article className="prose-docs prose prose-neutral max-w-none prose-headings:tracking-tight prose-headings:text-ink prose-p:text-ink-soft prose-a:text-demo-primary prose-a:decoration-demo-primary/40 hover:prose-a:decoration-demo-primary prose-blockquote:border-paper-line prose-strong:text-ink prose-code:text-ink prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-lg prose-pre:border prose-pre:border-paper-line prose-pre:bg-paper-tint prose-li:text-ink-soft prose-hr:border-paper-line">
               <ReactMarkdown
                 remarkPlugins={REMARK_PLUGINS}
                 rehypePlugins={REHYPE_PLUGINS}
@@ -344,7 +364,12 @@ export default function Docs() {
             </article>
           </div>
 
-          <OnThisPage headings={page.headings} activeId={activeId} locale={locale} onJump={setActiveId} />
+          <OnThisPage
+            headings={page.headings}
+            activeId={activeId}
+            locale={locale}
+            onJump={setActiveId}
+          />
         </div>
       </div>
     </Layout>
