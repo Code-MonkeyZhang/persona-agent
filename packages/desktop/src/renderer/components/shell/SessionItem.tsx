@@ -1,6 +1,6 @@
 /** @fileoverview 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作 */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { memo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Trash2, Pencil, Check, X, MoreVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,13 +24,17 @@ interface MenuPosition {
   left: number;
 }
 
-export const SessionItem: React.FC<SessionItemProps> = ({
+/**
+ * 包了 memo，会话对象、选中态与三个回调都不变时跳过渲染
+ * 侧栏因预览补丁更新而重渲染时，没变的条目不跟着重跑
+ */
+export const SessionItem = memo(function SessionItem({
   session,
   isActive,
   onSelect,
   onDelete,
   onRename,
-}) => {
+}: SessionItemProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -189,4 +193,4 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         )}
     </>
   );
-};
+});

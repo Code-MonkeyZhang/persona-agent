@@ -4,7 +4,7 @@
  * 整体宽度由外层 react-resizable-panels 控制，自身使用 w-full 跟随面板实际尺寸。
  */
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   MessageCircle,
   MessagesSquare,
@@ -67,17 +67,19 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
   onNewChat,
 }) => {
   const { t } = useTranslation();
-  const {
-    sessions,
-    currentSession,
-    switchSession,
-    deleteSessionById,
-    updateSessionTitle,
-    loadSessions,
-    sessionPreviews,
-  } = useSessionStore();
+  /**
+   * 按字段订阅，预览补丁每个步骤都会更新整个 sessionPreviews，只取聊天入口用到的那一条
+   * 动作函数引用恒定，角色另订一个 id 给回调当依赖，角色列表重新获取换新对象时回调引用不变
+   */
+  const sessions = useSessionStore((s) => s.sessions);
+  const currentSessionId = useSessionStore((s) => s.currentSession?.id);
+  const switchSession = useSessionStore((s) => s.switchSession);
+  const deleteSessionById = useSessionStore((s) => s.deleteSessionById);
+  const updateSessionTitle = useSessionStore((s) => s.updateSessionTitle);
+  const loadSessions = useSessionStore((s) => s.loadSessions);
 
-  const { currentAgent } = useAgentStore();
+  const currentAgent = useAgentStore((s) => s.currentAgent);
+  const currentAgentId = useAgentStore((s) => s.currentAgent?.id);
   const { scrollRef, maskImage } = useScrollFade();
   const activeNav = useViewStore((s) => s.activeNav);
   const setActiveNav = useViewStore((s) => s.setActiveNav);
@@ -99,14 +101,16 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
   /** 新建态不展示上一个 Agent 的任何内容 */
   const isCreating = draftAgentId === null;
 
-  const filteredSessions = isCreating
-    ? []
-    : currentAgent
-      ? sessions.filter((s) => s.agentId === currentAgent.id)
-      : sessions;
-
-  const chatSession = filteredSessions.find((s) => s.id.startsWith('chat'));
-  const regularSessions = useRegularSessions(filteredSessions);
+  /** 聊天入口对应的常驻会话，新建态不认，有角色时只在该角色的会话里找 */
+  const chatSession = isCreating
+    ? undefined
+    : sessions.find(
+        (s) =>
+          s.id.startsWith('chat') &&
+          (!currentAgent || s.agentId === currentAgent.id)
+      );
+  /** 筛选与排序都在 hook 的 memo 里，sessions 与角色不变时结果引用稳定 */
+  const regularSessions = useRegularSessions(sessions, currentAgent?.id);
 
   // 聊天入口的运行腿取全局广播集合,本机状态兜底,信号位收敛运行与未读两信号
   const chatSessionId = chatSession?.id;
@@ -116,36 +120,55 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
         (s.sessionStates.get(chatSessionId)?.isLoading ?? false)
       : false
   );
+  const chatPreviewText = useSessionStore((s) =>
+    chatSessionId ? s.sessionPreviews[chatSessionId] : undefined
+  );
   const isChatOnStage =
     Boolean(chatSession) &&
-    currentSession?.id === chatSessionId &&
+    currentSessionId === chatSessionId &&
     activeNav === 'chat';
 
+  /** 角色列表重新获取会换一个角色对象，依赖只认角色 id，不因此重复拉取会话 */
   useEffect(() => {
-    if (currentAgent) {
-      loadSessions(currentAgent.id);
+    if (currentAgentId) {
+      loadSessions(currentAgentId);
     }
-  }, [currentAgent, loadSessions]);
+  }, [currentAgentId, loadSessions]);
 
   /** 切换到指定会话，并返回聊天视图 */
-  const handleSelectSession = async (id: string) => {
-    if (currentAgent) {
-      await switchSession(currentAgent.id, id);
-      setActiveNav('chat');
-    }
-  };
+  const handleSelectSession = useCallback(
+    async (id: string) => {
+      if (currentAgentId) {
+        await switchSession(currentAgentId, id);
+        setActiveNav('chat');
+      }
+    },
+    [currentAgentId, switchSession, setActiveNav]
+  );
 
-  const handleDeleteSession = async (id: string) => {
-    if (currentAgent) {
-      await deleteSessionById(currentAgent.id, id);
-    }
-  };
+  const handleDeleteSession = useCallback(
+    async (id: string) => {
+      if (currentAgentId) {
+        await deleteSessionById(currentAgentId, id);
+      }
+    },
+    [currentAgentId, deleteSessionById]
+  );
 
-  const handleRenameSession = async (id: string, title: string) => {
-    if (currentAgent) {
-      await updateSessionTitle(currentAgent.id, id, title);
-    }
-  };
+  const handleRenameSession = useCallback(
+    async (id: string, title: string) => {
+      if (currentAgentId) {
+        await updateSessionTitle(currentAgentId, id, title);
+      }
+    },
+    [currentAgentId, updateSessionTitle]
+  );
+
+  /** 会话条目的选中回调，经离开守卫后切换会话，引用稳定让条目的 memo 生效 */
+  const handleItemSelect = useCallback(
+    (id: string) => requestLeaveAgentEditor(() => handleSelectSession(id)),
+    [requestLeaveAgentEditor, handleSelectSession]
+  );
 
   /** 导航类点击在编辑期间经离开守卫，确认后才切 activeNav */
   const navigate = (nav: MainNav) =>
@@ -170,8 +193,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
 
   // 本地实时补丁优先，服务端 lastMessage 兜底，均无时显示占位文案
   const chatPreview =
-    (chatSession &&
-      (sessionPreviews[chatSession.id] || chatSession.lastMessage)) ||
+    (chatSession && (chatPreviewText || chatSession.lastMessage)) ||
     t('sessionSidebar.startChat');
 
   const emptyText = isCreating
@@ -239,12 +261,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
         {(chatSession || isCreating) && (
           <div className="pt-2">
             <button
-              onClick={() =>
-                chatSessionId &&
-                requestLeaveAgentEditor(() =>
-                  handleSelectSession(chatSessionId)
-                )
-              }
+              onClick={() => chatSessionId && handleItemSelect(chatSessionId)}
               disabled={isCreating}
               className={cn(
                 'w-full flex items-start gap-2.5 px-3 py-2 rounded-lg relative transition-colors disabled:opacity-50 disabled:pointer-events-none',
@@ -344,7 +361,7 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
         }}
       >
         <div className="pb-1">
-          {regularSessions.length === 0 ? (
+          {isCreating || regularSessions.length === 0 ? (
             <div className="px-8 py-3 text-caption text-muted-foreground">
               {emptyText}
             </div>
@@ -354,11 +371,9 @@ export const SessionSidebar: React.FC<SessionSidebarProps> = ({
                 key={session.id}
                 session={session}
                 isActive={
-                  currentSession?.id === session.id && activeNav === 'chat'
+                  currentSessionId === session.id && activeNav === 'chat'
                 }
-                onSelect={(id) =>
-                  requestLeaveAgentEditor(() => handleSelectSession(id))
-                }
+                onSelect={handleItemSelect}
                 onDelete={handleDeleteSession}
                 onRename={handleRenameSession}
               />
