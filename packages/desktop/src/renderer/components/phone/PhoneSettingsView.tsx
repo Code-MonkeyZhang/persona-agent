@@ -45,17 +45,17 @@ function SettingsRow({
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-3 py-3 text-left active:bg-black/[0.03]"
+      className="flex w-full items-center gap-3 px-3 py-3 text-left active:bg-black/[0.03]"
     >
       <span
         className={cn(
-          'w-[27px] h-[27px] rounded-lg flex items-center justify-center shrink-0',
+          'flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-lg',
           iconBg
         )}
       >
         {icon}
       </span>
-      <span className="flex-1 min-w-0 truncate text-[13px] text-foreground">
+      <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
         {label}
       </span>
       {value && (
@@ -65,11 +65,11 @@ function SettingsRow({
       )}
       {thumb && (
         <span
-          className="w-[22px] h-[38px] rounded-md border border-black/10 shrink-0"
+          className="h-[38px] w-[22px] shrink-0 rounded-md border border-black/10"
           style={{ background: thumb }}
         />
       )}
-      <ChevronRight className="w-4 h-4 text-muted-foreground/50 shrink-0" />
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
       <span className="sr-only">{t('phone.back')}</span>
     </button>
   );
@@ -115,25 +115,25 @@ export function PhoneSettingsView() {
   };
 
   return (
-    <div className="h-full flex flex-col bg-background">
+    <div className="flex h-full flex-col bg-background">
       <PhoneAppBar
         title={
           page === 'wallpaper' ? t('phone.wallpaper') : t('phone.settings')
         }
         tile={
-          <div className="w-6 h-6 rounded-[6px] shrink-0 flex items-center justify-center bg-[#f3f5f8] border border-[rgba(22,32,46,0.08)]">
-            <Settings className="w-[11px] h-[11px] text-[#5c6470]" />
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-[rgba(22,32,46,0.08)] bg-[#f3f5f8]">
+            <Settings className="h-[11px] w-[11px] text-[#5c6470]" />
           </div>
         }
         onBack={handleBack}
       />
 
-      <div className="relative flex-1 min-h-0">
+      <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0 overflow-y-auto">
           <div className="p-3.5">
-            <div className="rounded-xl border border-border bg-white overflow-hidden">
+            <div className="overflow-hidden rounded-xl border border-border bg-white">
               <SettingsRow
-                icon={<ImageIcon className="w-4 h-4 text-[#e8590c]" />}
+                icon={<ImageIcon className="h-4 w-4 text-[#e8590c]" />}
                 iconBg="bg-[#fff4e6]"
                 label={t('phone.wallpaper')}
                 value={currentName}
@@ -142,7 +142,7 @@ export function PhoneSettingsView() {
               />
               <div className="mx-3 border-t border-border/70" />
               <SettingsRow
-                icon={<LayoutGrid className="w-4 h-4 text-[#1971c2]" />}
+                icon={<LayoutGrid className="h-4 w-4 text-[#1971c2]" />}
                 iconBg="bg-[#e7f1ff]"
                 label={t('phone.resetLayout')}
                 value={t('phone.resetLayoutDesc')}

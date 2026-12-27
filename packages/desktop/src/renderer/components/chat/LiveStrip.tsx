@@ -4,10 +4,9 @@
  * 时间线三档浮在消息区上方不占布局，消息区高度恒定，行数据从消息流加运行缓冲推导不新增存储，中止的轮次不落盘，时间线上它没有发生过
  */
 
-import type { UIMessage } from '../../types/chat';
 import type { CompressionRecord } from '@persona/shared';
 import { useMemo, useState } from 'react';
-import { useChatStore } from '../../stores/chatStore';
+import { EMPTY_MESSAGES, useChatStore } from '../../stores/chatStore';
 import { Virtuoso } from 'react-virtuoso';
 import { CheckCircle, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,9 +17,6 @@ import { logger } from '../../lib/logger';
 
 /** 展开区时间线的高度上限，超出内部滚动 */
 const PANEL_MAX_H = 288;
-
-/** messages 选择器的稳定空数组，避免每次快照新建引用触发多余渲染 */
-const EMPTY_MESSAGES: UIMessage[] = [];
 
 /** 压缩记录选择器的稳定空数组，同 EMPTY_MESSAGES 的约定 */
 const EMPTY_RECORDS: CompressionRecord[] = [];
@@ -153,26 +149,26 @@ export function LiveStrip() {
   const idleFailed = idle?.failed ?? false;
 
   return (
-    <div className="absolute inset-x-0 top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border">
+    <div className="absolute inset-x-0 top-0 z-10 border-b border-border bg-background/80 backdrop-blur-md">
       {/* 行档高 h-9 加边线 1px 共 37px，MessageList 顶部留白常量按此预留，两边调整需同步 */}
       <div className="flex h-9 items-stretch">
         <button
           type="button"
           onClick={() => applyMode(mode === 'open' ? 'line' : 'open')}
           aria-expanded={mode === 'open'}
-          className="flex-1 min-w-0 flex items-center gap-2 px-4 hover:bg-muted/50 transition-colors"
+          className="flex min-w-0 flex-1 items-center gap-2 px-4 transition-colors hover:bg-muted/50"
         >
           {PhaseIcon ? (
             <PhaseIcon
-              className={`w-[13px] h-[13px] shrink-0 ${
+              className={`h-[13px] w-[13px] shrink-0 ${
                 comp?.failed ? 'text-[#d5392e]' : 'text-primary'
               }`}
             />
           ) : idleFailed ? null : (
-            <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
+            <CheckCircle className="h-4 w-4 shrink-0 text-green-500" />
           )}
           <span
-            className={`min-w-0 text-left text-caption truncate ${
+            className={`min-w-0 truncate text-left text-caption ${
               labelRed
                 ? 'font-semibold text-[#d5392e]'
                 : 'font-medium text-foreground'
@@ -190,16 +186,17 @@ export function LiveStrip() {
           type="button"
           onClick={() => applyMode('hair')}
           aria-label={t('live.collapse')}
-          className="flex items-center px-3 text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors"
+          className="flex items-center px-3 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
         >
-          <ChevronUp className="w-4 h-4" />
+          <ChevronUp className="h-4 w-4" />
         </button>
       </div>
       <div
         className="relative overflow-hidden transition-[max-height] duration-300 ease-out"
         style={{ maxHeight: mode === 'open' ? cappedPanelH : 0 }}
       >
-        {/* Virtuoso 虚拟化长会话只渲染可视行，followOutput 负责贴底跟随与上翻不拽，totalListHeightChanged 上报内容总高驱动收矮 */}
+        {/* Virtuoso 虚拟化长会话只渲染可视行，followOutput 负责贴底跟随与上翻不拽，totalListHeightChanged 上报内容总高驱动收矮
+            列表在收起时也保持挂载，点开就能看到已经渲染好的行。新挂载的列表不知道行高，要先估算末尾位置再量高度修正，这段时间面板是空白的 */}
         <Virtuoso
           data={rows}
           itemContent={(_, row) => <TimelineRow row={row} />}
@@ -238,15 +235,15 @@ function HairSeam({
       type="button"
       onClick={onRestore}
       aria-label={label}
-      className="block w-full relative h-5"
+      className="relative block h-5 w-full"
     >
       <span
-        className={`absolute left-1/2 top-1.5 -translate-x-1/2 w-[84px] h-1 rounded-full overflow-hidden ${
+        className={`absolute left-1/2 top-1.5 h-1 w-[84px] -translate-x-1/2 overflow-hidden rounded-full ${
           running ? 'bg-primary/15' : 'bg-muted-foreground/35'
         }`}
       >
         {running && (
-          <span className="absolute left-0 top-0 h-full w-2/5 bg-gradient-to-r from-transparent via-primary to-transparent animate-hair-sweep" />
+          <span className="absolute left-0 top-0 h-full w-2/5 animate-hair-sweep bg-gradient-to-r from-transparent via-primary to-transparent" />
         )}
       </span>
     </button>

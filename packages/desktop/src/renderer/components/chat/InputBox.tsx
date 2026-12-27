@@ -96,18 +96,18 @@ function AttachThumb({
           ref={ref}
           onClick={previewable ? open : undefined}
           className={cn(
-            'group relative w-16 h-16 rounded-lg overflow-hidden border border-border shrink-0',
+            'group relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border',
             previewable && 'cursor-zoom-in'
           )}
         >
           <img
             src={image.url}
             alt={image.name}
-            className="w-full h-full object-cover"
+            className="h-full w-full object-cover"
           />
           {image.status === 'uploading' && (
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <Loader2 className="h-4 w-4 animate-spin text-white" />
             </div>
           )}
           {image.status === 'error' && (
@@ -117,13 +117,13 @@ function AttachThumb({
                 onRetry(image.id);
               }}
               title={t('inputBox.retryUpload')}
-              className="absolute inset-0 bg-destructive/60 flex items-center justify-center"
+              className="absolute inset-0 flex items-center justify-center bg-destructive/60"
             >
-              <RotateCw className="w-4 h-4 text-white" />
+              <RotateCw className="h-4 w-4 text-white" />
             </button>
           )}
           <HoverDeleteButton
-            className="absolute top-0.5 right-0.5"
+            className="absolute right-0.5 top-0.5"
             onClick={(e) => {
               e.stopPropagation();
               onRemove(image.id);
@@ -152,40 +152,40 @@ function FileChip({
   return (
     <div
       className={cn(
-        'group relative flex w-56 h-16 items-center gap-2.5 rounded-lg border border-border bg-background pl-2 pr-3 shrink-0',
+        'group relative flex h-16 w-56 shrink-0 items-center gap-2.5 rounded-lg border border-border bg-background pl-2 pr-3',
         file.status === 'error' && 'border-destructive/40'
       )}
     >
       <div
         className={cn(
-          'w-10 h-10 rounded-md flex items-center justify-center shrink-0',
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-md',
           preset.iconClassName
         )}
       >
-        <Icon className="w-5 h-5" />
+        <Icon className="h-5 w-5" />
       </div>
       <div className="min-w-0 flex-1" title={file.name}>
-        <div className="text-caption font-medium truncate">{file.name}</div>
+        <div className="truncate text-caption font-medium">{file.name}</div>
         <div className="text-micro text-muted-foreground">
           {fileExtOf(file.name)} · {formatFileSize(file.bytes)}
         </div>
       </div>
       {file.status === 'uploading' && (
-        <div className="absolute inset-0 rounded-lg bg-background/60 flex items-center justify-center">
-          <Loader2 className="w-4 h-4 text-muted-foreground animate-spin" />
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/60">
+          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       )}
       {file.status === 'error' && (
         <button
           onClick={() => onRetry(file.id)}
           title={t('inputBox.retryUpload')}
-          className="absolute inset-0 rounded-lg bg-destructive/10 flex items-center justify-center"
+          className="absolute inset-0 flex items-center justify-center rounded-lg bg-destructive/10"
         >
-          <RotateCw className="w-4 h-4 text-destructive" />
+          <RotateCw className="h-4 w-4 text-destructive" />
         </button>
       )}
       <HoverDeleteButton
-        className="absolute -top-1.5 -right-1.5"
+        className="absolute -right-1.5 -top-1.5"
         onClick={(e) => {
           e.stopPropagation();
           onRemove(file.id);
@@ -209,14 +209,14 @@ function LongTextChip({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="group relative flex w-56 h-16 items-center rounded-lg border border-border bg-background pl-2 pr-3 shrink-0">
+    <div className="group relative flex h-16 w-56 shrink-0 items-center rounded-lg border border-border bg-background pl-2 pr-3">
       <button
         type="button"
         onClick={() => onPreview(draft.id)}
         className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
       >
-        <span className="w-10 h-10 rounded-md bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-          <FileText className="w-5 h-5" />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-700">
+          <FileText className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1 truncate text-caption font-medium">
           {longTextTitle(draft.text, t('inputBox.pastedTextName'))}
@@ -224,7 +224,7 @@ function LongTextChip({
       </button>
       <HoverDeleteButton
         variant="light"
-        className="absolute top-0.5 right-0.5"
+        className="absolute right-0.5 top-0.5"
         onClick={() => onRemove(draft.id)}
       />
     </div>
@@ -360,7 +360,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     return (
       <div className="px-4 pb-4">
         {/* 输入框容器：常驻激活态，白底加淡描边，不随焦点切换 */}
-        <div className="relative flex flex-col rounded-[24px] ring-1 ring-foreground/20 bg-background shadow-none">
+        <div className="relative flex flex-col rounded-[24px] bg-background shadow-none ring-1 ring-foreground/20">
           {/* 非视觉模型遇图片草稿的黄色横幅，替换发生在请求侧 */}
           {modelNoVision && hasImageDraft && (
             <div className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-caption text-amber-800">
@@ -416,7 +416,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   : t('inputBox.placeholder')
               }
               rows={1}
-              className="w-full bg-transparent resize-none focus:outline-none text-content text-foreground placeholder:text-placeholder min-h-[30px] disabled:cursor-not-allowed"
+              className="min-h-[30px] w-full resize-none bg-transparent text-content text-foreground placeholder:text-placeholder focus:outline-none disabled:cursor-not-allowed"
               style={{ maxHeight: '200px' }}
             />
           </div>
@@ -429,7 +429,7 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                 title={t('inputBox.addAttachment')}
                 variant="ghost"
                 size="icon"
-                className="rounded-lg text-muted-foreground hover:bg-muted duration-150"
+                className="rounded-lg text-muted-foreground duration-150 hover:bg-muted"
               >
                 <Plus size={18} />
               </Button>
@@ -468,9 +468,9 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   onClick={() => onAbort?.()}
                   title={t('inputBox.stopGeneration')}
                   size="icon"
-                  className="rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-all duration-200"
+                  className="rounded-lg bg-destructive/10 text-destructive transition-all duration-200 hover:bg-destructive/20"
                 >
-                  <Square className="w-3 h-3 fill-current" />
+                  <Square className="h-3 w-3 fill-current" />
                 </Button>
               )}
               <Button
@@ -486,11 +486,11 @@ export const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   'rounded-lg transition-all duration-200 disabled:pointer-events-auto',
                   canSend
                     ? 'active:scale-95'
-                    : 'bg-muted/50 text-muted-foreground/40 cursor-not-allowed'
+                    : 'cursor-not-allowed bg-muted/50 text-muted-foreground/40'
                 )}
               >
                 <svg
-                  className="w-4 h-4"
+                  className="h-4 w-4"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"

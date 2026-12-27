@@ -115,7 +115,7 @@ export function MemoryPage() {
   }, [entries, filter, search]);
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full flex-col">
       {/* 固定页头：标题与新增，高度与会话侧栏头部一致 */}
       <PageHeader
         icon={BookHeart}
@@ -135,7 +135,7 @@ export function MemoryPage() {
       <div className="shrink-0 px-6 pt-4">
         <div className="mx-auto flex max-w-3xl flex-col gap-3">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -153,7 +153,7 @@ export function MemoryPage() {
                   className={cn(
                     'rounded-lg px-3 py-1.5 text-caption transition-colors',
                     filter === value
-                      ? 'bg-muted text-foreground font-medium'
+                      ? 'bg-muted font-medium text-foreground'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -161,7 +161,7 @@ export function MemoryPage() {
                 </button>
               ))}
             </div>
-            <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-caption tabular-nums text-muted-foreground">
               {t('memory.countShort', { count: entries.length })}
             </span>
           </div>
@@ -169,7 +169,7 @@ export function MemoryPage() {
       </div>
 
       {/* 滚动正文：折叠卡片流 */}
-      <div className="flex-1 overflow-y-auto px-6 pt-3 pb-4">
+      <div className="flex-1 overflow-y-auto px-6 pb-4 pt-3">
         <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
           {draftOpen && (
             <MemoryCard

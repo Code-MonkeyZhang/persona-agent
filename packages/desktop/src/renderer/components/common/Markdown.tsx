@@ -14,6 +14,19 @@ import { CopyButton, MINI_COPIED_DURATION_MS } from '../ui/CopyButton';
 /** 代码块超过该行数时默认折叠 */
 const COLLAPSE_THRESHOLD = 7;
 
+/**
+ * 高亮的转换函数只在模块加载时创建一次，整个应用共用一份语法注册表
+ * rehype-highlight 在挂载时创建 lowlight 实例并注册 common 的全部语法
+ * react-markdown 每次渲染都重建处理管线，直接把插件放进 rehypePlugins 会让每次渲染重复注册
+ * 所以先取好转换函数，挂载函数每次都交回同一个
+ */
+const highlightTransform = rehypeHighlight();
+const sharedHighlight = () => highlightTransform;
+
+/** 插件数组放模块级，引用稳定 */
+const REMARK_PLUGINS = [remarkGfm];
+const REHYPE_PLUGINS = [sharedHighlight];
+
 function getLangName(lang: string): string {
   if (!lang) return 'code';
   const map: Record<string, string> = {
@@ -68,9 +81,9 @@ function CodeBlock({ lang, code, highlightElement }: CodeBlockProps) {
               }
             >
               {collapsed ? (
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="h-3.5 w-3.5" />
               ) : (
-                <ChevronUp className="w-3.5 h-3.5" />
+                <ChevronUp className="h-3.5 w-3.5" />
               )}
               <span>
                 {collapsed ? t('codeBlock.expand') : t('codeBlock.collapse')}
@@ -85,9 +98,9 @@ function CodeBlock({ lang, code, highlightElement }: CodeBlockProps) {
             {(copied) => (
               <>
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-green-500" />
+                  <Check className="h-3.5 w-3.5 text-green-500" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5" />
+                  <Copy className="h-3.5 w-3.5" />
                 )}
                 <span>
                   {copied ? t('codeBlock.copied') : t('codeBlock.copy')}
@@ -107,7 +120,7 @@ function CodeBlock({ lang, code, highlightElement }: CodeBlockProps) {
           onClick={() => setCollapsed(false)}
           className="code-block-expand-overlay"
         >
-          <ChevronDown className="w-4 h-4" />
+          <ChevronDown className="h-4 w-4" />
           <span>{t('codeBlock.expandAllLines', { count: lineCount })}</span>
         </button>
       )}
@@ -220,7 +233,7 @@ export function Markdown({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="text-blue-600 hover:text-blue-800 underline underline-offset-2"
+            className="text-blue-600 underline underline-offset-2 hover:text-blue-800"
             {...props}
           >
             {children}
@@ -241,8 +254,8 @@ export function Markdown({
   return (
     <div className={cn('msg-content break-words', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight]}
+        remarkPlugins={REMARK_PLUGINS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={components as never}
       >
         {content}

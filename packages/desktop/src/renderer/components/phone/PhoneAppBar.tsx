@@ -38,21 +38,21 @@ export function PhoneAppBar({
   const pill = (
     <>
       {tile}
-      <span className="text-[13px] font-semibold text-[#16202e] truncate">
+      <span className="truncate text-[13px] font-semibold text-[#16202e]">
         {title}
       </span>
     </>
   );
 
   return (
-    <div className="shrink-0 bg-background border-b border-border">
-      <div className="grid grid-cols-[34px_1fr_34px] items-center px-3 pt-2 pb-2">
+    <div className="shrink-0 border-b border-border bg-background">
+      <div className="grid grid-cols-[34px_1fr_34px] items-center px-3 pb-2 pt-2">
         <button
           onClick={onBack}
           title={t('phone.back')}
-          className="w-[34px] h-[34px] rounded-full bg-[rgba(20,30,40,0.65)] flex items-center justify-center text-white hover:opacity-85 transition-opacity"
+          className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[rgba(20,30,40,0.65)] text-white transition-opacity hover:opacity-85"
         >
-          <ChevronLeft className="w-[22px] h-[22px]" />
+          <ChevronLeft className="h-[22px] w-[22px]" />
         </button>
         {onTitleClick ? (
           <button

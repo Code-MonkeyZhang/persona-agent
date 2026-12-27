@@ -21,15 +21,54 @@
 
 ---
 
+## ✨ 核心亮点
+
+- **创建属于自己的AI角色，聊天和立绘界面自由切换**：自由定制多位角色的性格、立绘、对话背景和专属声线。可以随时在经典的聊天软件界面和立绘界面中切换。角色会根据对话情绪自动切换表情并开口回应；
+- **全平台原生 App，无需繁琐配置**：不需要配置环境和敲命令行，也不用自己折腾网页前端。在 macOS 和 Windows 下载安装包一键安装，首次启动自带新手引导，小白也能几分钟上手。
+- **手机远程连接，随时随地伴你左右**：提供原生 iOS（App Store）和 Android（APK）客户端，扫码即可配对你的桌面端，不受局域网限制。掏出手机就能随时接着聊，消息和状态多端实时同步。
+- **支持长期记忆和自动上下文管理**：采用独立的人设上下文和长期记忆系统，配有可视化记忆管理页，可随时编辑记忆。
+- **真正能干活的扩展工具生态，让TA介入你的日常**：除了正常聊天，角色还能直接介入日常事务，接入网易云音乐给你放歌切歌、连接 Notion 和 GitHub 处理笔记与代码。内置 Agent 商城涵盖角色模板、Skill、MCP 工具和 Agent App，全部支持一键安装，不用手动改配置文件。
+
+## 🖥️ 桌面端App
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/preview-1.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-2.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-3.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-4.jpg" width="540" />
+    </td>
+  </tr>
+</table>
+
+## 📱 手机端App
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/mobile-preview-1.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-2.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-3.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-4.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-5.png" width="255" />
+    </td>
+  </tr>
+</table>
+
+## 🧸 桌宠模式
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/pet-preview-1.jpg" width="356" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-2.jpg" width="370" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-3.jpg" width="396" />
+    </td>
+  </tr>
+</table>
+
 ## 📢 最近更新
 
-- **2026-12-18 `v1.22.5`**：聊天输入框粘贴长文本时自动折叠成草稿卡片；手机面板可拖到覆盖聊天区并一键切回，标题胶囊可直接在系统浏览器打开手机 App；陪伴立绘的姿态改为每回合随情绪切换；记忆、定时任务、工具、技能四页统一页头；模型目录同步到 pi-ai 1.10.0，加入 GPT-6.3 Astra 与 MiniMax-M4，同时移除上游已下线的 82 个型号，选中这些型号的 Agent 需要重新选择模型；修复 Windows 上拖动小窗越拖越大、小窗恢复位置跑到别的显示器、IPv6 网络下 Notion 等远程 MCP 连接卡满 60 秒与商城清单加载超时的问题。
-- **2026-12-06 `v1.22.0`**：桌面端新增定时任务，给 Agent 设好提示词、模型与时间，到点自动在目标会话里执行，可一次性或按天、周、月重复；小窗新增右键菜单与置顶设置，托盘菜单同步调整，应用会记住小窗的开关。
-- **2026-12-05 `v1.21.0`**：桌面端新增小窗模式，透明小窗里放着当前 Agent 的立绘、最新回复和输入框，可拖动缩放，托盘菜单可开关；首次启动换成五页引导，密钥可跳过，初始角色改为大肥鱼与 D老师；Agent 可不设默认模型，编辑器加离开守卫。
+- **2026-12-27 `v1.23.0`**：桌面端新增内置浏览器，Agent 能打开网页、点击、输入和截图，舞台面板的浏览器页可实时查看；聊天渲染性能优化，长会话下更流畅；修复 Intel 版安装包无法启动的问题。
+- **2026-12-18 `v1.22.5`**：聊天输入框粘贴长文本自动折叠成草稿卡片，模型目录移除 82 个已下线型号，用到这些型号的 Agent 需重选模型；修复若干问题。
+- **2026-12-06 `v1.22.0`**：桌面端新增定时任务，Agent 到点自动在目标会话里执行。
 
 <details>
 <summary>更新历史</summary>
 
+- **2026-12-05 `v1.21.0`**：桌面端新增小窗模式，透明小窗常驻当前 Agent 的立绘与对话。
 - **2026-11-30 `v1.20.3`**：模型目录加入 GLM-5.4 与 MiniMax-M3.1-Flash。
 - **2026-11-30 `v1.20.2`**：应用内自动更新重做，定时检查、睡醒补查与就绪恢复，更新状态收进主进程，右下角的更新卡片带两处绿点。
 - **2026-11-18 `v1.20.0`**：长期记忆配套记忆管理页，上下文自动压缩与余量显示，聊天直发图片与文件；运行状态跨端广播，工具页重写，内置中英双语手册。
@@ -44,47 +83,6 @@
 </details>
 
 → [查看完整发版历史](https://github.com/Code-MonkeyZhang/persona-agent/releases)
-
-## 🖥️ 桌面端App
-
-<table>
-  <tr>
-    <td><img src="assets/preview-1.jpg" width="360" /></td>
-    <td><img src="assets/preview-2.jpg" width="360" /></td>
-    <td><img src="assets/preview-3.jpg" width="360" /></td>
-    <td><img src="assets/preview-4.jpg" width="360" /></td>
-  </tr>
-</table>
-
-## 📱 手机端App
-
-<table>
-  <tr>
-    <td><img src="assets/mobile-preview-1.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-2.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-3.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-4.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-5.png" width="230" /></td>
-  </tr>
-</table>
-
-## 🧸 桌宠模式
-
-<table>
-  <tr>
-    <td><img src="assets/pet-preview-1.jpg" width="205" height="320" /></td>
-    <td><img src="assets/pet-preview-2.jpg" width="190" height="320" /></td>
-    <td><img src="assets/pet-preview-3.jpg" width="230" height="320" /></td>
-  </tr>
-</table>
-
-## ✨ 核心亮点
-
-- **创建属于自己的AI角色，聊天和立绘界面自由切换**：自由定制多位角色的性格、立绘、对话背景和专属声线。可以随时在经典的聊天软件界面和立绘界面中切换。角色会根据对话情绪自动切换表情并开口回应；
-- **全平台原生 App，无需繁琐配置**：不需要配置环境和敲命令行，也不用自己折腾网页前端。在 macOS 和 Windows 下载安装包一键安装，首次启动自带新手引导，小白也能几分钟上手。
-- **手机远程连接，随时随地伴你左右**：提供原生 iOS（App Store）和 Android（APK）客户端，扫码即可配对你的桌面端，不受局域网限制。掏出手机就能随时接着聊，消息和状态多端实时同步。
-- **支持长期记忆和自动上下文管理**：采用独立的人设上下文和长期记忆系统，配有可视化记忆管理页，可随时编辑记忆。
-- **真正能干活的扩展工具生态，让TA介入你的日常**：除了正常聊天，角色还能直接介入日常事务，接入网易云音乐给你放歌切歌、连接 Notion 和 GitHub 处理笔记与代码。内置 Agent 商城涵盖角色模板、Skill、MCP 工具和 Agent App，全部支持一键安装，不用手动改配置文件。
 
 ## 🚀 快速开始
 

@@ -43,7 +43,7 @@ export const EnvironmentCard: React.FC = () => {
 
 const ReadyMark: React.FC<{ label: string }> = ({ label }) => (
   <div className="flex items-center gap-1.5 text-green-500">
-    <CheckCircle className="w-4 h-4" />
+    <CheckCircle className="h-4 w-4" />
     <span className="text-body">{label}</span>
   </div>
 );
@@ -96,13 +96,13 @@ const GitBashRow: React.FC = () => {
       {status === 'ready' && <ReadyMark label={t('config.gitBashReady')} />}
       {status === 'missing' && (
         <div className="flex items-center gap-1.5 text-orange-500">
-          <AlertCircle className="w-4 h-4" />
+          <AlertCircle className="h-4 w-4" />
           <span className="text-body">{t('config.gitBashMissing')}</span>
           <ActionButton
             variant="outline"
             onClick={() => window.api?.openExternal(GIT_BASH_DOWNLOAD_URL)}
           >
-            <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+            <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
             {t('config.gitBashDownload')}
           </ActionButton>
         </div>
@@ -154,10 +154,10 @@ function InstallProgress({ install }: { install: RuntimeInstallState }) {
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between text-caption">
         <span className="text-muted-foreground">{stepLabel}</span>
-        <span className="text-foreground tabular-nums">{percent}%</span>
+        <span className="tabular-nums text-foreground">{percent}%</span>
       </div>
       <UpdateProgress progress={percent} />
-      <div className="text-micro text-muted-foreground tabular-nums">
+      <div className="text-micro tabular-nums text-muted-foreground">
         {formatMb(install.received)} / {formatMb(install.total)}
       </div>
     </div>
@@ -182,7 +182,7 @@ const UvRow: React.FC = () => {
    */
   const desc = failedKind ? (
     <span className="flex items-start gap-1.5">
-      <AlertCircle className="w-4 h-4 mt-px flex-none" />
+      <AlertCircle className="mt-px h-4 w-4 flex-none" />
       {t(FAILED_KEY[failedKind])}
     </span>
   ) : undefined;
@@ -201,7 +201,7 @@ const UvRow: React.FC = () => {
             variant="outline"
             onClick={() => void start()}
             loading={state === 'installing'}
-            icon={<Download className="w-3.5 h-3.5" />}
+            icon={<Download className="h-3.5 w-3.5" />}
             className="disabled:opacity-100"
           >
             {t('config.uvDownload')}
@@ -209,7 +209,7 @@ const UvRow: React.FC = () => {
         )}
         {state === 'missing' && failedKind && (
           <ActionButton variant="outline" onClick={() => void start()}>
-            <RotateCw className="w-3.5 h-3.5 mr-1.5" />
+            <RotateCw className="mr-1.5 h-3.5 w-3.5" />
             {t('config.uvRetry')}
           </ActionButton>
         )}

@@ -65,13 +65,13 @@ export const ModelConfigCard: React.FC<ModelConfigCardProps> = ({
           <LabelWithTooltip
             label={t('agentEditor.systemPrompt')}
             tooltip={t('agentEditor.systemPromptTooltip')}
-            className="text-content font-bold min-h-[32px] mb-2"
+            className="mb-2 min-h-[32px] text-content font-bold"
           />
           <Textarea
             value={systemPrompt}
             onChange={(e) => onSystemPromptChange(e.target.value)}
             placeholder={t('agentEditor.systemPromptPlaceholder')}
-            className="min-h-[360px] rounded-lg text-body resize-y"
+            className="min-h-[360px] resize-y rounded-lg text-body"
           />
         </div>
       </div>

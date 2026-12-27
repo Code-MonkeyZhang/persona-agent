@@ -21,6 +21,7 @@ import type {
   ToolCall,
   ContentBlock,
   FileContent,
+  ToolResultImage,
 } from '../schema/index.js';
 import type { Tool } from '../tools/index.js';
 import { getAttachment } from '../server/services/attachment-store.js';
@@ -52,11 +53,13 @@ function formatFileHandle(block: FileContent): string {
 
 /**
  * - 文本块直映射
- * - 图片块按哈希读附件仓转 base64，仓里的字节即客户端压缩后的最终产物
+ * - 图片块按哈希读附件仓转 base64，仓里的字节即客户端压缩后的最终产物，用户上传的图片与工具结果里的图片引用走同一条路
  * - 文件块投影为句柄文本，模型经 built_in_files__read_file 按路径读取
  * - 图片未命中或登记格式非图片时降级为占位文本，不打断整轮
  */
-function convertContentBlock(block: ContentBlock): TextContent | ImageContent {
+function convertContentBlock(
+  block: ContentBlock | ToolResultImage
+): TextContent | ImageContent {
   if (block.type === 'text') {
     return { type: 'text', text: block.text };
   }
@@ -198,7 +201,11 @@ function convertMessages(messages: Message[]): PiAiMessage[] {
               role: 'toolResult',
               toolCallId: tc.id,
               toolName: tc.function.name,
-              content: [{ type: 'text', text: tc.toolResult.content }],
+              // 文本之后按序接上工具带回的图片，没有图片时只有文本块
+              content: [
+                { type: 'text', text: tc.toolResult.content },
+                ...(tc.toolResult.images ?? []).map(convertContentBlock),
+              ],
               isError: tc.toolResult.isError,
               timestamp: Date.now(),
             };

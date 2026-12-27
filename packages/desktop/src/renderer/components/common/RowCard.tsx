@@ -42,7 +42,7 @@ export function RowCard({
       )}
     >
       {selected && (
-        <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 bg-primary rounded-r" />
+        <span className="absolute bottom-1.5 left-0 top-1.5 w-0.5 rounded-r bg-primary" />
       )}
       {leading}
       <div className="min-w-0 flex-1">

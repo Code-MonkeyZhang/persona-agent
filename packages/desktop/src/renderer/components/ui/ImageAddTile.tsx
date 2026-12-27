@@ -26,11 +26,11 @@ export const ImageAddTile: React.FC<ImageAddTileProps> = ({
   return (
     <>
       <div
-        className="shrink-0 rounded-lg border border-dashed border-border bg-muted flex items-center justify-center cursor-pointer hover:border-muted-foreground transition-colors"
+        className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-dashed border-border bg-muted transition-colors hover:border-muted-foreground"
         style={{ width, height }}
         onClick={() => inputRef.current?.click()}
       >
-        <Plus className="w-5 h-5 text-muted-foreground" />
+        <Plus className="h-5 w-5 text-muted-foreground" />
       </div>
       <input
         ref={inputRef}

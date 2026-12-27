@@ -5,6 +5,7 @@
  * 主布局内部由 viewStore.activeNav 切换右侧内容区，一共六个视图，分别是 chat、agent-settings、memory、tasks、tools、skills。
  * Session 栏的折叠状态由 viewStore.sessionSidebarCollapsed 管理，折叠开关在 TitleBar 上。
  * 聊天与手机预览屏住在舞台这一层 Group 里，舞台是 Session 栏以右的区域。手机预览屏可以盖住聊天，盖住与让位的开关在 TitleBar 上，接线在 usePhonePanelLayout。
+ * 舞台面板分小手机与浏览器两页，两页常驻挂载，显示哪一页由 useShownPhonePanelPage 决定，连着别的主机时只显示小手机。
  */
 import {
   useCallback,
@@ -35,6 +36,7 @@ import { MarketplaceView } from './components/marketplace/MarketplaceView';
 import { CompanionContent } from './components/companion/CompanionContent';
 import { CompanionReplyBubble } from './components/companion/CompanionReplyBubble';
 import { PhonePanel } from './components/phone/PhonePanel';
+import { BrowserPage } from './components/browser/BrowserPage';
 import { LandingView } from './components/landing/LandingView';
 import {
   Group,
@@ -45,7 +47,7 @@ import {
 } from './components/common/resizable';
 import { ToastContainer } from './components/Toast';
 import { WebSocketProvider } from './components/WebSocketProvider';
-import { useChatStore } from './stores/chatStore';
+import { EMPTY_MESSAGES, useChatStore } from './stores/chatStore';
 import { useChatDrop } from './hooks/useChatDrop';
 import { usePhonePanelLayout } from './hooks/usePhonePanelLayout';
 import { DropOverlay } from './components/chat/DropOverlay';
@@ -60,10 +62,16 @@ import { useSettingsStore } from './stores/settingsStore';
 import {
   SESSION_SIDEBAR_MAX_PX,
   SESSION_SIDEBAR_MIN_PERCENT,
+  useShownPhonePanelPage,
   useViewStore,
 } from './stores/viewStore';
+import {
+  useBrowserOcclusion,
+  useBrowserStore,
+  useBrowserSync,
+} from './stores/browserStore';
 import { useTunnelStore } from './stores/tunnelStore';
-import { useConnectionStore } from './stores/connectionStore';
+import { remoteOf, useConnectionStore } from './stores/connectionStore';
 import { PHONE_PANEL_MIN_PX } from './lib/phonePanelLayout';
 import { logger } from './lib/logger';
 import { cn } from './lib/utils';
@@ -90,6 +98,7 @@ const overlayViews = {
  * 视图覆盖层：非 chat 视图与启动引导在内容区之上的宿主。
  * 绝对定位盖满内容区，不透明背景隔离底层视觉，挂载时接管焦点。
  * inert 为真时阻断焦点与读屏，引导盖在设置页上时设置页那一层用它。
+ * 它盖不住浏览器页的原生视图，浏览器页开着时先报遮盖，等主进程把原生视图换成定帧再上屏。
  */
 function ViewLayer({
   children,
@@ -99,10 +108,14 @@ function ViewLayer({
   inert?: boolean;
 }) {
   const layerRef = useRef<HTMLDivElement>(null);
+  useBrowserOcclusion();
+  /** 主进程还没回话，图层先不上屏，否则原生视图会露在图层上面一瞬 */
+  const waiting = useBrowserStore((s) => s.cover === 'covering');
 
   useEffect(() => {
-    layerRef.current?.focus();
-  }, []);
+    // 隐藏着的元素拿不到焦点，上屏那一刻再接
+    if (!waiting) layerRef.current?.focus();
+  }, [waiting]);
 
   /** React 18 不支持布尔 inert 属性，经 ref 直接写 DOM 属性 */
   useEffect(() => {
@@ -117,6 +130,7 @@ function ViewLayer({
       tabIndex={-1}
       data-view-layer
       className="absolute inset-0 z-30 bg-background outline-none"
+      style={waiting ? { visibility: 'hidden' } : undefined}
     >
       {children}
     </div>
@@ -133,6 +147,7 @@ function AppContent() {
   const phonePanelCollapsed = useViewStore((s) => s.phonePanelCollapsed);
   const phonePanelSize = useViewStore((s) => s.phonePanelSize);
   const phonePanelCover = useViewStore((s) => s.phonePanelCover);
+  const shownPage = useShownPhonePanelPage();
   const sessionSidebarCollapsed = useViewStore(
     (s) => s.sessionSidebarCollapsed
   );
@@ -152,6 +167,9 @@ function AppContent() {
     onSeparatorPointerDown,
   } = usePhonePanelLayout();
   const chatHostRef = useRef<HTMLDivElement>(null);
+
+  // 把浏览器页接到主进程的状态上，TitleBar 的 chip 与浏览器页都读同一份镜像
+  useBrowserSync();
 
   /** 盖住时聊天宽度为零，照基座被覆盖时的做法写 inert，阻断键盘焦点与读屏进入 */
   useEffect(() => {
@@ -339,11 +357,20 @@ function AppContent() {
   }, [companionVisible]);
 
   const currentSessionId = useChatStore((s) => s.currentSessionId);
-  const currentSessionState = useChatStore((s) =>
-    currentSessionId ? s.sessionStates.get(currentSessionId) : undefined
+  /**
+   * 只订阅消息数组与加载标记
+   * 步骤事件只换时间线的运行状态，这两个值不变，根组件就不跟着每个步骤事件重渲染整棵树
+   */
+  const messages = useChatStore((s) =>
+    currentSessionId
+      ? (s.sessionStates.get(currentSessionId)?.messages ?? EMPTY_MESSAGES)
+      : EMPTY_MESSAGES
   );
-  const messages = currentSessionState?.messages ?? [];
-  const isLoading = currentSessionState?.isLoading ?? false;
+  const isLoading = useChatStore((s) =>
+    currentSessionId
+      ? (s.sessionStates.get(currentSessionId)?.isLoading ?? false)
+      : false
+  );
 
   const connectionStatus = useChatStore((s) => s.connectionStatus);
   const sendMessage = useChatStore((s) => s.sendMessage);
@@ -362,16 +389,22 @@ function AppContent() {
     onDropFiles: (files) => inputBoxRef.current?.addDroppedFiles(files),
   });
 
-  const {
-    currentSession,
-    createNewSession,
-    convertSessionMessages,
-    loadSessions,
-  } = useSessionStore();
+  /** 三个 store 都按字段订阅，动作函数引用恒定，列表与配置的重取不让根组件跟着重渲染 */
+  const currentSession = useSessionStore((s) => s.currentSession);
+  const createNewSession = useSessionStore((s) => s.createNewSession);
+  const convertSessionMessages = useSessionStore(
+    (s) => s.convertSessionMessages
+  );
+  const loadSessions = useSessionStore((s) => s.loadSessions);
 
-  const { loadAgents, currentAgent, deleteAgentById, switchAgent } =
-    useAgentStore();
-  const { providers, loadProviders } = useProviderStore();
+  const loadAgents = useAgentStore((s) => s.loadAgents);
+  const currentAgent = useAgentStore((s) => s.currentAgent);
+  const deleteAgentById = useAgentStore((s) => s.deleteAgentById);
+  const switchAgent = useAgentStore((s) => s.switchAgent);
+  const providers = useProviderStore((s) => s.providers);
+  const loadProviders = useProviderStore((s) => s.loadProviders);
+  /** 副作用与回调只认角色 id，角色列表重新获取换一个角色对象时它们不重新触发 */
+  const currentAgentId = currentAgent?.id;
 
   const handleDeleteAgent = async (id: string) => {
     await deleteAgentById(id);
@@ -406,9 +439,7 @@ function AppContent() {
   const connectionSnapshot = useConnectionStore((s) => s.snapshot);
   useEffect(() => {
     if (connectionStatus !== 'connected' || !connectionSnapshot) return;
-    const isLocal =
-      connectionSnapshot.current.hostId === connectionSnapshot.local.hostId;
-    if (!isLocal) return;
+    if (remoteOf(connectionSnapshot)) return;
     let cancelled = false;
     void getSeedStatus()
       .then((status) => {
@@ -451,11 +482,11 @@ function AppContent() {
   };
 
   useEffect(() => {
-    if (currentAgent) {
+    if (currentAgentId) {
       // 读本地缓存即时渲染，同步引擎联网后经缓存更新事件刷新
-      loadSessions(currentAgent.id);
+      loadSessions(currentAgentId);
     }
-  }, [currentAgent, loadSessions]);
+  }, [currentAgentId, loadSessions]);
 
   useEffect(() => {
     if (connectionStatus === 'connected') {
@@ -469,13 +500,14 @@ function AppContent() {
     logger.info(
       `[App] agent context: ${currentAgent?.id ?? 'none'}, draft cleared`
     );
-  }, [currentAgent?.id, clearPendingDraft]);
+  }, [currentAgentId, clearPendingDraft]);
 
   const activeSessionId = currentSession?.id ?? null;
 
   /**
    * session 切换时更新 currentSessionId 指针并按需加载历史消息。
    * 已在 sessionStates Map 中存在的 session 直接复用，无需重新加载。
+   * 角色列表重新获取只换角色对象的引用，依赖收窄到角色 id，不因此重发订阅。
    */
   useEffect(() => {
     const session = useSessionStore.getState().currentSession;
@@ -505,10 +537,10 @@ function AppContent() {
       chatStore.subscribeSession(session.id);
     } else {
       chatStore.setCurrentSessionId(null);
-      setAgentId(currentAgent?.id ?? null);
+      setAgentId(currentAgentId ?? null);
       usePerformanceStore.getState().restore('default');
     }
-  }, [activeSessionId, currentAgent, setAgentId, convertSessionMessages]);
+  }, [activeSessionId, currentAgentId, setAgentId, convertSessionMessages]);
 
   /**
    * 前台会话的未读上报。
@@ -657,11 +689,11 @@ function AppContent() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
+    <div className="flex h-full flex-col overflow-hidden bg-background">
       <TitleBar />
-      <div className="flex-1 flex overflow-hidden min-h-0">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <AgentSidebar />
-        <div className="relative flex-1 flex min-h-0 min-w-0">
+        <div className="relative flex min-h-0 min-w-0 flex-1">
           {/* 基座层：三栏常驻挂载，覆盖期间布局尺寸保持真实值，仅被盖住不卸载 */}
           <div
             ref={baseHostRef}
@@ -672,7 +704,7 @@ function AppContent() {
               orientation="horizontal"
               elementRef={rowElementRef}
               className={cn(
-                'flex-1 min-w-0',
+                'min-w-0 flex-1',
                 (sessionAnimating || phoneAnimating) && 'panels-animating'
               )}
               onLayoutChanged={handleLayoutChanged}
@@ -712,9 +744,9 @@ function AppContent() {
                   >
                     <div ref={chatHostRef} className="h-full overflow-hidden">
                       {activeNav === 'chat' && (
-                        <div className="h-full flex flex-col">
+                        <div className="flex h-full flex-col">
                           <Header />
-                          <div className="flex-1 min-h-0 relative">
+                          <div className="relative min-h-0 flex-1">
                             {/* 双 pane 横向滑动容器，整屏滑动同一时间只看到一个 pane */}
                             <div className="absolute inset-0 overflow-hidden">
                               <motion.div
@@ -727,7 +759,7 @@ function AppContent() {
                               >
                                 {/* Pane 1: 聊天列表，时间线挂进 pane 内随滑动一起退场，陪伴态顶部不悬条 */}
                                 <div
-                                  className="relative w-1/2 h-full flex flex-col min-h-0"
+                                  className="relative flex h-full min-h-0 w-1/2 flex-col"
                                   {...bindDrop()}
                                 >
                                   {/* 顶栏时间线浮层，浮在聊天 pane 消息区上方不占布局，输入浮层保持更高层级 */}
@@ -744,7 +776,7 @@ function AppContent() {
                                   />
                                 </div>
                                 {/* Pane 2: 陪伴展示 */}
-                                <div className="w-1/2 h-full">
+                                <div className="h-full w-1/2">
                                   <CompanionContent agent={currentAgent} />
                                 </div>
                               </motion.div>
@@ -818,7 +850,13 @@ function AppContent() {
                     collapsible
                     panelRef={phonePanelRef}
                   >
-                    <PhonePanel />
+                    {/* 两页都常驻挂载，不是当前显示的页时隐藏，小手机里的 Agent App 不因换页重载 */}
+                    <div className="h-full" hidden={shownPage !== 'phone'}>
+                      <PhonePanel />
+                    </div>
+                    <div className="h-full" hidden={shownPage !== 'browser'}>
+                      <BrowserPage />
+                    </div>
                   </Panel>
                 </Group>
               </Panel>

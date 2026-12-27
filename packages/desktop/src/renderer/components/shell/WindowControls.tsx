@@ -44,7 +44,7 @@ const LightButton = ({
 
   return (
     <button
-      className="rounded-full flex items-center justify-center shrink-0 transition-colors"
+      className="flex shrink-0 items-center justify-center rounded-full transition-colors"
       style={{
         width: 12,
         height: 12,
@@ -86,7 +86,7 @@ export const WindowControls = () => {
 
   return (
     <div
-      className="flex items-center gap-[8px] header-no-drag"
+      className="header-no-drag flex items-center gap-[8px]"
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
       <LightButton

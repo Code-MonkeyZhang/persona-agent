@@ -2,7 +2,14 @@
  * @fileoverview Electron 主进程入口文件，负责应用生命周期管理、单实例锁、窗口创建、托盘驻留和 IPC 通信
  */
 
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  shell,
+  WebContentsView,
+} from 'electron';
 import { join } from 'path';
 import { homedir } from 'os';
 import { electronApp, optimizer, is } from '@electron-toolkit/utils';
@@ -23,6 +30,9 @@ import {
 } from './image/image-protocol';
 import { HostManager } from './host/host-manager';
 import { LocalHostProvider } from './host/local-host-provider';
+import { BrowserEngine } from './browser/engine';
+import { EngineConnection } from './browser/engine-connection';
+import { registerBrowserIpc } from './browser/browser-ipc';
 import { IPC } from '@shared/channels';
 import type { ProxyFetchOptions, SelectFolderOptions } from '@shared/api';
 import {
@@ -179,6 +189,16 @@ function bootstrapApp(): void {
   /** 主窗口的引用，建窗时赋值，真关闭时置回 null。窗口控制、唤回与小窗的初始位置都认它，不按创建顺序猜 */
   let mainWindow: BrowserWindow | null = null;
 
+  /** 浏览器引擎到本机服务端的连接，应用就绪后建，退出时关 */
+  let browserConnection: EngineConnection | null = null;
+
+  /**
+   * 浏览器引擎，应用就绪后建，它的浏览器分区要等那时才取得到。
+   * 窗口与蒙层视图只在 main/index.ts 里建，所以经三个回调拿宿主窗口、主窗口与蒙层视图。
+   * 主窗口在引擎之后才建，引擎每次要用时再问。
+   */
+  let browserEngine: BrowserEngine | null = null;
+
   /** 小窗的开关、悬停显示或者小窗置顶变了都走同一条路，推给所有窗口，托盘菜单的字跟着换 */
   const announceMiniChange = (channel: string, value: boolean): void => {
     broadcastToAll(channel, value);
@@ -261,7 +281,7 @@ function bootstrapApp(): void {
         fs.mkdirSync(openDir, { recursive: true });
         const filePath = join(openDir, `${hash}${ext}`);
         fs.writeFileSync(filePath, cached.data);
-        const error = shell.openPath(filePath);
+        const error = await shell.openPath(filePath);
         if (error) {
           log.error(`[attachment] shell open failed, name=${name}: ${error}`);
           return { ok: false, error };
@@ -499,11 +519,28 @@ function bootstrapApp(): void {
       return result;
     });
 
+    // 浏览器引擎经自己的连接挂到本机服务端，能力流量不过渲染层。引擎要等应用就绪才能建，
+    // 订阅要早于本机连接的建立，第一次拿到本机地址就开始连，之后服务端重启换端口也跟着重连
+    const engine = new BrowserEngine({
+      createHostWindow: createBrowserHostWindow,
+      getMainWindow: () => mainWindow,
+      createOverlayView: createBrowserOverlayView,
+    });
+    browserEngine = engine;
+    const engineConnection = new EngineConnection(engine);
+    browserConnection = engineConnection;
+    hostManager.subscribe((snapshot) => {
+      if (snapshot.local.address) {
+        engineConnection.connect(snapshot.local.address);
+      }
+    });
+
     // 启动编排：先建立本机连接，存储布局收敛与镜像库开合都在 HostManager 内完成
     await hostManager.ensureLocal();
 
-    // 缓存 IPC 注册一次不随切换重建，handler 经 getter 取当前库
+    // 缓存与浏览器两套 IPC 注册一次不随切换与建窗重建，浏览器那套的状态只推给主窗口
     registerCacheIpc(() => hostManager.getCacheDb());
+    registerBrowserIpc(engine, () => mainWindow);
 
     // 更新模块先于窗口就位，渲染层一挂载就要查询状态
     updateManager.start();
@@ -533,8 +570,54 @@ function bootstrapApp(): void {
     // 置退出标志后所有 close 事件放行真关闭，托盘退出、快捷键退出与自动更新安装都经此覆盖
     trayController.markQuitting();
     hostManager.closeCache();
+    // 先让浏览器引擎收掉名下标签与连接，再停服务端
+    browserConnection?.close();
     localProvider.kill();
   });
+
+  /**
+   * 创建浏览器标签的宿主窗口，和 createWindow 并列，窗口创建只在这一个文件里
+   * - 从不出现在屏幕上，agent 标签平时就住在这里，用户打开浏览器页时才把视图接进主窗口
+   * - useContentSize 让这里的宽高就是内容区，agent 标签铺满它，没人观看时视口固定 1280 乘 800
+   * - 不可聚焦也不进任务栏，标签里的页面抢不到用户的键盘焦点
+   * - 最后一个标签关掉时由引擎销毁，不压住 window-all-closed
+   */
+  function createBrowserHostWindow(): BrowserWindow {
+    return new BrowserWindow({
+      show: false,
+      skipTaskbar: true,
+      focusable: false,
+      width: 1280,
+      height: 800,
+      useContentSize: true,
+    });
+  }
+
+  /** 蒙层页。整页透明，只留 5% 的深色与禁用光标，鼠标与滚动落在它身上到不了页面 */
+  const BROWSER_OVERLAY_URL = `data:text/html;charset=utf-8,${encodeURIComponent(
+    '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:transparent}body{background:rgba(28,37,48,0.05);cursor:not-allowed}</style></head><body></body></html>'
+  )}`;
+
+  /**
+   * 创建盖在被锁标签上的蒙层视图，和 createBrowserHostWindow 并列，视图创建只在这一个文件里。
+   * - 背景透明，底下被锁的页面照常可见、照常变化
+   * - 页面是一段内联的 data 地址，不联网，也不挂 preload 不接 Node
+   * - 引擎第一次要盖时才建，建过就一直留着
+   */
+  function createBrowserOverlayView(): WebContentsView {
+    const view = new WebContentsView({
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+      },
+    });
+    view.setBackgroundColor('#00000000');
+    void view.webContents.loadURL(BROWSER_OVERLAY_URL).catch((error: Error) => {
+      log.error(`[browser] overlay page failed to load`, error);
+    });
+    return view;
+  }
 
   /**
    * 创建主应用窗口
@@ -577,6 +660,14 @@ function bootstrapApp(): void {
     win.on('closed', () => {
       mainWindow = null;
       miniWindowController.dispose();
+      // 浏览器的页面视图挂在主窗口上，窗口没了先让它们回宿主窗口
+      browserEngine?.mainWindowClosed();
+      // 非 mac 上主窗口真关闭之后就是退出。浏览器的宿主窗口要一起收掉，它活着 window-all-closed 发不出来。
+      // 这一步不走连接那条路，连接不在场时它不会叫引擎收尾
+      if (process.platform !== 'darwin') {
+        browserEngine?.dispose();
+        browserConnection?.close();
+      }
     });
 
     // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义

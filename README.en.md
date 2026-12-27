@@ -21,15 +21,54 @@
 
 ---
 
+## ✨ Highlights
+
+- **Create AI characters of your own, switch freely between chat and portrait views** — Give multiple characters their own personality, portraits, chat backgrounds, and voices. Switch anytime between the classic messaging interface and the portrait view. Characters come with breathing animations and thinking bubbles, switch expressions to match the mood of the conversation, and speak their replies out loud.
+- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS or Windows for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
+- **Remote phone connection keeps them by your side even when you are out** — Native iOS (App Store) and Android (APK) clients pair with your desktop by scanning a QR code, with no LAN restriction. Commuting, out shopping, or away on business, pull out your phone and pick the conversation right back up, with messages and state synced across devices in real time.
+- **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
+- **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
+
+## 🖥️ Desktop App
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/preview-1.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-2.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-3.jpg" width="540" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/preview-4.jpg" width="540" />
+    </td>
+  </tr>
+</table>
+
+## 📱 Mobile App
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/mobile-preview-1.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-2.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-3.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-4.png" width="255" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/mobile-preview-5.png" width="255" />
+    </td>
+  </tr>
+</table>
+
+## 🧸 Desktop Pet Mode
+
+<table>
+  <tr>
+    <td nowrap>
+      <img src="assets/pet-preview-1.jpg" width="356" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-2.jpg" width="370" />&nbsp;&nbsp;&nbsp;&nbsp;<img src="assets/pet-preview-3.jpg" width="396" />
+    </td>
+  </tr>
+</table>
+
 ## 📢 Recent Updates
 
-- **2026-12-18 `v1.22.5`** Long pasted text collapses into draft cards. The phone panel can cover the chat with a button to switch back, and the title capsule opens the phone app in the system browser. The companion pose now follows the emotion of every turn, and the memory, tasks, tools and skills pages share one header. The model catalog moves to pi-ai 1.10.0 with GPT-6.3 Astra and MiniMax-M4 added, and 82 discontinued models removed, so an Agent on a removed model needs a new model choice. Fixes the mini window growing while dragged on Windows, the mini window landing on another display when it restores its position, and remote MCP servers such as Notion hanging for 60 seconds with the marketplace list timing out on networks where IPv6 to some sites is unreachable.
-- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. Give an Agent a prompt, a model and a time, once or repeating by day, week or month, and it runs in the target session on time. The mini window gets a context menu and an always on top setting, the tray menu follows, and the app remembers whether the window was open.
-- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character, latest reply and input at hand, draggable and scalable, toggled from the tray menu. First run becomes a five page guide with skippable keys and two initial characters, 大肥鱼 and D老师. Agents can go without a default model and the editor guards unsaved changes.
+- **2026-12-27 `v1.23.0`** Built-in browser on desktop. An Agent can open pages, click, type and take screenshots, and the browser page in the stage panel shows it live. Chat rendering is faster in long sessions. Fixes Intel builds that could not start.
+- **2026-12-18 `v1.22.5`** Long pasted text collapses into a draft card, and the model catalog drops 82 discontinued models so affected Agents need a new choice. Fixes several bugs.
+- **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. An Agent runs in the target session on time.
 
 <details>
 <summary>Update History</summary>
 
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
 - **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
 - **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
 - **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
@@ -44,47 +83,6 @@
 </details>
 
 → [Full release history](https://github.com/Code-MonkeyZhang/persona-agent/releases)
-
-## 🖥️ Desktop App
-
-<table>
-  <tr>
-    <td><img src="assets/preview-1.jpg" width="360" /></td>
-    <td><img src="assets/preview-2.jpg" width="360" /></td>
-    <td><img src="assets/preview-3.jpg" width="360" /></td>
-    <td><img src="assets/preview-4.jpg" width="360" /></td>
-  </tr>
-</table>
-
-## 📱 Mobile App
-
-<table>
-  <tr>
-    <td><img src="assets/mobile-preview-1.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-2.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-3.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-4.png" width="230" /></td>
-    <td><img src="assets/mobile-preview-5.png" width="230" /></td>
-  </tr>
-</table>
-
-## 🧸 Desktop Pet Mode
-
-<table>
-  <tr>
-    <td><img src="assets/pet-preview-1.jpg" width="205" height="320" /></td>
-    <td><img src="assets/pet-preview-2.jpg" width="190" height="320" /></td>
-    <td><img src="assets/pet-preview-3.jpg" width="230" height="320" /></td>
-  </tr>
-</table>
-
-## ✨ Highlights
-
-- **Create AI characters of your own, switch freely between chat and portrait views** — Give multiple characters their own personality, portraits, chat backgrounds, and voices. Switch anytime between the classic messaging interface and the portrait view. Characters come with breathing animations and thinking bubbles, switch expressions to match the mood of the conversation, and speak their replies out loud.
-- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS or Windows for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
-- **Remote phone connection keeps them by your side even when you are out** — Native iOS (App Store) and Android (APK) clients pair with your desktop by scanning a QR code, with no LAN restriction. Commuting, out shopping, or away on business, pull out your phone and pick the conversation right back up, with messages and state synced across devices in real time.
-- **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
-- **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
 
 ## 🚀 Quick Start
 

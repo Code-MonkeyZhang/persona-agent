@@ -9,6 +9,7 @@ import React, {
   useImperativeHandle,
   useCallback,
   useMemo,
+  memo,
 } from 'react';
 import {
   Virtuoso,
@@ -63,7 +64,7 @@ function MessageImages({ images }: { images: UIAttachment[] }) {
               src={img.url}
               alt={img.name}
               onClick={open}
-              className="max-h-60 max-w-xs w-auto h-auto rounded-xl object-cover cursor-zoom-in"
+              className="h-auto max-h-60 w-auto max-w-xs cursor-zoom-in rounded-xl object-cover"
             />
           )}
         </Item>
@@ -72,7 +73,7 @@ function MessageImages({ images }: { images: UIAttachment[] }) {
   }
   return (
     <Gallery>
-      <div className="flex flex-wrap justify-end gap-1.5 max-w-[279px]">
+      <div className="flex max-w-[279px] flex-wrap justify-end gap-1.5">
         {images.map((img) => (
           <Item key={img.id} {...previewItemProps(img)}>
             {({ ref, open }) => (
@@ -81,7 +82,7 @@ function MessageImages({ images }: { images: UIAttachment[] }) {
                 src={img.url}
                 alt={img.name}
                 onClick={open}
-                className="w-[132px] h-[132px] rounded-xl object-cover cursor-zoom-in"
+                className="h-[132px] w-[132px] cursor-zoom-in rounded-xl object-cover"
               />
             )}
           </Item>
@@ -119,19 +120,19 @@ function MessageFiles({ files }: { files: UIAttachment[] }) {
             key={file.id}
             onClick={() => void handleOpen(file)}
             title={t('messageList.downloadFile')}
-            className="flex items-center gap-2.5 h-12 pl-2 pr-3 rounded-lg border border-border bg-background hover:bg-muted transition-colors text-left text-foreground"
+            className="flex h-12 items-center gap-2.5 rounded-lg border border-border bg-background pl-2 pr-3 text-left text-foreground transition-colors hover:bg-muted"
           >
             <span
               className={cn(
-                'w-8 h-8 rounded-md flex items-center justify-center shrink-0',
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
                 preset.iconClassName
               )}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="h-4 w-4" />
             </span>
-            <span className="min-w-0 w-40">
+            <span className="w-40 min-w-0">
               <span
-                className="block text-caption font-medium truncate"
+                className="block truncate text-caption font-medium"
                 title={file.name}
               >
                 {file.name}
@@ -166,8 +167,12 @@ function MessageAttachments({ attachments }: { attachments: UIAttachment[] }) {
  * - 助手消息：灰色背景左对齐，AgentAvatar 头像，气泡上方展示角色名与思考过程
  * - 错误消息：红色背景左对齐
  * hover 时显示复制按钮
+ * 包了 memo，消息对象与角色对象不变时跳过渲染，步骤事件不再让历史消息重跑
  */
-const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
+const MessageItem = memo(function MessageItem({
+  message,
+  agent,
+}: MessageItemProps) {
   const { t } = useTranslation();
   const isUser = message.type === 'user';
   const isError = message.type === 'error';
@@ -188,12 +193,12 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
   return (
     <div
       className={cn(
-        'flex w-full pb-3 px-6 gap-2.5',
+        'flex w-full gap-2.5 px-6 pb-3',
         isUser ? 'flex-row-reverse' : ''
       )}
     >
       {!isUser && agent && (
-        <AgentAvatar agent={agent} size="sm" className="shrink-0 mt-0.5" />
+        <AgentAvatar agent={agent} size="sm" className="mt-0.5 shrink-0" />
       )}
 
       {/* 内容区域：min-w-0 允许宽度缩到内容 min-content 以下，长代码行才能在块内横滚 */}
@@ -205,7 +210,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
       >
         {/* 角色名：全强度标签与头像权重平衡，数据取实时绑定的 Agent，切换角色后即时跟随 */}
         {isAssistant && agent && (
-          <span className="text-body font-medium text-foreground mb-1">
+          <span className="mb-1 text-body font-medium text-foreground">
             {agent.name}
           </span>
         )}
@@ -220,13 +225,13 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
         {(hasContent || hasAttachments) && (
           <div
             className={cn(
-              'max-w-full px-4 py-2.5 rounded-2xl transition-colors duration-300',
+              'max-w-full rounded-2xl px-4 py-2.5 transition-colors duration-300',
               isUser &&
                 (message.queued
                   ? 'bg-muted text-foreground/70'
-                  : 'bg-primary text-primary-foreground msg-bubble-user'),
+                  : 'msg-bubble-user bg-primary text-primary-foreground'),
               isError &&
-                'bg-destructive/10 text-red-900 border border-destructive/30',
+                'border border-destructive/30 bg-destructive/10 text-red-900',
               !isUser && !isError && 'bg-secondary text-foreground'
             )}
           >
@@ -246,14 +251,14 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
 
         <div
           className={cn(
-            'flex items-center gap-1 mt-1 opacity-0 group-hover:opacity-100 transition-opacity',
+            'mt-1 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100',
             isUser ? 'justify-end' : 'justify-start'
           )}
         >
           {hasContent && (
             <CopyButton
               text={message.content}
-              className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
               title={t('messageList.copyContent')}
               onCopied={() => toast.success(t('messageList.copiedToClipboard'))}
               onError={() => toast.error(t('messageList.failedToCopy'))}
@@ -263,7 +268,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
       </div>
     </div>
   );
-};
+});
 
 /**
  * 列表顶部留白，头部组件定义在模块级，保证传给 Virtuoso 的 components 引用稳定。
@@ -272,6 +277,10 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, agent }) => {
  */
 const STRIP_TOP_RESERVE = 53;
 const ListHeader = () => <div style={{ height: STRIP_TOP_RESERVE }} />;
+
+/** Virtuoso 的容器高度与视口外预留，放模块级保证引用稳定，父组件重渲染时 Virtuoso 不跟着重渲染 */
+const VIRTUOSO_STYLE = { height: '100%' };
+const INCREASE_VIEWPORT_BY = { top: 2000, bottom: 2000 };
 
 interface MessageListProps {
   messages: UIMessage[];
@@ -336,6 +345,20 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
       [bottomPadding]
     );
 
+    /** 传给 Virtuoso 的组件表，随 ListFooter 记忆化，理由同上 */
+    const virtuosoComponents = useMemo(
+      () => ({ Header: ListHeader, Footer: ListFooter }),
+      [ListFooter]
+    );
+
+    /** 行渲染函数只依赖角色对象，消息条目自身有 memo，未变的消息在父组件重渲染时直接跳过 */
+    const renderItem = useCallback(
+      (_index: number, message: UIMessage) => (
+        <MessageItem key={message.id} message={message} agent={agent} />
+      ),
+      [agent]
+    );
+
     /** 新消息到达时跟随滚底，仅在已处于底部时跟随，避免回翻历史被拽回底部 */
     useEffect(() => {
       if (!isAtBottomRef.current) return;
@@ -368,7 +391,7 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
 
     if (messages.length === 0 && !isLoading) {
       return (
-        <div className="flex-1 min-h-0 flex items-start justify-center pt-[30vh] text-title-display font-semibold text-muted-foreground">
+        <div className="flex min-h-0 flex-1 items-start justify-center pt-[30vh] text-title-display font-semibold text-muted-foreground">
           <p>
             {hasAgent
               ? t('messageList.startConversation')
@@ -382,10 +405,10 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
     const hasCachedPosition = sessionId ? hasScrollPosition(sessionId) : false;
 
     return (
-      <div className="flex-1 min-h-0 relative">
+      <div className="relative min-h-0 flex-1">
         <Virtuoso
           ref={virtuosoRef}
-          style={{ height: '100%' }}
+          style={VIRTUOSO_STYLE}
           data={messages}
           followOutput="smooth"
           atBottomThreshold={100}
@@ -398,11 +421,9 @@ export const MessageList = React.forwardRef<MessageListRef, MessageListProps>(
             : {
                 initialTopMostItemIndex: messages.length - 1,
               })}
-          increaseViewportBy={{ top: 2000, bottom: 2000 }}
-          components={{ Header: ListHeader, Footer: ListFooter }}
-          itemContent={(_index, message) => (
-            <MessageItem key={message.id} message={message} agent={agent} />
-          )}
+          increaseViewportBy={INCREASE_VIEWPORT_BY}
+          components={virtuosoComponents}
+          itemContent={renderItem}
         />
         <ScrollToBottomButton
           visible={!isAtBottom && messages.length > 0}

@@ -3,10 +3,14 @@
  * 文案按预览文案口径节的双语映射表，工具实名用本体内置工具的 snake_case 名
  */
 import { describe, expect, it } from 'vitest';
-import { phraseForThought, type LiveStep } from '@/components/chat/LiveStripModel';
+import {
+  phraseForThought,
+  type LiveStep,
+} from '@/components/chat/LiveStripModel';
 import {
   BUBBLE_CN,
   BUBBLE_NAMES,
+  BROWSER_TOOLSET_ID,
   BUILTIN_TOOLSET_IDS,
   MOTION_CN,
   MOTION_NAMES,
@@ -37,6 +41,16 @@ const dict: Record<string, string> = {
   'live.bashKill': '终止后台命令',
   'live.webfetch': '正在抓取网页',
   'live.webfetchFallback': '正在抓取网页',
+  'live.browserOpen': '正在打开',
+  'live.browserSnapshot': '正在查看页面结构',
+  'live.browserRead': '正在读取网页正文',
+  'live.browserScreenshot': '正在截图',
+  'live.browserClick': '正在点击',
+  'live.browserClickFallback': '正在点击页面元素',
+  'live.browserType': '正在填写',
+  'live.browserTypeFallback': '正在填写输入框',
+  'live.browserWait': '正在等待页面变化',
+  'live.browserScroll': '正在滚动页面',
   'live.showPose': '正在演出',
   'live.getPose': '查看当前表情',
   'live.executing': '正在执行',
@@ -95,6 +109,22 @@ describe('stepPhrase 动向句映射', () => {
 
   it('未登记的第三方工具统一正在执行加短名', () => {
     expect(stepPhrase(t, step('weather__lookup', ''))).toBe('正在执行 lookup');
+  });
+
+  it('浏览器四件工具各有一句动向，navigate 带上域名', () => {
+    expect(
+      stepPhrase(t, step('built_in_browser__navigate', 'example.com'))
+    ).toBe('正在打开 example.com');
+    expect(stepPhrase(t, step('navigate', ''))).toBe('正在打开');
+    expect(stepPhrase(t, step('built_in_browser__snapshot', ''))).toBe(
+      '正在查看页面结构'
+    );
+    expect(stepPhrase(t, step('built_in_browser__read', ''))).toBe(
+      '正在读取网页正文'
+    );
+    expect(stepPhrase(t, step('built_in_browser__screenshot', ''))).toBe(
+      '正在截图'
+    );
   });
 
   it('全名先剥条目前缀再查表', () => {
@@ -161,6 +191,62 @@ describe('summarizeToolInput 参数摘要', () => {
     });
     expect(summary.length).toBeLessThanOrEqual(40);
     expect(summary.endsWith('…')).toBe(true);
+  });
+
+  it('浏览器 navigate 取域名，其余三件没有参数摘要', () => {
+    expect(
+      summarizeToolInput('built_in_browser__navigate', {
+        url: 'https://www.example.com/a?b=1',
+      })
+    ).toBe('example.com');
+    expect(summarizeToolInput('navigate', { back: true })).toBe('');
+    expect(
+      summarizeToolInput('built_in_browser__snapshot', { tabId: 't1' })
+    ).toBe('');
+    expect(summarizeToolInput('built_in_browser__read', {})).toBe('');
+    expect(summarizeToolInput('built_in_browser__screenshot', {})).toBe('');
+  });
+
+  it('点击与填写的摘要已是元素名时接在动词后面，还是裸编号或为空时用通用文案', () => {
+    expect(stepPhrase(t, step('built_in_browser__click', '搜索'))).toBe(
+      '正在点击 搜索'
+    );
+    for (const bare of ['e12', 'f1e3', '']) {
+      expect(stepPhrase(t, step('built_in_browser__click', bare))).toBe(
+        '正在点击页面元素'
+      );
+    }
+    expect(stepPhrase(t, step('built_in_browser__type', '邮箱'))).toBe(
+      '正在填写 邮箱'
+    );
+    expect(stepPhrase(t, step('built_in_browser__type', 'e3'))).toBe(
+      '正在填写输入框'
+    );
+    expect(stepPhrase(t, step('built_in_browser__wait', ''))).toBe(
+      '正在等待页面变化'
+    );
+    expect(stepPhrase(t, step('built_in_browser__scroll', ''))).toBe(
+      '正在滚动页面'
+    );
+  });
+
+  it('点击与填写的摘要经回调换成元素名，换不到就留编号，wait 取文字，scroll 没有摘要', () => {
+    const names: Record<string, string> = { e5: '搜索', e7: '邮箱' };
+    const resolveRef = (ref: string): string | undefined => names[ref];
+
+    expect(
+      summarizeToolInput('built_in_browser__click', { ref: 'e5' }, resolveRef)
+    ).toBe('搜索');
+    expect(summarizeToolInput('click', { ref: 'e99' }, resolveRef)).toBe('e99');
+    expect(summarizeToolInput('click', { ref: 'e5' })).toBe('e5');
+    expect(
+      summarizeToolInput('type', { ref: 'e7', text: 'a@b.c' }, resolveRef)
+    ).toBe('邮箱');
+    expect(summarizeToolInput('wait', { text: '结果' })).toBe('结果');
+    expect(summarizeToolInput('wait', { ref: 'e5' }, resolveRef)).toBe('');
+    expect(summarizeToolInput('scroll', { direction: 'up', pixels: 300 })).toBe(
+      ''
+    );
   });
 });
 
@@ -255,9 +341,9 @@ describe('气泡资源索引', () => {
 });
 
 describe('内置图标表覆盖', () => {
-  it('键集与 shared 的内置条目 id 完全一致，改名漏改当场拦截', () => {
+  it('键集覆盖默认分配的内置条目与只登记的浏览器分组，改名漏改当场拦截', () => {
     expect(Object.keys(BUILTIN_ICONS).sort()).toEqual(
-      [...BUILTIN_TOOLSET_IDS].sort()
+      [...new Set([...BUILTIN_TOOLSET_IDS, BROWSER_TOOLSET_ID])].sort()
     );
   });
 });

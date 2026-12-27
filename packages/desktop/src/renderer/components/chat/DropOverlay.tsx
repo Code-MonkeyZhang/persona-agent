@@ -51,7 +51,7 @@ function DropIllustration() {
 export function DropOverlay({ blocked }: { blocked: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-[rgba(28,37,48,0.30)] backdrop-blur-[10px] animate-drop-in">
+    <div className="pointer-events-none absolute inset-0 z-30 flex animate-drop-in flex-col items-center justify-center gap-2 bg-[rgba(28,37,48,0.30)] backdrop-blur-[10px]">
       {blocked ? (
         <>
           <Ban className="h-12 w-12 text-white/80" />

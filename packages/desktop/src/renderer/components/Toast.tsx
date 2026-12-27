@@ -8,10 +8,10 @@ import { cn } from '../lib/utils';
 import { useToastStore, type ToastType } from '../stores/toastStore';
 
 const iconMap: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle className="w-5 h-5 text-green-500" />,
-  error: <AlertCircle className="w-5 h-5 text-destructive" />,
-  info: <Info className="w-5 h-5 text-blue-500" />,
-  warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
+  success: <CheckCircle className="h-5 w-5 text-green-500" />,
+  error: <AlertCircle className="h-5 w-5 text-destructive" />,
+  info: <Info className="h-5 w-5 text-blue-500" />,
+  warning: <AlertTriangle className="h-5 w-5 text-yellow-500" />,
 };
 
 const bgColorMap: Record<ToastType, string> = {
@@ -42,7 +42,7 @@ const ToastItem: React.FC<ToastItemProps> = ({
 }) => {
   if (compact) {
     return (
-      <div className="mini-surface rounded-full px-2.5 py-[5px] text-micro text-white animate-in fade-in slide-in-from-bottom-2 duration-200">
+      <div className="mini-surface rounded-full px-2.5 py-[5px] text-micro text-white duration-200 animate-in fade-in slide-in-from-bottom-2">
         {message}
       </div>
     );
@@ -50,8 +50,8 @@ const ToastItem: React.FC<ToastItemProps> = ({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 px-4 py-3 rounded-lg border shadow-sm',
-        'animate-in slide-in-from-right-full duration-300',
+        'flex items-center gap-3 rounded-lg border px-4 py-3 shadow-sm',
+        'duration-300 animate-in slide-in-from-right-full',
         bgColorMap[type]
       )}
     >
@@ -59,9 +59,9 @@ const ToastItem: React.FC<ToastItemProps> = ({
       <span className="flex-1 text-body text-foreground">{message}</span>
       <button
         onClick={() => onRemove(id)}
-        className="text-muted-foreground hover:text-foreground transition-colors"
+        className="text-muted-foreground transition-colors hover:text-foreground"
       >
-        <X className="w-4 h-4" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   );
@@ -85,7 +85,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
   if (variant === 'mini') {
     return (
       <div
-        className="absolute inset-x-2.5 flex flex-col items-center gap-1 pointer-events-none z-[6]"
+        className="pointer-events-none absolute inset-x-2.5 z-[6] flex flex-col items-center gap-1"
         style={{ bottom: 190 }}
       >
         {toasts.map((toast) => (
@@ -103,7 +103,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
   }
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
+    <div className="fixed right-4 top-4 z-50 flex max-w-sm flex-col gap-2">
       {toasts.map((toast) => (
         <ToastItem
           key={toast.id}

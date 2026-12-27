@@ -291,7 +291,7 @@ export const VoiceConfigPanel: React.FC = () => {
   };
 
   return (
-    <div className="p-5 flex flex-col gap-4">
+    <div className="flex flex-col gap-4 p-5">
       {/* API Key 配置 */}
       <ApiKeyCard
         providerId="minimax"
@@ -309,12 +309,12 @@ export const VoiceConfigPanel: React.FC = () => {
         feedback={
           feedback && (
             <p
-              className={`text-caption mt-2 flex items-center gap-1 ${feedback.type === 'success' ? 'text-green-600' : 'text-destructive'}`}
+              className={`mt-2 flex items-center gap-1 text-caption ${feedback.type === 'success' ? 'text-green-600' : 'text-destructive'}`}
             >
               {feedback.type === 'success' ? (
-                <CheckCircle className="w-3.5 h-3.5" />
+                <CheckCircle className="h-3.5 w-3.5" />
               ) : (
-                <XCircle className="w-3.5 h-3.5" />
+                <XCircle className="h-3.5 w-3.5" />
               )}
               {feedback.message}
             </p>
@@ -356,7 +356,7 @@ export const VoiceConfigPanel: React.FC = () => {
                 onChange={(e) => handleThresholdChange(e.target.value)}
                 onBlur={handleThresholdBlur}
                 disabled={savingThreshold}
-                className="w-20 text-body text-right"
+                className="w-20 text-right text-body"
               />
               <span className="text-caption text-muted-foreground">
                 {t('voice.characters')}
@@ -378,15 +378,15 @@ export const VoiceConfigPanel: React.FC = () => {
               onClick={() => setShowCloneForm(true)}
               className="rounded-lg"
             >
-              <Plus className="w-3.5 h-3.5 mr-1" />
+              <Plus className="mr-1 h-3.5 w-3.5" />
               {t('voice.cloneNew')}
             </Button>
           )
         }
       >
         {showCloneForm && (
-          <div className="mb-4 p-4 rounded-lg border border-dashed border-border bg-muted">
-            <div className="flex items-center justify-between mb-3">
+          <div className="mb-4 rounded-lg border border-dashed border-border bg-muted p-4">
+            <div className="mb-3 flex items-center justify-between">
               <span className="text-body font-medium text-foreground">
                 {t('voice.uploadClone')}
               </span>
@@ -394,13 +394,13 @@ export const VoiceConfigPanel: React.FC = () => {
                 onClick={resetCloneForm}
                 className="text-muted-foreground hover:text-foreground"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             <div className="flex flex-col gap-3">
               <div>
-                <div className="text-caption text-muted-foreground mb-1">
+                <div className="mb-1 text-caption text-muted-foreground">
                   {t('voice.voiceName')}
                 </div>
                 <Input
@@ -413,12 +413,12 @@ export const VoiceConfigPanel: React.FC = () => {
               </div>
 
               <div>
-                <div className="text-caption text-muted-foreground mb-1">
+                <div className="mb-1 text-caption text-muted-foreground">
                   {t('voice.audioFile')}
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-dashed border-border hover:border-foreground/40 transition-colors cursor-pointer text-caption text-muted-foreground">
-                    <Upload className="w-3.5 h-3.5" />
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3 py-1.5 text-caption text-muted-foreground transition-colors hover:border-foreground/40">
+                    <Upload className="h-3.5 w-3.5" />
                     <span>
                       {cloneFileName || t('voice.selectAudioFileBtn')}
                     </span>
@@ -436,7 +436,7 @@ export const VoiceConfigPanel: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 mt-1">
+              <div className="mt-1 flex justify-end gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -450,7 +450,7 @@ export const VoiceConfigPanel: React.FC = () => {
                   onClick={handleClone}
                   disabled={!cloneName.trim() || !cloneFile}
                   loading={cloning}
-                  className="bg-foreground text-white hover:bg-foreground/90 rounded-lg px-4"
+                  className="rounded-lg bg-foreground px-4 text-white hover:bg-foreground/90"
                 >
                   {cloning ? t('voice.cloning') : t('voice.startClone')}
                 </Button>
@@ -460,7 +460,7 @@ export const VoiceConfigPanel: React.FC = () => {
         )}
 
         {clonedVoices.length === 0 ? (
-          <div className="text-muted-foreground text-body py-6 text-center border border-dashed border-border rounded-lg">
+          <div className="rounded-lg border border-dashed border-border py-6 text-center text-body text-muted-foreground">
             {t('voice.noClonedVoices')}
           </div>
         ) : (
@@ -468,16 +468,16 @@ export const VoiceConfigPanel: React.FC = () => {
             {clonedVoices.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg border border-border bg-muted"
+                className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3 py-2.5"
               >
                 {renamingId === v.id ? (
-                  <div className="flex-1 flex items-center gap-2 min-w-0">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <InlineEdit
                       value={renameValue}
                       onChange={setRenameValue}
                       onConfirm={() => void handleRename(v.id)}
                       onCancel={() => setRenamingId(null)}
-                      className="rounded-lg border border-input h-7 px-2 text-body flex-1 focus:outline-none focus:ring-1 focus:ring-muted-foreground"
+                      className="h-7 flex-1 rounded-lg border border-input px-2 text-body focus:outline-none focus:ring-1 focus:ring-muted-foreground"
                     />
                     <Button
                       variant="ghost"
@@ -485,7 +485,7 @@ export const VoiceConfigPanel: React.FC = () => {
                       className="h-7 w-7 shrink-0"
                       onClick={() => void handleRename(v.id)}
                     >
-                      <Check className="w-3.5 h-3.5 text-green-600" />
+                      <Check className="h-3.5 w-3.5 text-green-600" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -493,19 +493,19 @@ export const VoiceConfigPanel: React.FC = () => {
                       className="h-7 w-7 shrink-0"
                       onClick={() => setRenamingId(null)}
                     >
-                      <X className="w-3.5 h-3.5 text-muted-foreground" />
+                      <X className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                   </div>
                 ) : (
-                  <div className="flex-1 min-w-0">
-                    <div className="text-body font-medium text-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-medium text-foreground">
                       {v.name}
                     </div>
                   </div>
                 )}
 
                 {renamingId !== v.id && (
-                  <div className="shrink-0 flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <Button
                       onClick={() =>
                         previewVoice(v.id, {
@@ -514,11 +514,11 @@ export const VoiceConfigPanel: React.FC = () => {
                         })
                       }
                       loading={previewingId === v.id}
-                      icon={<Volume2 className="w-3.5 h-3.5" />}
+                      icon={<Volume2 className="h-3.5 w-3.5" />}
                       title={t('voice.preview')}
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted disabled:pointer-events-auto disabled:cursor-not-allowed"
+                      className="h-7 w-7 text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-auto disabled:cursor-not-allowed"
                     ></Button>
                     <Button
                       onClick={() => {
@@ -528,18 +528,18 @@ export const VoiceConfigPanel: React.FC = () => {
                       title={t('common.rename')}
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
+                      className="h-7 w-7 text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       onClick={() => handleDeleteVoice(v.id)}
                       title={t('common.delete')}
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      className="h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 )}

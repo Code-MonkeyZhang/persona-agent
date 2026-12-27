@@ -5,7 +5,8 @@ const MOBILE_REPO = 'Code-MonkeyZhang/persona-agent-mobile';
 
 export const DESKTOP_RELEASES_URL = `https://github.com/${DESKTOP_REPO}/releases`;
 export const MOBILE_RELEASES_URL = `https://github.com/${MOBILE_REPO}/releases`;
-export const APP_STORE_URL = 'https://apps.apple.com/us/app/persona-agent/id6793809721';
+export const APP_STORE_URL =
+  'https://apps.apple.com/us/app/persona-agent/id6793809721';
 
 export type DesktopAssets = {
   macArm?: string;
@@ -45,7 +46,10 @@ function readCache(): CachedReleases | null {
 
 function writeCache(value: LatestReleases) {
   try {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ ...value, fetchedAt: Date.now() }));
+    window.localStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ ...value, fetchedAt: Date.now() })
+    );
   } catch {
     // 持久化失败不影响本次会话的使用
   }
@@ -56,9 +60,12 @@ type GithubRelease = { tag_name: string; assets: GithubAsset[] };
 
 async function fetchLatest(repo: string): Promise<GithubRelease | null> {
   try {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json' },
-    });
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/releases/latest`,
+      {
+        headers: { Accept: 'application/vnd.github+json' },
+      }
+    );
     if (!res.ok) return null;
     return (await res.json()) as GithubRelease;
   } catch {
@@ -68,7 +75,8 @@ async function fetchLatest(repo: string): Promise<GithubRelease | null> {
 
 function resolveDesktopAssets(assets: GithubAsset[]): DesktopAssets {
   const find = (prefix: string, ext: string) =>
-    assets.find((a) => a.name.startsWith(prefix) && a.name.endsWith(ext))?.browser_download_url;
+    assets.find((a) => a.name.startsWith(prefix) && a.name.endsWith(ext))
+      ?.browser_download_url;
   return {
     macArm: find('Persona-mac-arm64-', '.dmg'),
     macX64: find('Persona-mac-x64-', '.dmg'),
@@ -101,7 +109,8 @@ export function useLatestReleases(): LatestReleases {
         desktopVersion: desktop?.tag_name ?? null,
         desktopAssets: desktop ? resolveDesktopAssets(desktop.assets) : {},
         androidVersion: mobile?.tag_name ?? null,
-        androidApk: mobile?.assets.find((a) => a.name.endsWith('.apk'))?.browser_download_url,
+        androidApk: mobile?.assets.find((a) => a.name.endsWith('.apk'))
+          ?.browser_download_url,
       };
       if (next.desktopVersion || next.androidVersion) {
         writeCache(next);

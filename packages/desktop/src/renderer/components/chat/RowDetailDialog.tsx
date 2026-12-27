@@ -4,7 +4,7 @@
  * 关闭语义是拦掉指针外部关闭，点击落在浮层之外才关闭，遮罩吃掉点击不穿透到行
  */
 
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Braces,
@@ -87,6 +87,59 @@ function outputPayload(output?: string): {
   return { kind: 'json', raw: JSON.stringify(parsed, null, 2) };
 }
 
+/** 工具行详情的解析结果，浮层正文各段直接取用 */
+interface ToolDetailParse {
+  /** 入参按格式化 JSON 或原文展示的文本 */
+  inputJson: string;
+  /** 输出载荷按工具类型解析的分支数据 */
+  out: ReturnType<typeof outputPayload>;
+  /** 失败行的错误区文本，终端类输出前拼 exit 码，其余输出原样进错误区 */
+  errorText: string;
+  /** 输出段的复制载荷，matches 按行拼接，其余取原文 */
+  outputPlain: string;
+}
+
+/**
+ * 解析工具行的入参与输出
+ * 参数全部是原始字符串，调用方按参数记忆结果，父级每次重渲染不重复解析
+ * @param input - 工具入参原文
+ * @param output - 工具输出原文
+ * @param failed - 该行是否失败
+ * @returns 解析结果
+ */
+function parseToolDetail(
+  input: string,
+  output: string | undefined,
+  failed?: boolean
+): ToolDetailParse {
+  const inputParsed = tryParseJson(input);
+  const out = outputPayload(output);
+  let errorText = '';
+  if (failed) {
+    if (out.kind === 'terminal' && out.text) {
+      const parsed = tryParseJson(output ?? '');
+      const exitCode =
+        parsed && typeof parsed.exitCode === 'number' ? parsed.exitCode : null;
+      errorText =
+        exitCode != null ? `exit ${exitCode}\n\n${out.text}` : out.text;
+    } else {
+      errorText = output ?? '';
+    }
+  }
+  const outputPlain =
+    out.kind === 'empty'
+      ? ''
+      : out.kind === 'matches'
+        ? (out.matches?.join('\n') ?? '')
+        : (out.text ?? out.raw ?? '');
+  return {
+    inputJson: inputParsed ? JSON.stringify(inputParsed, null, 2) : input,
+    out,
+    errorText,
+    outputPlain,
+  };
+}
+
 /**
  * 复制段的小标题行，左图标加标签，右复制钮复用 CopyButton 的绿勾反馈
  * @param copyText 该段的复制载荷
@@ -106,13 +159,13 @@ function SectionHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-1.5 text-micro text-muted-foreground">
-        <Icon className="w-3 h-3" />
-        <span className="font-medium tracking-wider uppercase">{label}</span>
+        <Icon className="h-3 w-3" />
+        <span className="font-medium uppercase tracking-wider">{label}</span>
       </div>
       <CopyButton
         text={copyText}
         title={copyTitle}
-        className="flex items-center justify-center w-7 h-7 rounded-md transition-colors shrink-0 select-none text-muted-foreground hover:text-foreground hover:bg-foreground/5"
+        className="flex h-7 w-7 shrink-0 select-none items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
       />
     </div>
   );
@@ -139,36 +192,14 @@ export function RowDetailDialog({
 }) {
   const { t } = useTranslation();
   const isTool = detail.kind === 'tool';
-  const inputParsed = isTool ? tryParseJson(detail.input) : null;
-  const inputJson = isTool
-    ? inputParsed
-      ? JSON.stringify(inputParsed, null, 2)
-      : detail.input
-    : '';
-  const out = isTool ? outputPayload(detail.output) : null;
-  // 失败行错误区文本，终端类输出前拼 exit 码，其余输出原样进错误区
-  const errExit =
-    isTool && detail.failed
-      ? (() => {
-          const p = tryParseJson(detail.output ?? '');
-          return p && typeof p.exitCode === 'number' ? p.exitCode : null;
-        })()
-      : null;
-  const errorText =
-    isTool && detail.failed
-      ? out?.kind === 'terminal' && out.text
-        ? errExit != null
-          ? `exit ${errExit}\n\n${out.text}`
-          : out.text
-        : (detail.output ?? '')
-      : '';
-  // 输出段的复制载荷，matches 按行拼接，其余取原文
-  const outputPlain =
-    out == null || out.kind === 'empty'
-      ? ''
-      : out.kind === 'matches'
-        ? (out.matches?.join('\n') ?? '')
-        : (out.text ?? out.raw ?? '');
+  /** 入参与输出取原始字符串，解析结果按字符串记忆，父级每次重渲染不重复解析 */
+  const toolInput = isTool ? detail.input : '';
+  const toolOutput = isTool ? detail.output : undefined;
+  const toolFailed = isTool ? detail.failed : undefined;
+  const { inputJson, out, errorText, outputPlain } = useMemo(
+    () => parseToolDetail(toolInput, toolOutput, toolFailed),
+    [toolInput, toolOutput, toolFailed]
+  );
 
   // 点击外部关闭，监听挂 document 捕获阶段，目标是浮层内容才放过，否则只关闭
   useEffect(() => {
@@ -195,19 +226,19 @@ export function RowDetailDialog({
         onClick={(e) => e.stopPropagation()}
         onPointerDownOutside={(e) => e.preventDefault()}
         onFocusOutside={(e) => e.preventDefault()}
-        className="w-[90vw] max-w-[1100px] max-h-[85vh] overflow-y-auto rounded-2xl sm:rounded-2xl"
+        className="max-h-[85vh] w-[90vw] max-w-[1100px] overflow-y-auto rounded-2xl sm:rounded-2xl"
       >
         <DialogHeader>
           <DialogTitle className="sr-only">{badgeLabel}</DialogTitle>
           <div className="flex items-center gap-2 pr-7">
             <span
-              className={`flex items-center gap-1.5 rounded-md px-2 py-1 text-micro font-medium shrink-0 ${
+              className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-micro font-medium ${
                 isTool && detail.failed
                   ? 'bg-destructive/10 text-[#d5392e]'
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              <BadgeIcon className="w-3 h-3" />
+              <BadgeIcon className="h-3 w-3" />
               {badgeLabel}
             </span>
           </div>
@@ -226,7 +257,7 @@ export function RowDetailDialog({
               copyText={detail.text}
               copyTitle={t('live.copy')}
             />
-            <p className="text-sm leading-relaxed text-foreground/85 whitespace-pre-wrap break-words">
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">
               {detail.text}
             </p>
           </section>
@@ -240,7 +271,7 @@ export function RowDetailDialog({
                   copyText={errorText}
                   copyTitle={t('live.copyError')}
                 />
-                <pre className="rounded-md bg-destructive/10 border border-destructive/20 p-3 font-mono text-xs text-[#d5392e] whitespace-pre-wrap break-all leading-relaxed">
+                <pre className="whitespace-pre-wrap break-all rounded-md border border-destructive/20 bg-destructive/10 p-3 font-mono text-xs leading-relaxed text-[#d5392e]">
                   {errorText}
                 </pre>
               </section>
@@ -253,7 +284,7 @@ export function RowDetailDialog({
                 copyText={inputJson}
                 copyTitle={t('live.copyInput')}
               />
-              <pre className="rounded-md bg-muted p-3 font-mono text-xs text-foreground/80 whitespace-pre-wrap break-all leading-relaxed">
+              <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
                 {inputJson}
               </pre>
             </section>
@@ -271,32 +302,32 @@ export function RowDetailDialog({
                 </p>
               )}
               {(out?.kind === 'raw' || out?.kind === 'json') && (
-                <pre className="rounded-md bg-muted p-3 font-mono text-xs text-foreground/80 whitespace-pre-wrap break-all leading-relaxed">
+                <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/80">
                   {out.raw}
                 </pre>
               )}
               {out?.kind === 'terminal' && (
-                <pre className="rounded-md bg-muted p-3 font-mono text-xs text-foreground/85 whitespace-pre-wrap break-all leading-relaxed">
+                <pre className="whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-foreground/85">
                   {out.text}
                 </pre>
               )}
               {out?.kind === 'file' && (
-                <div className="rounded-md border border-border overflow-hidden">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted text-xs text-muted-foreground">
-                    <FileText className="w-3 h-3 shrink-0" />
-                    <span className="font-mono truncate">{out.file}</span>
+                <div className="overflow-hidden rounded-md border border-border">
+                  <div className="flex items-center gap-1.5 bg-muted px-3 py-1.5 text-xs text-muted-foreground">
+                    <FileText className="h-3 w-3 shrink-0" />
+                    <span className="truncate font-mono">{out.file}</span>
                   </div>
-                  <pre className="p-3 font-mono text-xs text-foreground/85 whitespace-pre overflow-x-auto leading-relaxed">
+                  <pre className="overflow-x-auto whitespace-pre p-3 font-mono text-xs leading-relaxed text-foreground/85">
                     {out.text}
                   </pre>
                 </div>
               )}
               {out?.kind === 'matches' && (
-                <ul className="rounded-md border border-border divide-y divide-border">
+                <ul className="divide-y divide-border rounded-md border border-border">
                   {out.matches?.map((m, i) => (
                     <li
                       key={i}
-                      className="px-3 py-1.5 font-mono text-xs text-foreground/80 break-all leading-relaxed"
+                      className="break-all px-3 py-1.5 font-mono text-xs leading-relaxed text-foreground/80"
                     >
                       {m}
                     </li>

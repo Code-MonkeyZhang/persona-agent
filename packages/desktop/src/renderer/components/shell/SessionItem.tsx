@@ -1,6 +1,6 @@
 /** @fileoverview 单个会话列表项组件，支持选中、删除、重命名及右键菜单操作 */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { memo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Trash2, Pencil, Check, X, MoreVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -24,13 +24,17 @@ interface MenuPosition {
   left: number;
 }
 
-export const SessionItem: React.FC<SessionItemProps> = ({
+/**
+ * 包了 memo，会话对象、选中态与三个回调都不变时跳过渲染
+ * 侧栏因预览补丁更新而重渲染时，没变的条目不跟着重跑
+ */
+export const SessionItem = memo(function SessionItem({
   session,
   isActive,
   onSelect,
   onDelete,
   onRename,
-}) => {
+}: SessionItemProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
@@ -90,7 +94,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
     <>
       <div
         className={cn(
-          'group relative pl-8 pr-7 py-2 rounded-lg cursor-pointer transition-colors',
+          'group relative cursor-pointer rounded-lg py-2 pl-8 pr-7 transition-colors',
           isActive ? 'bg-muted text-foreground' : 'hover:bg-muted'
         )}
         onClick={() => !isEditing && onSelect(session.id)}
@@ -102,7 +106,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
           className="absolute left-1 top-1/2 -translate-y-1/2"
         />
         <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             {isEditing ? (
               <div
                 className="flex items-center gap-1"
@@ -113,31 +117,31 @@ export const SessionItem: React.FC<SessionItemProps> = ({
                   onChange={setDraft}
                   onConfirm={confirm}
                   onCancel={cancel}
-                  className="flex-1 px-2 py-0.5 text-content border border-blue-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="flex-1 rounded border border-blue-300 px-2 py-0.5 text-content focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     confirm();
                   }}
-                  className="p-1 rounded hover:bg-green-100 text-green-600"
+                  className="rounded p-1 text-green-600 hover:bg-green-100"
                 >
-                  <Check className="w-3 h-3" />
+                  <Check className="h-3 w-3" />
                 </button>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     cancel();
                   }}
-                  className="p-1 rounded hover:bg-muted text-muted-foreground"
+                  className="rounded p-1 text-muted-foreground hover:bg-muted"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="h-3 w-3" />
                 </button>
               </div>
             ) : (
               <p
                 className={cn(
-                  'text-content truncate',
+                  'truncate text-content',
                   isActive && 'font-medium'
                 )}
               >
@@ -150,10 +154,10 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         {!isEditing && !session.id.startsWith('chat') && (
           <button
             onClick={handleMenuClick}
-            className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-black/5 text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+            className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground opacity-0 transition-colors hover:bg-black/5 hover:text-foreground focus:opacity-100 group-hover:opacity-100"
             title={t('sessionItem.moreActions')}
           >
-            <MoreVertical className="w-3.5 h-3.5" />
+            <MoreVertical className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -163,7 +167,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         createPortal(
           <div
             ref={menuRef}
-            className="fixed z-[9999] min-w-[140px] bg-background border border-border rounded-lg shadow-pop py-1"
+            className="fixed z-[9999] min-w-[140px] rounded-lg border border-border bg-background py-1 shadow-pop"
             style={{
               top: menuPosition.top,
               left: menuPosition.left,
@@ -172,16 +176,16 @@ export const SessionItem: React.FC<SessionItemProps> = ({
           >
             <button
               onClick={handleMenuRename}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-content text-foreground hover:bg-muted"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-content text-foreground hover:bg-muted"
             >
-              <Pencil className="w-3.5 h-3.5" />
+              <Pencil className="h-3.5 w-3.5" />
               <span>{t('sessionItem.rename')}</span>
             </button>
             <button
               onClick={handleMenuDelete}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-content text-destructive hover:bg-destructive/10"
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-content text-destructive hover:bg-destructive/10"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash2 className="h-3.5 w-3.5" />
               <span>{t('sessionItem.delete')}</span>
             </button>
           </div>,
@@ -189,4 +193,4 @@ export const SessionItem: React.FC<SessionItemProps> = ({
         )}
     </>
   );
-};
+});

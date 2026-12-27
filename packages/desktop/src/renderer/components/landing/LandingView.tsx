@@ -542,7 +542,7 @@ export function LandingView({ onComplete }: LandingViewProps) {
           </button>
         )}
         {/* 右区自己当容器，页内的网格按它的宽度决定几列，内容超出时纵向正常滚动。翻页动画横移 8px，横向溢出会出滚动条，Windows 上一闪可见，横向藏掉 */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [container-type:inline-size]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden [container-type:inline-size]">
           {ready && (
             // custom 要同时给 AnimatePresence 与页面自己：前者管退出中的页，后者管新挂载的页
             <AnimatePresence mode="wait" initial={false} custom={dir}>

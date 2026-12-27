@@ -113,7 +113,7 @@ export function ConnectionStrip() {
         >
           <motion.div
             className={cn(
-              'h-10 flex items-center gap-2 px-4 text-body font-semibold',
+              'flex h-10 items-center gap-2 px-4 text-body font-semibold',
               stripSkin[kind]
             )}
             initial={false}
@@ -122,11 +122,11 @@ export function ConnectionStrip() {
           >
             <Icon
               className={cn(
-                'w-4 h-4 shrink-0',
+                'h-4 w-4 shrink-0',
                 kind === 'busy' && 'animate-spin'
               )}
             />
-            <span className="flex-1 min-w-0 truncate">{text}</span>
+            <span className="min-w-0 flex-1 truncate">{text}</span>
           </motion.div>
         </motion.div>
       )}

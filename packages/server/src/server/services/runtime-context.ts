@@ -18,9 +18,9 @@ import {
 } from '../../agent/memory/entry-matcher.js';
 import {
   BUILTIN_TOOLSETS,
-  BUILTIN_TOOLSET_ID_SET,
   POSE_TOOLSET_ID,
   hasPoseAssets,
+  toFullName,
   toolRegistry,
   type ToolEntryKind,
 } from '../../tools/index.js';
@@ -99,7 +99,7 @@ function formatNow(now: Date): string {
 /**
  * 从排序后的工具分配派生外部服务观察集合。
  *
- * 剔除内置 id 后与注册表外部条目求交，与装配侧同源，
+ * 与注册表的外部条目求交，与装配侧同源，
  * 动态通道监控的集合与注入给模型的集合保持一致。
  */
 function externalWatchSet(tools: string[]): string[] {
@@ -109,9 +109,7 @@ function externalWatchSet(tools: string[]): string[] {
       .filter((entry) => entry.kind !== 'builtin')
       .map((entry) => entry.id)
   );
-  return tools.filter(
-    (id) => !BUILTIN_TOOLSET_ID_SET.has(id) && externalIds.has(id)
-  );
+  return tools.filter((id) => externalIds.has(id));
 }
 
 /** 外部条目的来源标签，通知行与首份清单共用 */
@@ -120,19 +118,34 @@ function serviceLabel(kind: ToolEntryKind): string {
 }
 
 /**
- * 解析工具分配变化行与首份清单行的主语。
+ * 解析外部条目的主语，首份清单行与外部分配变化行共用。
  *
- * 内置条目取工具集定义的显示名，外部条目查注册表取显示名并按来源加标签，
- * 注册表查不到时回落裸 id，条目被整体删除后的取消分配仍有可读文案。
+ * 查注册表取显示名并按来源加标签，注册表查不到时回落裸 id，
+ * 条目被整体删除后的取消分配仍有可读文案。
  */
 function describeToolId(id: string): string {
-  if (BUILTIN_TOOLSET_ID_SET.has(id)) {
-    const def = BUILTIN_TOOLSETS.find((d) => d.id === id);
-    return def ? `${def.name}工具` : `${id}工具`;
-  }
   const entry = toolRegistry.get(id);
   if (!entry) return `外部工具 ${id}`;
   return `${serviceLabel(entry.kind)} ${entry.name}`;
+}
+
+/**
+ * 工具分配变化的通知行。
+ *
+ * 内置分组写出工具页上的显示名与分组下的函数名。显示名只有用户看得到，模型手里是带分组前缀的函数名，
+ * 只写显示名时它对不上自己的工具清单。网页与浏览器两个分组都和上网有关，网页工具已由用户关闭这一句
+ * 会让模型把浏览器那组当成被关掉的那个，函数名一并写出后它按名字就能对回去。
+ * 外部条目只写来源与显示名。
+ */
+function toolChangeLine(
+  id: string,
+  builtinChange: '开启' | '关闭',
+  externalVerb: string
+): string {
+  const def = BUILTIN_TOOLSETS.find((d) => d.id === id);
+  if (!def) return `- ${describeToolId(id)} ${externalVerb}`;
+  const names = def.functions.map((fn) => toFullName(def.id, fn.shortName));
+  return `- ${def.name}工具已由用户${builtinChange}：${names.join('、')}`;
 }
 
 /**
@@ -205,18 +218,10 @@ function diffLines(prev: EnvSnapshot, curr: EnvSnapshot): string[] {
   const addedTools = curr.tools.filter((id) => !prev.tools.includes(id));
   const removedTools = prev.tools.filter((id) => !curr.tools.includes(id));
   for (const id of addedTools) {
-    lines.push(
-      BUILTIN_TOOLSET_ID_SET.has(id)
-        ? `- ${describeToolId(id)}已由用户开启`
-        : `- ${describeToolId(id)} 已分配`
-    );
+    lines.push(toolChangeLine(id, '开启', '已分配'));
   }
   for (const id of removedTools) {
-    lines.push(
-      BUILTIN_TOOLSET_ID_SET.has(id)
-        ? `- ${describeToolId(id)}已由用户关闭`
-        : `- ${describeToolId(id)} 已取消分配`
-    );
+    lines.push(toolChangeLine(id, '关闭', '已取消分配'));
   }
   if (prev.workspacePath !== curr.workspacePath) {
     lines.push(

@@ -46,6 +46,23 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
+      - name: Verify packaged binaries match the app architecture
+        run: |
+          for app in packages/desktop/dist/mac*/Persona.app; do
+            if [ ! -d "$app" ]; then
+              echo "::error::no packaged app found under packages/desktop/dist"
+              exit 1
+            fi
+            want=$(lipo -archs "$app/Contents/MacOS/Persona")
+            for bin in persona-agent-server cloudflared; do
+              got=$(lipo -archs "$app/Contents/Resources/bin/$bin")
+              if [ "$got" != "$want" ]; then
+                echo "::error::$app ships $bin built for $got, expected $want"
+                exit 1
+              fi
+            done
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: mac-build

@@ -67,7 +67,7 @@ export const AgentToolsView: React.FC = () => {
       {/* 固定页头：工具页没有页面级动作，右侧留空 */}
       <PageHeader icon={Wrench} title={t('tools.pageTitle')} />
       {/* 双栏让出页头的高度，加载态与出错态也收在这块区域里 */}
-      <div className="flex-1 min-h-0">
+      <div className="min-h-0 flex-1">
         <ListDetailShell
           isLoading={entries === null && !entriesError}
           error={entriesError}

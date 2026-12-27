@@ -32,7 +32,7 @@ export function MiniContextMenu({ children }: MiniContextMenuProps) {
       <ContextMenu.Portal>
         <ContextMenu.Content
           aria-label={t('mini.contextMenu')}
-          className="mini-surface min-w-[112px] rounded-[10px] p-1 z-50"
+          className="mini-surface z-50 min-w-[112px] rounded-[10px] p-1"
         >
           <ContextMenu.Item
             className={ITEM_CLASS}

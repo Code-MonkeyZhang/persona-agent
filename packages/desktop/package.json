@@ -1,6 +1,6 @@
 {
   "name": "persona-agent-desktop",
-  "version": "1.22.5",
+  "version": "1.23.0",
   "description": "Persona Desktop - Electron GUI for Persona",
   "type": "module",
   "main": "./out/main/index.js",
@@ -53,6 +53,7 @@
     "i18next-browser-languagedetector": "^8.2.1",
     "lucide-react": "^1.86.0",
     "photoswipe": "^5.4.4",
+    "playwright-core": "1.66.1",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
     "react-day-picker": "^10.0.2",
@@ -67,6 +68,7 @@
     "remark-gfm": "^4.0.0",
     "string-width": "^9.0.0",
     "tailwind-merge": "^2.2.0",
+    "ws": "^8.19.0",
     "xdg-basedir": "^5.1.0",
     "zustand": "^4.5.0"
   },
@@ -78,6 +80,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
+    "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^4.2.0",
     "autoprefixer": "^10.4.0",
     "electron": "42.4.1",

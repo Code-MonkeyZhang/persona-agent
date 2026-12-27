@@ -309,6 +309,11 @@ export interface CurrentDevice {
   remote: boolean;
 }
 
+/** 是否连着别的主机，快照未就绪视为本机 */
+export function remoteOf(snapshot: ConnectionSnapshot | null): boolean {
+  return snapshot !== null && snapshot.current.hostId !== snapshot.local.hostId;
+}
+
 /** 从清单与快照解析当前设备，快照未就绪视为本机 */
 export function currentDeviceOf(
   devices: DeviceEntry[],
@@ -318,8 +323,13 @@ export function currentDeviceOf(
   const key = snapshot.current.hostId;
   return {
     entry: devices.find((d) => d.hostId === key) ?? null,
-    remote: key !== snapshot.local.hostId,
+    remote: remoteOf(snapshot),
   };
+}
+
+/** 此刻是否连着别的主机，给 React 组件以外的代码读 */
+export function remoteNow(): boolean {
+  return remoteOf(useConnectionStore.getState().snapshot);
 }
 
 /**

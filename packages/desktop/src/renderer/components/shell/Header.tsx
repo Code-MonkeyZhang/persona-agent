@@ -15,8 +15,9 @@ import { cn } from '../../lib/utils';
 
 export const Header: React.FC = () => {
   const { t } = useTranslation();
-  const { currentSession } = useSessionStore();
-  const { currentAgent } = useAgentStore();
+  /** 只订阅标题与角色 id，会话与角色 store 的其余字段变化不重渲染本组件 */
+  const sessionTitle = useSessionStore((s) => s.currentSession?.title);
+  const currentAgentId = useAgentStore((s) => s.currentAgent?.id);
   const visible = useCompanionStore((s) => s.visible);
   const toggleCompanion = useCompanionStore((s) => s.toggleVisible);
 
@@ -32,7 +33,7 @@ export const Header: React.FC = () => {
    */
   useEffect(() => {
     if (voiceEnabled) void useVoiceStore.getState().refreshCapability(false);
-  }, [currentAgent?.id, voiceEnabled]);
+  }, [currentAgentId, voiceEnabled]);
 
   /**
    * 语音开关永远可点，点击由 voiceStore 现查能力并按缺口弹一次性引导
@@ -42,14 +43,14 @@ export const Header: React.FC = () => {
   }, [toggleVoice]);
 
   return (
-    <header className="h-[65px] border-b border-border flex items-center justify-between bg-background">
-      <div className="flex items-center gap-3 pl-4 min-w-0">
-        <h1 className="font-semibold text-title-section text-foreground truncate">
-          {currentSession?.title || t('header.newChat')}
+    <header className="flex h-[65px] items-center justify-between border-b border-border bg-background">
+      <div className="flex min-w-0 items-center gap-3 pl-4">
+        <h1 className="truncate text-title-section font-semibold text-foreground">
+          {sessionTitle || t('header.newChat')}
         </h1>
       </div>
       <div className="flex items-center gap-2 pr-4">
-        {currentAgent && (
+        {currentAgentId && (
           <>
             <Button
               variant="outline"
@@ -66,9 +67,9 @@ export const Header: React.FC = () => {
               title={t('header.voice')}
             >
               {voiceEnabled ? (
-                <Volume2 className="w-4 h-4 mr-1" />
+                <Volume2 className="mr-1 h-4 w-4" />
               ) : (
-                <VolumeX className="w-4 h-4 mr-1" />
+                <VolumeX className="mr-1 h-4 w-4" />
               )}
               <span>{t('header.voice')}</span>
               <span
@@ -98,7 +99,7 @@ export const Header: React.FC = () => {
                 visible ? t('header.hideCompanion') : t('header.showCompanion')
               }
             >
-              <VenetianMask className="w-4 h-4 mr-1" />
+              <VenetianMask className="mr-1 h-4 w-4" />
               <span>{t('header.avatar')}</span>
             </Button>
           </>

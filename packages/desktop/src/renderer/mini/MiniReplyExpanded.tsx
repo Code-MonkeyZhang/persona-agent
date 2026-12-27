@@ -64,16 +64,16 @@ export function MiniReplyExpanded({
         hideClose
         onEscapeKeyDown={() => collapse('escape')}
         onPointerDownOutside={() => collapse('outside')}
-        className="mini-surface mini-ink mini-expand left-2 top-2 right-2 bottom-[73px] translate-x-0 translate-y-0 flex flex-col w-auto max-w-none gap-0 rounded-[18px] sm:rounded-[18px] border-white/10 p-3 shadow-none"
+        className="mini-surface mini-ink mini-expand bottom-[73px] left-2 right-2 top-2 flex w-auto max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-[18px] border-white/10 p-3 shadow-none sm:rounded-[18px]"
       >
         {/* 拖窗只挂头上一行，标签和旁边的空白都能拖。正文不挂，按下不能被拦，它要选字 */}
         <div
-          className="flex items-center flex-none"
+          className="flex flex-none items-center"
           onPointerDown={onPointerDown}
         >
           {/* 用标题当标签，视觉上是一个徽章，可访问性检查也要它 */}
           <DialogTitle className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1 text-micro font-medium text-white/75">
-            <MessageSquare className="w-3 h-3" />
+            <MessageSquare className="h-3 w-3" />
             {t('live.replyMessage')}
           </DialogTitle>
           <CopyButton
@@ -91,7 +91,7 @@ export function MiniReplyExpanded({
               onClick={() => collapse('close button')}
               className={`${HEADER_BUTTON} ml-auto`}
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
           </DialogClose>
         </div>
@@ -99,7 +99,7 @@ export function MiniReplyExpanded({
           <div
             ref={scrollRef}
             style={{ maskImage, WebkitMaskImage: maskImage }}
-            className="scroll-hidden flex-1 min-h-0 mt-2 overflow-y-auto py-1 text-content leading-relaxed select-text"
+            className="scroll-hidden mt-2 min-h-0 flex-1 select-text overflow-y-auto py-1 text-content leading-relaxed"
           >
             <Markdown content={content} variant="mini" />
           </div>

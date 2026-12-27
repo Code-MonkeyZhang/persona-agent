@@ -8,7 +8,11 @@ import { useEffect, useRef, useState } from 'react';
  * once elapsed passes duration so the scene loops, and jumps straight to the
  * final frame when the visitor prefers reduced motion.
  */
-export function useSceneClock(duration: number, running: boolean, reduced: boolean) {
+export function useSceneClock(
+  duration: number,
+  running: boolean,
+  reduced: boolean
+) {
   const [elapsed, setElapsed] = useState(0);
   const saved = useRef(0);
 

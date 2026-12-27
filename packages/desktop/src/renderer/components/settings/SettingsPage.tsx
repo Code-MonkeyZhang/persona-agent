@@ -37,37 +37,37 @@ const tabs: {
     key: 'general',
     label: 'settings.tabs.general',
     description: 'settings.tabs.generalDesc',
-    icon: <Settings className="w-4 h-4" />,
+    icon: <Settings className="h-4 w-4" />,
   },
   {
     key: 'chat',
     label: 'settings.tabs.chat',
     description: 'settings.tabs.chatDesc',
-    icon: <MessageCircle className="w-4 h-4" />,
+    icon: <MessageCircle className="h-4 w-4" />,
   },
   {
     key: 'providers',
     label: 'settings.tabs.providers',
     description: 'settings.tabs.providersDesc',
-    icon: <Key className="w-4 h-4" />,
+    icon: <Key className="h-4 w-4" />,
   },
   {
     key: 'voice',
     label: 'settings.tabs.voice',
     description: 'settings.tabs.voiceDesc',
-    icon: <Speech className="w-4 h-4" />,
+    icon: <Speech className="h-4 w-4" />,
   },
   {
     key: 'mcp',
     label: 'settings.tabs.mcp',
     description: 'settings.tabs.mcpDesc',
-    icon: <Wrench className="w-4 h-4" />,
+    icon: <Wrench className="h-4 w-4" />,
   },
   {
     key: 'skills',
     label: 'settings.tabs.skills',
     description: 'settings.tabs.skillsDesc',
-    icon: <Sparkles className="w-4 h-4" />,
+    icon: <Sparkles className="h-4 w-4" />,
   },
 ];
 
@@ -92,7 +92,7 @@ export const SettingsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="h-full flex items-center justify-center bg-muted/30">
+      <div className="flex h-full items-center justify-center bg-muted/30">
         <div className="text-muted-foreground">{t('common.loading')}</div>
       </div>
     );
@@ -100,7 +100,7 @@ export const SettingsPage: React.FC = () => {
 
   if (error) {
     return (
-      <div className="h-full flex items-center justify-center bg-muted/30">
+      <div className="flex h-full items-center justify-center bg-muted/30">
         <div className="text-destructive">
           {t('settings.loadError')}：{error}
         </div>
@@ -109,16 +109,16 @@ export const SettingsPage: React.FC = () => {
   }
 
   return (
-    <div className="h-full w-full flex bg-muted/30">
-      <div className="w-52 border-r border-border bg-white flex flex-col shrink-0">
-        <div className="px-4 py-4 flex items-center gap-2">
+    <div className="flex h-full w-full bg-muted/30">
+      <div className="flex w-52 shrink-0 flex-col border-r border-border bg-white">
+        <div className="flex items-center gap-2 px-4 py-4">
           <BackButton onClick={handleClose} />
           <h1 className="text-title-section font-semibold text-foreground">
             {t('settings.title')}
           </h1>
         </div>
 
-        <nav className="flex-1 pt-3 pb-1 px-2">
+        <nav className="flex-1 px-2 pb-1 pt-3">
           {tabs.map((tab, index) => (
             <div
               key={tab.key}
@@ -131,7 +131,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  'w-full flex items-start gap-2.5 px-3 py-3 rounded-lg transition-[background-color] duration-75 text-left',
+                  'flex w-full items-start gap-2.5 rounded-lg px-3 py-3 text-left transition-[background-color] duration-75',
                   activeTab === tab.key ? 'bg-secondary' : 'hover:bg-muted'
                 )}
               >
@@ -145,7 +145,7 @@ export const SettingsPage: React.FC = () => {
                 >
                   {tab.icon}
                 </span>
-                <span className="flex-1 min-w-0">
+                <span className="min-w-0 flex-1">
                   <span
                     className={cn(
                       'block truncate text-content font-medium',
@@ -169,7 +169,7 @@ export const SettingsPage: React.FC = () => {
         </nav>
       </div>
 
-      <div className="flex-1 min-w-0 overflow-y-auto relative">
+      <div className="relative min-w-0 flex-1 overflow-y-auto">
         {activeTab === 'providers' && <ProviderConfigPanel />}
         {activeTab === 'mcp' && <McpListTab />}
         {activeTab === 'skills' && <SkillListTab />}

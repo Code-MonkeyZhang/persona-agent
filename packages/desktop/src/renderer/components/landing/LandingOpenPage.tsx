@@ -69,7 +69,7 @@ export function LandingOpenPage({
                   avatarHash: character.avatarHash,
                 }}
                 size="lg"
-                className="h-16 w-16 ring-2 ring-white shadow-[0_0_0_1px_rgba(30,70,130,0.10),0_4px_12px_rgba(30,70,130,0.12)]"
+                className="h-16 w-16 shadow-[0_0_0_1px_rgba(30,70,130,0.10),0_4px_12px_rgba(30,70,130,0.12)] ring-2 ring-white"
               />
               <span className="mt-3.5 block text-[17px] font-bold leading-6 text-foreground">
                 {profile.name}

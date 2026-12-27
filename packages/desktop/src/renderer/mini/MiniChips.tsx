@@ -41,9 +41,9 @@ function CardDeleteButton({ onClick }: { onClick: () => void }) {
       }}
       aria-label={t('mini.removeAttachment')}
       title={t('mini.removeAttachment')}
-      className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
+      className="absolute -right-1.5 -top-1.5 z-10 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity group-hover:opacity-100"
     >
-      <X className="w-2.5 h-2.5" strokeWidth={2.5} />
+      <X className="h-2.5 w-2.5" strokeWidth={2.5} />
     </button>
   );
 }
@@ -66,9 +66,9 @@ function FileCard({
       className={cn(CARD_CLASS, item.status === 'error' && 'cursor-pointer')}
     >
       <span className={cn(SLOT_CLASS, preset.iconClassName)}>
-        <Icon className="w-3.5 h-3.5" />
+        <Icon className="h-3.5 w-3.5" />
       </span>
-      <span className="flex-1 min-w-0 truncate text-micro text-white">
+      <span className="min-w-0 flex-1 truncate text-micro text-white">
         {item.name}
       </span>
       {item.status === 'uploading' && (
@@ -96,9 +96,9 @@ function LongTextCard({
       className={CARD_CLASS}
     >
       <span className={cn(SLOT_CLASS, 'bg-white/10 text-white/70')}>
-        <FileText className="w-3.5 h-3.5" />
+        <FileText className="h-3.5 w-3.5" />
       </span>
-      <span className="flex-1 min-w-0 truncate text-micro text-white">
+      <span className="min-w-0 flex-1 truncate text-micro text-white">
         {longTextTitle(draft.text, t('inputBox.pastedTextName'))}
       </span>
       <CardDeleteButton onClick={() => onRemove(draft.id)} />

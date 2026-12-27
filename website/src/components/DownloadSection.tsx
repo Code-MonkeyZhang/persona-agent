@@ -85,8 +85,10 @@ function CardAction({
       href={button.href}
       target={button.external ? '_blank' : undefined}
       rel={button.external ? 'noreferrer' : undefined}
-      className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-caption font-semibold transition-transform duration-150 active:scale-[0.97] ${
-        isDetected ? 'border-ink bg-ink text-paper' : 'border-paper-line text-ink'
+      className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-caption font-semibold transition-transform duration-150 active:scale-[0.97] ${
+        isDetected
+          ? 'border-ink bg-ink text-paper'
+          : 'border-paper-line text-ink'
       }`}
     >
       {button.external ? (
@@ -119,7 +121,10 @@ export default function DownloadSection() {
       version: releases.desktopVersion,
       buttons: [
         {
-          href: releases.desktopAssets.macArm ?? releases.desktopAssets.macX64 ?? DESKTOP_RELEASES_URL,
+          href:
+            releases.desktopAssets.macArm ??
+            releases.desktopAssets.macX64 ??
+            DESKTOP_RELEASES_URL,
           label: t('dl.btn'),
         },
       ],
@@ -129,7 +134,12 @@ export default function DownloadSection() {
       icon: <WindowsLogo />,
       title: 'Windows',
       version: releases.desktopVersion,
-      buttons: [{ href: releases.desktopAssets.win ?? DESKTOP_RELEASES_URL, label: t('dl.btn') }],
+      buttons: [
+        {
+          href: releases.desktopAssets.win ?? DESKTOP_RELEASES_URL,
+          label: t('dl.btn'),
+        },
+      ],
     },
     {
       id: 'ios',
@@ -142,12 +152,20 @@ export default function DownloadSection() {
       icon: <AndroidLogo />,
       title: 'Android',
       version: releases.androidVersion,
-      buttons: [{ href: releases.androidApk ?? MOBILE_RELEASES_URL, label: t('dl.btnAndroid') }],
+      buttons: [
+        {
+          href: releases.androidApk ?? MOBILE_RELEASES_URL,
+          label: t('dl.btnAndroid'),
+        },
+      ],
     },
   ];
 
   return (
-    <section id="download" className="scroll-mt-16 border-t border-paper-line py-16">
+    <section
+      id="download"
+      className="scroll-mt-16 border-t border-paper-line py-16"
+    >
       <div className="container-wide">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 12 }}
@@ -198,7 +216,11 @@ export default function DownloadSection() {
                 </div>
                 <div className="mt-3 flex gap-2">
                   {card.buttons.map((button) => (
-                    <CardAction key={button.label} button={button} isDetected={isDetected} />
+                    <CardAction
+                      key={button.label}
+                      button={button}
+                      isDetected={isDetected}
+                    />
                   ))}
                 </div>
               </motion.div>

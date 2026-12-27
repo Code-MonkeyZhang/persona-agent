@@ -47,6 +47,7 @@ import {
   type TaskTriggerMessage,
 } from '@persona/shared';
 import {
+  CLIENT_CAPABILITY_BROWSER,
   getLanguageBoost,
   summarizeToolInput,
   successfulShowPose,
@@ -58,10 +59,15 @@ import {
   effectiveToolNames,
   toFullName,
 } from '../../tools/index.js';
+import {
+  clearBrowserRefs,
+  resolveBrowserRef,
+} from '../../tools/browser/browser-tools.js';
 import { Logger } from '../../util/logger.js';
 import { loadConfig } from '../../config.js';
 import { getConfigPath } from '../../util/paths.js';
 import { broadcastToSession, broadcastToAll } from '../websocket-server.js';
+import { notifyClientCapability } from './capability-bridge.js';
 import * as sessionRegistry from './session-registry.js';
 import * as activityRegistry from './activity-registry.js';
 import {
@@ -745,7 +751,10 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
               if (!currentStep) break;
               const toolName = event.toolCall.function.name;
               const args = event.toolCall.function.arguments || {};
-              const paramSummary = summarizeToolInput(toolName, args);
+              // 浏览器的点击与填写把编号换成元素名，实时动向句因此是正在点击加元素名
+              const paramSummary = summarizeToolInput(toolName, args, (ref) =>
+                resolveBrowserRef(sessionId, ref)
+              );
               // 图址解析一次挂上调用对象，广播、step_complete 与落盘共用同一引用
               event.toolCall.iconUrl = getMcpToolLogoUrl(toolName);
               activityRegistry.setActivity(sessionId, {
@@ -916,6 +925,12 @@ export async function processChat(request: ChatRequest): Promise<ChatResponse> {
   } finally {
     sessionRegistry.unregister(sessionId);
     activityRegistry.clearActivity(sessionId);
+    // 运行结束通知浏览器引擎销毁这个会话的账本，名下标签全部关闭，桌面端离线时通知静默丢弃
+    notifyClientCapability(CLIENT_CAPABILITY_BROWSER, 'turn_end', {
+      sessionId,
+    });
+    // 编号表只活一轮，时间线的历史行遇到裸编号退回通用文案
+    clearBrowserRefs(sessionId);
     // 回合结束的全局广播,完成、出错与中止共用 finally 出口,客户端据此熄灭运行腿与头像运行圈
     broadcastToAll({ type: 'run_ended', sessionId, agentId });
     Logger.log('CHAT', 'Run ended broadcast', { sessionId, agentId });

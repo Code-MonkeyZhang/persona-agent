@@ -39,7 +39,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
     <Card title={t('agentEditor.basicInfo')} icon={PenLine}>
       <div className="flex items-start gap-4">
         <div
-          className="relative group cursor-pointer shrink-0 pt-0.5"
+          className="group relative shrink-0 cursor-pointer pt-0.5"
           onClick={() => inputRef.current?.click()}
         >
           <AgentAvatar
@@ -47,8 +47,8 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
             size="lg"
             editingPreviewUrl={avatarPreviewUrl}
           />
-          <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <Camera className="w-4 h-4 text-white" />
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+            <Camera className="h-4 w-4 text-white" />
           </div>
           <input
             ref={inputRef}
@@ -59,7 +59,7 @@ export const BasicInfoCard: React.FC<BasicInfoCardProps> = ({
           />
         </div>
         {/* 标签列自适应最宽标签，避免长标签溢出，两行输入框左缘对齐 */}
-        <div className="flex-1 min-w-0 grid grid-cols-[max-content_1fr] items-center gap-x-3 gap-y-2.5">
+        <div className="grid min-w-0 flex-1 grid-cols-[max-content_1fr] items-center gap-x-3 gap-y-2.5">
           <span className="text-body text-muted-foreground">
             {t('agentEditor.name')}
           </span>

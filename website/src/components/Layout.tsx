@@ -16,13 +16,18 @@ export default function Layout({ children }: LayoutProps) {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-50 border-b border-paper-line bg-paper/90 backdrop-blur">
         <nav className="container-wide flex h-14 items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 transition-opacity duration-150 hover:opacity-70">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 transition-opacity duration-150 hover:opacity-70"
+          >
             <img
               src={logo}
               alt="Persona Agent logo"
               className="h-7 w-7 rounded-lg border border-paper-line"
             />
-            <span className="text-content font-semibold tracking-tight text-ink">Persona Agent</span>
+            <span className="text-content font-semibold tracking-tight text-ink">
+              Persona Agent
+            </span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -50,12 +55,18 @@ export default function Layout({ children }: LayoutProps) {
               <Github size={18} strokeWidth={2} />
             </a>
             {isHome ? (
-              <a href="#download" className="btn-primary gap-1.5 !px-4 !py-1.5 text-caption">
+              <a
+                href="#download"
+                className="btn-primary gap-1.5 !px-4 !py-1.5 text-caption"
+              >
                 <Download size={14} strokeWidth={2} />
                 {t('nav.download')}
               </a>
             ) : (
-              <Link to="/#download" className="btn-primary gap-1.5 !px-4 !py-1.5 text-caption">
+              <Link
+                to="/#download"
+                className="btn-primary gap-1.5 !px-4 !py-1.5 text-caption"
+              >
                 <Download size={14} strokeWidth={2} />
                 {t('nav.download')}
               </Link>
@@ -68,7 +79,10 @@ export default function Layout({ children }: LayoutProps) {
 
       <footer className="border-t border-paper-line">
         <div className="container-wide flex flex-col items-start justify-between gap-3 py-8 text-caption text-ink-faint sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Feurther Technologies LLC · {t('footer.claim')}</p>
+          <p>
+            © {new Date().getFullYear()} Feurther Technologies LLC ·{' '}
+            {t('footer.claim')}
+          </p>
           <div className="flex items-center gap-5">
             <a
               href="https://github.com/Code-MonkeyZhang/persona-agent"
@@ -86,7 +100,10 @@ export default function Layout({ children }: LayoutProps) {
             >
               Marketplace
             </a>
-            <Link to="/privacy-policy" className="transition-opacity duration-150 hover:opacity-70">
+            <Link
+              to="/privacy-policy"
+              className="transition-opacity duration-150 hover:opacity-70"
+            >
               Privacy Policy
             </Link>
             <a

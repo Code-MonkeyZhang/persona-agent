@@ -2,6 +2,8 @@
  * @fileoverview 工具系统的基础类型和接口。
  */
 
+import type { ToolResultImage } from '@persona/shared';
+
 export type JsonSchema = Record<string, unknown>;
 export type ToolInput = Record<string, unknown>;
 
@@ -13,6 +15,8 @@ export interface ToolResult {
   success: boolean;
   content: string;
   error?: string | null;
+  /** 工具随结果带回的图片，按哈希引用附件仓，截图这类工具用它把图送给模型 */
+  images?: ToolResultImage[];
 }
 
 /**

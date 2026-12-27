@@ -64,7 +64,7 @@ export function SidePanelShell({
     <div
       className={cn(
         width,
-        'h-full min-h-0 shrink-0 flex flex-col border-r border-border bg-gradient-to-b from-background to-muted/40',
+        'flex h-full min-h-0 shrink-0 flex-col border-r border-border bg-gradient-to-b from-background to-muted/40',
         padY
       )}
     >
@@ -72,7 +72,7 @@ export function SidePanelShell({
       <div
         ref={scrollRef}
         className={cn(
-          'min-h-0 scroll-hidden overflow-y-auto px-2',
+          'scroll-hidden min-h-0 overflow-y-auto px-2',
           contentClassName
         )}
         style={{

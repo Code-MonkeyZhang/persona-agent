@@ -34,15 +34,15 @@ export function CompanionContent({ agent }: CompanionContentProps) {
   if (assets?.hasPoses === false) {
     return (
       <div
-        className="relative h-full w-full overflow-hidden bg-muted select-none"
+        className="relative h-full w-full select-none overflow-hidden bg-muted"
         style={NO_DRAG}
       >
         <div className="flex h-full items-center justify-center px-8">
           <div className="text-center">
-            <p className="text-title-display font-semibold text-muted-foreground leading-relaxed">
+            <p className="text-title-display font-semibold leading-relaxed text-muted-foreground">
               {t('companion.noAppearance')}
             </p>
-            <p className="text-content text-muted-foreground mt-3 leading-relaxed">
+            <p className="mt-3 text-content leading-relaxed text-muted-foreground">
               {t('companion.uploadPoseHint')}
             </p>
           </div>
@@ -53,7 +53,7 @@ export function CompanionContent({ agent }: CompanionContentProps) {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden select-none"
+      className="relative h-full w-full select-none overflow-hidden"
       style={NO_DRAG}
     >
       {assets === null || bgError || !assets.bgUrl ? (
@@ -62,7 +62,7 @@ export function CompanionContent({ agent }: CompanionContentProps) {
         <img
           src={assets.bgUrl}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
           onError={() => setBgError(true)}
         />
       )}
@@ -70,7 +70,7 @@ export function CompanionContent({ agent }: CompanionContentProps) {
       {/* 立绘挂载点：高度 85% 宽度随宽高比，自身即立绘包围盒，气泡锚它的左上角。图层与相位推进都在 PoseStage 里 */}
       <PoseStage
         agent={agent}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 z-[1] h-[85%] max-w-full translate-y-[-8%]"
+        className="absolute bottom-0 left-1/2 z-[1] h-[85%] max-w-full -translate-x-1/2 translate-y-[-8%]"
         style={{ aspectRatio: aspect }}
       />
 

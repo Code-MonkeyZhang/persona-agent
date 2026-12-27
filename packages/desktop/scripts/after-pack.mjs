@@ -15,7 +15,12 @@ export default async function afterPack(context) {
   const projectRoot = resolve(import.meta.dirname, '..', '..', '..');
   const serverDist = join(projectRoot, 'packages', 'server', 'dist');
   const serverBin = join(projectRoot, 'packages', 'server', 'bin');
-  const resourcesBin = join(context.appOutDir, 'Contents', 'Resources', 'bin');
+  /** The appOutDir is the directory that holds the app bundle on macOS, so the app itself sits one level deeper. */
+  const appBundle = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
+  if (!existsSync(appBundle)) {
+    throw new Error(`[afterPack] App bundle not found: ${appBundle}`);
+  }
+  const resourcesBin = join(appBundle, 'Contents', 'Resources', 'bin');
 
   mkdirSync(resourcesBin, { recursive: true });
 

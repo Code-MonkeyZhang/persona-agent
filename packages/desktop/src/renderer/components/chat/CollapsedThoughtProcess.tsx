@@ -75,28 +75,28 @@ const ThoughtItem = memo(function ThoughtItem({
             }
           : undefined
       }
-      className={`relative flex items-start gap-2 px-1 pt-1 transition-colors group/row ${
+      className={`group/row relative flex items-start gap-2 px-1 pt-1 transition-colors ${
         detail ? 'cursor-pointer hover:bg-muted/40' : ''
       } ${isLast ? 'pb-1' : 'pb-3'}`}
     >
       <Icon
-        className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${
+        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
           isErrorType || isFailed ? 'text-[#d5392e]' : 'text-muted-foreground'
         }`}
       />
       {!isLast && (
         // 竖向连线沿身份图标中心线垂到下一行图标顶，末行不垂线
-        <div className="absolute left-[10px] top-[20px] bottom-[-4px] w-0.5 rounded-full bg-[#c3cfdf]" />
+        <div className="absolute bottom-[-4px] left-[10px] top-[20px] w-0.5 rounded-full bg-[#c3cfdf]" />
       )}
       {isFailed ? (
         // 失败行主文字不撑满整行，标记贴着文字尾部
-        <div className="flex-1 min-w-0 flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2">
           <span className="min-w-0 text-caption text-[#d5392e]">{summary}</span>
-          <XCircle className="w-[13px] h-[13px] mt-px text-[#d5392e] shrink-0" />
+          <XCircle className="mt-px h-[13px] w-[13px] shrink-0 text-[#d5392e]" />
         </div>
       ) : (
         <span
-          className={`flex-1 min-w-0 text-caption line-clamp-2 ${
+          className={`line-clamp-2 min-w-0 flex-1 text-caption ${
             isErrorType ? 'text-[#d5392e]' : 'text-muted-foreground'
           } ${detail ? 'group-hover/row:underline' : ''}`}
         >
@@ -133,8 +133,7 @@ export function CollapsedThoughtProcess({
     <div className="mb-2 w-full">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-caption
-          transition-opacity duration-200 w-full hover:opacity-60"
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-caption transition-opacity duration-200 hover:opacity-60"
       >
         <ChevronRight
           size={12}
@@ -148,7 +147,7 @@ export function CollapsedThoughtProcess({
       </button>
 
       {isExpanded && (
-        <div className="mt-1 py-2 bg-muted/20 rounded-lg border border-border/30 animate-slide-down">
+        <div className="animate-slide-down mt-1 rounded-lg border border-border/30 bg-muted/20 py-2">
           <div
             className={`${isMaximized ? 'max-h-[80vh]' : 'max-h-[300px]'} overflow-auto px-3`}
           >
@@ -162,10 +161,10 @@ export function CollapsedThoughtProcess({
           </div>
 
           {(steps.length > 8 || isMaximized) && (
-            <div className="flex justify-end px-3 mt-1">
+            <div className="mt-1 flex justify-end px-3">
               <button
                 onClick={() => setIsMaximized(!isMaximized)}
-                className="flex items-center gap-0.5 px-1 py-0.5 rounded text-caption text-gray-400 hover:text-gray-600 hover:bg-muted-foreground/10 transition-colors"
+                className="flex items-center gap-0.5 rounded px-1 py-0.5 text-caption text-gray-400 transition-colors hover:bg-muted-foreground/10 hover:text-gray-600"
               >
                 {isMaximized ? (
                   <ChevronUp size={12} />

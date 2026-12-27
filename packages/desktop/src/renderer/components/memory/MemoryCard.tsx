@@ -142,16 +142,16 @@ export function MemoryCard({
       open={open}
       onOpenChange={onOpenChange}
       className={cn(
-        'rounded-xl border border-border bg-white overflow-hidden transition-opacity',
+        'overflow-hidden rounded-xl border border-border bg-white transition-opacity',
         entry && !entry.enabled && 'opacity-55'
       )}
     >
       {!isDraft && entry && (
         <div
-          className="flex items-center gap-3 px-4 py-3 cursor-pointer select-none transition-colors hover:bg-muted/50"
+          className="flex cursor-pointer select-none items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
           onClick={() => onOpenChange(!open)}
         >
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="block truncate text-body font-medium text-foreground">
               {entry.title}
             </span>
@@ -170,7 +170,7 @@ export function MemoryCard({
           />
           <ChevronDown
             className={cn(
-              'w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200',
+              'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
               !open && '-rotate-90'
             )}
           />
@@ -178,7 +178,7 @@ export function MemoryCard({
       )}
 
       <Collapsible.Content className="collapsible-content">
-        <div className="border-t border-border px-4 py-3.5 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 border-t border-border px-4 py-3.5">
           <div className="flex flex-col gap-1.5">
             <span className="text-caption font-medium text-foreground">
               {t('memory.titleLabel')}
@@ -203,7 +203,7 @@ export function MemoryCard({
                 setDraft((d) => ({ ...d, content: e.target.value }))
               }
               placeholder={t('memory.contentPlaceholder')}
-              className="min-h-[72px] rounded-lg text-body text-foreground resize-y"
+              className="min-h-[72px] resize-y rounded-lg text-body text-foreground"
             />
           </div>
 
@@ -225,7 +225,7 @@ export function MemoryCard({
                   className={cn(
                     'rounded-md px-3 py-1 text-caption transition-colors',
                     draft.type === value
-                      ? 'bg-primary/10 text-primary font-medium'
+                      ? 'bg-primary/10 font-medium text-primary'
                       : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -245,7 +245,7 @@ export function MemoryCard({
                 {draft.keys.map((key) => (
                   <span
                     key={key}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 pl-2 pr-1 py-0.5 text-caption text-foreground"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 py-0.5 pl-2 pr-1 text-caption text-foreground"
                   >
                     {key}
                     <button
@@ -257,12 +257,12 @@ export function MemoryCard({
                       }
                       className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="h-3 w-3" />
                     </button>
                   </span>
                 ))}
                 <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-border px-2 py-0.5 text-caption">
-                  <Plus className="w-3 h-3 text-muted-foreground" />
+                  <Plus className="h-3 w-3 text-muted-foreground" />
                   <input
                     value={keyInput}
                     onChange={(e) => setKeyInput(e.target.value)}

@@ -28,10 +28,7 @@ export default function App() {
       />
       <Route path="/privacy-policy" element={<Privacy />} />
       <Route path="/privacy-policy/" element={<Privacy />} />
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

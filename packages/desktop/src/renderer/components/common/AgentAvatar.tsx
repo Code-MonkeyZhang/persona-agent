@@ -71,7 +71,7 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
     return (
       <div
         className={cn(
-          'rounded-full flex items-center justify-center bg-gray-100 text-gray-400',
+          'flex items-center justify-center rounded-full bg-gray-100 text-gray-400',
           sizeMap[size],
           className
         )}

@@ -389,7 +389,7 @@ describe('buildRuntimeContext', () => {
     expect(out.persisted).toContain('[system] 当前接入的外部服务:');
   });
 
-  /** 内置工具关闭与开启各出一条通知行，显示名取工具集定义 */
+  /** 内置工具关闭与开启各出一条通知行，显示名取工具集定义，后面跟分组下的函数名 */
   it('emits lines for builtin tool toggles', () => {
     const t0 = new Date('2026-08-18T10:00:00');
     buildRuntimeContext(
@@ -408,7 +408,9 @@ describe('buildRuntimeContext', () => {
       undefined,
       new Date(t0.getTime() + 60_000)
     );
-    expect(off.persisted).toContain('- 终端操作工具已由用户关闭');
+    expect(off.persisted).toContain(
+      '- 终端操作工具已由用户关闭：built_in_terminal__bash、built_in_terminal__bash_output、built_in_terminal__bash_kill'
+    );
     const on = buildRuntimeContext(
       's-tool',
       createSession({ lastContextAt: t0.getTime() }),
@@ -417,7 +419,49 @@ describe('buildRuntimeContext', () => {
       undefined,
       new Date(t0.getTime() + 120_000)
     );
-    expect(on.persisted).toContain('- 终端操作工具已由用户开启');
+    expect(on.persisted).toContain(
+      '- 终端操作工具已由用户开启：built_in_terminal__bash'
+    );
+
+    // 只登记不默认分配的分组同样是内置分组，显示名照工具集定义取，函数名跟在后面
+    const browser = buildRuntimeContext(
+      's-tool',
+      createSession({ lastContextAt: t0.getTime() }),
+      '/w/a',
+      ['built_in_terminal', 'built_in_web', 'built_in_browser'],
+      undefined,
+      new Date(t0.getTime() + 180_000)
+    );
+    expect(browser.persisted).toContain(
+      '- 浏览器工具已由用户开启：built_in_browser__navigate、built_in_browser__snapshot'
+    );
+    expect(browser.persisted).not.toContain('MCP 服务');
+  });
+
+  /** 浏览器分组开着时关掉网页分组，通知行只点名网页的函数，模型据此不会把浏览器那组当成被关掉的那个 */
+  it('names only the closed group functions when web is toggled off beside browser', () => {
+    const t0 = new Date('2026-08-18T10:00:00');
+    buildRuntimeContext(
+      's-web-off',
+      createSession({ lastContextAt: t0.getTime() - 60_000 }),
+      '/w/a',
+      ['built_in_web', 'built_in_browser'],
+      undefined,
+      t0
+    );
+    const off = buildRuntimeContext(
+      's-web-off',
+      createSession({ lastContextAt: t0.getTime() }),
+      '/w/a',
+      ['built_in_browser'],
+      undefined,
+      new Date(t0.getTime() + 60_000)
+    );
+    expect(off.persisted).toContain(
+      '- 网页工具已由用户关闭：built_in_web__web_fetch'
+    );
+    expect(off.persisted).not.toContain('built_in_browser');
+    expect(off.persisted).not.toContain('浏览器');
   });
 
   /** 外部分配与取消分配各出一条行，取消不再误报状态变成 unknown */

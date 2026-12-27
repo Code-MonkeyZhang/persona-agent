@@ -38,7 +38,12 @@ const DURATION = 12000;
 const POSES = [aronaPoseDefault, aronaPoseHappy, aronaPoseLike];
 
 /** Counts how many staggered tool lines are visible at the given elapsed time. */
-function visibleCount(elapsed: number, start: number, step: number, total: number) {
+function visibleCount(
+  elapsed: number,
+  start: number,
+  step: number,
+  total: number
+) {
   if (elapsed < start) return 0;
   return Math.min(total, Math.floor((elapsed - start) / step) + 1);
 }
@@ -49,7 +54,13 @@ function visibleCount(elapsed: number, start: number, step: number, total: numbe
  * that never moves, replies land as whole messages, and the pose cross fades
  * its expression as each companion reply arrives.
  */
-export default function HeroScene({ running, reduced }: { running: boolean; reduced: boolean }) {
+export default function HeroScene({
+  running,
+  reduced,
+}: {
+  running: boolean;
+  reduced: boolean;
+}) {
   const { t } = useLocale();
   const elapsed = useSceneClock(DURATION, running, reduced);
 
@@ -79,7 +90,10 @@ export default function HeroScene({ running, reduced }: { running: boolean; redu
       ? ''
       : message2.slice(
           0,
-          Math.floor(((elapsed - T.typeStart) / (T.typeEnd - T.typeStart)) * message2.length),
+          Math.floor(
+            ((elapsed - T.typeStart) / (T.typeEnd - T.typeStart)) *
+              message2.length
+          )
         );
 
   const thinking = sent2 && elapsed < T.speak;
@@ -121,7 +135,12 @@ export default function HeroScene({ running, reduced }: { running: boolean; redu
                       title={t('hwin.tool')}
                       lines={thinkLines.slice(
                         0,
-                        visibleCount(elapsed, T.toolLineStart, T.toolLineStep, thinkLines.length),
+                        visibleCount(
+                          elapsed,
+                          T.toolLineStart,
+                          T.toolLineStep,
+                          thinkLines.length
+                        )
                       )}
                       done={elapsed >= T.toolDone}
                     />
@@ -135,7 +154,11 @@ export default function HeroScene({ running, reduced }: { running: boolean; redu
               </div>
 
               <div className="relative h-full w-1/2 shrink-0 overflow-hidden border-l border-demo-border">
-                <img src={aronaBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <img
+                  src={aronaBg}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
                 {poseMounted
                   ? POSES.map((src, index) => (
                       <motion.img
@@ -144,7 +167,10 @@ export default function HeroScene({ running, reduced }: { running: boolean; redu
                         alt=""
                         initial={reduced ? false : { opacity: 0 }}
                         animate={{ opacity: poseIndex === index ? 1 : 0 }}
-                        transition={{ duration: reduced ? 0 : 0.3, ease: 'linear' }}
+                        transition={{
+                          duration: reduced ? 0 : 0.3,
+                          ease: 'linear',
+                        }}
                         className="absolute bottom-0 left-1/2 z-[1] h-full -translate-x-1/2 translate-y-[5%] object-contain object-bottom"
                       />
                     ))

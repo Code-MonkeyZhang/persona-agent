@@ -32,7 +32,7 @@ export const SignalSlot: React.FC<SignalSlotProps> = ({
 }) => (
   <span
     className={cn(
-      'w-6 h-4 flex items-center justify-center shrink-0',
+      'flex h-4 w-6 shrink-0 items-center justify-center',
       className
     )}
   >
@@ -43,7 +43,7 @@ export const SignalSlot: React.FC<SignalSlotProps> = ({
         ))}
       </span>
     ) : (
-      unread && <span className="w-[8px] h-[8px] rounded-full bg-success" />
+      unread && <span className="h-[8px] w-[8px] rounded-full bg-success" />
     )}
   </span>
 );

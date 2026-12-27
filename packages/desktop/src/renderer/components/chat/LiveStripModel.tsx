@@ -5,6 +5,7 @@
 import type { Thought } from '../../types/chat';
 import type { GeneratingPhase } from '../../stores/performanceEngine';
 import {
+  Compass,
   FilePlus,
   FileText,
   Globe,
@@ -54,6 +55,14 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   bash_output: TerminalSquare,
   bash_kill: TerminalSquare,
   web_fetch: Globe,
+  navigate: Compass,
+  snapshot: Compass,
+  read: Compass,
+  screenshot: Compass,
+  click: Compass,
+  type: Compass,
+  wait: Compass,
+  scroll: Compass,
   show_pose: Smile,
   get_current_pose: Smile,
 };
@@ -139,7 +148,7 @@ export function deriveLivePhase(liveRun: LiveRunState | null): GeneratingPhase {
 export function Dots({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`tl-dots shrink-0 pointer-events-none ${className}`}
+      className={`tl-dots pointer-events-none shrink-0 ${className}`}
       aria-hidden
     >
       <i />

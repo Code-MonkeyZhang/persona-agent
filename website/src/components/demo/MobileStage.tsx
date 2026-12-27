@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { motion, useAnimationControls, useReducedMotion, type Variant } from 'motion/react';
+import {
+  motion,
+  useAnimationControls,
+  useReducedMotion,
+  type Variant,
+} from 'motion/react';
 import { useLocale } from '../../i18n';
 import { useSceneClock } from './useSceneClock';
 import aronaAvatar from '../../assets/demo/arona-avatar.png';
@@ -49,9 +54,24 @@ const flowPulseDown: Variant = (delay: number) => ({
 });
 
 const SESSIONS = [
-  { titleKey: 'mob.s1t', previewKey: 'mob.s1p', timeKey: 'mob.s1time', at: T.s1 },
-  { titleKey: 'mob.s2t', previewKey: 'mob.s2p', timeKey: 'mob.s2time', at: T.s2 },
-  { titleKey: 'mob.s3t', previewKey: 'mob.s3p', timeKey: 'mob.s3time', at: T.s3 },
+  {
+    titleKey: 'mob.s1t',
+    previewKey: 'mob.s1p',
+    timeKey: 'mob.s1time',
+    at: T.s1,
+  },
+  {
+    titleKey: 'mob.s2t',
+    previewKey: 'mob.s2p',
+    timeKey: 'mob.s2time',
+    at: T.s2,
+  },
+  {
+    titleKey: 'mob.s3t',
+    previewKey: 'mob.s3p',
+    timeKey: 'mob.s3time',
+    at: T.s3,
+  },
 ] as const;
 
 /** One session row of the phone home list, avatar plus title, time and preview. */
@@ -69,14 +89,24 @@ function SessionRow({
   show: boolean;
 }) {
   return (
-    <div className={`flex items-start gap-2 px-2.5 py-1.5 ${show ? 'demo-pop' : 'invisible'}`}>
-      <img src={avatar} alt="" className="h-[26px] w-[26px] shrink-0 rounded-full object-cover" />
+    <div
+      className={`flex items-start gap-2 px-2.5 py-1.5 ${show ? 'demo-pop' : 'invisible'}`}
+    >
+      <img
+        src={avatar}
+        alt=""
+        className="h-[26px] w-[26px] shrink-0 rounded-full object-cover"
+      />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-1.5">
-          <span className="truncate text-[10.5px] font-medium text-[#1a1a1a]">{title}</span>
+          <span className="truncate text-[10.5px] font-medium text-[#1a1a1a]">
+            {title}
+          </span>
           <span className="shrink-0 text-[9.5px] text-[#b5b5bb]">{time}</span>
         </div>
-        <span className="mt-px block truncate text-[10.5px] text-[#999]">{preview}</span>
+        <span className="mt-px block truncate text-[10.5px] text-[#999]">
+          {preview}
+        </span>
       </div>
     </div>
   );
@@ -112,7 +142,10 @@ export default function MobileStage() {
   const pcSay = reduced || elapsed >= T.pcSay;
 
   return (
-    <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+    <div
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div
         className={`flex select-none flex-col items-center justify-center gap-2 py-6 sm:flex-row ${paused ? 'player-paused' : ''}`}
       >
@@ -125,7 +158,11 @@ export default function MobileStage() {
                 alt=""
                 className="h-[16px] w-[16px] rounded-full object-cover"
               />
-              <img src={kurisuAvatar} alt="" className="h-[16px] w-[16px] rounded-full object-cover" />
+              <img
+                src={kurisuAvatar}
+                alt=""
+                className="h-[16px] w-[16px] rounded-full object-cover"
+              />
               <div className="grow" />
               <span className="text-[7px] leading-none">🧭</span>
               <span className="text-[7px] leading-none">📱</span>
@@ -133,13 +170,19 @@ export default function MobileStage() {
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex h-[15px] shrink-0 items-center justify-between border-b border-demo-border px-1.5">
-                <span className="text-[7.5px] font-bold text-demo-fg">{t('hwin.s1')}</span>
+                <span className="text-[7.5px] font-bold text-demo-fg">
+                  {t('hwin.s1')}
+                </span>
                 <span className="rounded-full border border-demo-border px-1 text-[6px] leading-[9px] text-demo-muted-fg">
                   {t('hwin.btnCompanion')}
                 </span>
               </div>
               <div className="relative min-h-0 flex-1 overflow-hidden">
-                <img src={aronaBg} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <img
+                  src={aronaBg}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
                 <img
                   src={aronaPose}
                   alt=""
@@ -191,7 +234,7 @@ export default function MobileStage() {
                     variants={{ flow: flowPulseDown }}
                     animate={pulse}
                     initial={false}
-                    className="absolute top-0 left-[-3.5px] h-full w-[7px] opacity-0"
+                    className="absolute left-[-3.5px] top-0 h-full w-[7px] opacity-0"
                   >
                     <span className="block h-[7px] w-[7px] rounded-full bg-demo-primary" />
                   </motion.span>
@@ -255,17 +298,27 @@ export default function MobileStage() {
               <span className="min-w-0 flex-1 truncate">{t('mob.banner')}</span>
             </div>
 
-            <div className={`flex gap-3.5 px-3 pb-1 pt-2.5 ${agents ? 'demo-pop' : 'invisible'}`}>
+            <div
+              className={`flex gap-3.5 px-3 pb-1 pt-2.5 ${agents ? 'demo-pop' : 'invisible'}`}
+            >
               <span className="flex shrink-0 flex-col items-center gap-1">
                 <span className="rounded-full ring-2 ring-[#007AFF] ring-offset-[2.5px] ring-offset-white">
-                  <img src={aronaAvatar} alt="" className="h-[38px] w-[38px] rounded-full object-cover" />
+                  <img
+                    src={aronaAvatar}
+                    alt=""
+                    className="h-[38px] w-[38px] rounded-full object-cover"
+                  />
                 </span>
                 <span className="max-w-[80px] truncate text-[10px] font-semibold text-[#007AFF]">
                   {t('mob.agent1')}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-center gap-1">
-                <img src={kurisuAvatar} alt="" className="h-[38px] w-[38px] rounded-full object-cover" />
+                <img
+                  src={kurisuAvatar}
+                  alt=""
+                  className="h-[38px] w-[38px] rounded-full object-cover"
+                />
                 <span className="max-w-[80px] truncate text-[10px] font-semibold text-[#999]">
                   {t('mob.agent2')}
                 </span>

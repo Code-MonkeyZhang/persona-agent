@@ -1,5 +1,5 @@
 /**
- * @fileoverview 主窗口视图状态管理，控制全局视图切换以及主内容区的内部导航、侧边栏折叠、手机预览屏的收起与盖住，并持有 Agent 编辑器的表单草稿
+ * @fileoverview 主窗口视图状态管理，控制全局视图切换以及主内容区的内部导航、侧边栏折叠、舞台面板的分页、收起与盖住，并持有 Agent 编辑器的表单草稿
  */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -9,6 +9,7 @@ import { logger } from '../lib/logger';
 import type { LandingMode } from '../lib/landing';
 import i18n from '../i18n';
 import type { AgentConfig, PoseImage } from '../types/agent';
+import { remoteNow, remoteOf, useConnectionStore } from './connectionStore';
 
 /** 会话侧边栏最小宽度，单位为 Group 宽度百分比，下限随窗口宽度等比缩放 */
 export const SESSION_SIDEBAR_MIN_PERCENT = 20;
@@ -46,6 +47,9 @@ export type SettingsTab =
 
 /** 手机预览屏的形态：与聊天并排，或盖住聊天 */
 export type PhonePanelMode = 'side' | 'cover';
+
+/** 舞台面板停的那一页。面板沿用 phonePanel 的前缀，页不止小手机一个 */
+export type PhonePanelPage = 'phone' | 'browser';
 
 /**
  * 引导打开状态，不进 partialize，跨应用重启保持关闭。
@@ -146,6 +150,12 @@ interface ViewStore {
    */
   phonePanelSize: number;
   /**
+   * 舞台面板停的那一页。
+   * 盖住属于面板的形态，不属于显示哪一页，换页时保持。进 partialize，存量数据缺这一项时回落小手机。
+   * 界面此刻显示的是哪一页由 shownPhonePanelPage 换算，连着别的主机时两者不同，这里不改写。
+   */
+  phonePanelPage: PhonePanelPage;
+  /**
    * 手机预览屏盖住主内容区的状态。
    * 盖住属于手机预览屏不属于主内容区显示哪一页，盖住时换页仍然盖住，收起时清掉。
    * 不进 partialize，重启后回到并排。
@@ -170,7 +180,12 @@ interface ViewStore {
    */
   setSessionSidebarCollapsed: (collapsed: boolean) => void;
   setSessionSidebarWidth: (width: number) => void;
-  togglePhonePanel: () => void;
+  /**
+   * 切到舞台面板的某一页，小手机与浏览器两个入口按钮共用。
+   * 面板收起时展开并切到该页，已经停在该页时收起，停在别的页时只换页。
+   * 停在哪一页按界面此刻显示的那一页算，连着别的主机时显示的是小手机页。
+   */
+  selectPhonePanelPage: (page: PhonePanelPage) => void;
   /**
    * 幂等写入手机预览屏收起态。
    * 拖拽分隔条触发库自动收起时由布局接线反向同步，TitleBar 图标随之翻转。
@@ -217,6 +232,7 @@ export const useViewStore = create<ViewStore>()(
       sessionSidebarWidth: SESSION_SIDEBAR_DEFAULT_PX,
       phonePanelCollapsed: true,
       phonePanelSize: PHONE_PANEL_DEFAULT_PERCENT,
+      phonePanelPage: 'phone',
       phonePanelCover: false,
       phonePanelCoverTransition: false,
       landing: { mode: null, status: null, character: null },
@@ -241,8 +257,17 @@ export const useViewStore = create<ViewStore>()(
       setSessionSidebarCollapsed: (collapsed) =>
         set({ sessionSidebarCollapsed: collapsed }),
       setSessionSidebarWidth: (width) => set({ sessionSidebarWidth: width }),
-      togglePhonePanel: () =>
-        get().setPhonePanelCollapsed(!get().phonePanelCollapsed),
+      selectPhonePanelPage: (page) =>
+        set((s) => {
+          if (s.phonePanelCollapsed) {
+            return { phonePanelCollapsed: false, phonePanelPage: page };
+          }
+          // 收起时顺带退出盖住态，再打开回到并排
+          if (shownPhonePanelPage(s.phonePanelPage, remoteNow()) === page) {
+            return { phonePanelCollapsed: true, phonePanelCover: false };
+          }
+          return { phonePanelPage: page };
+        }),
       setPhonePanelCollapsed: (collapsed) =>
         set(
           collapsed
@@ -400,7 +425,27 @@ export const useViewStore = create<ViewStore>()(
         sessionSidebarWidth: s.sessionSidebarWidth,
         phonePanelCollapsed: s.phonePanelCollapsed,
         phonePanelSize: s.phonePanelSize,
+        phonePanelPage: s.phonePanelPage,
       }),
     }
   )
 );
+
+/**
+ * 舞台面板此刻显示哪一页。
+ * agent 只能用它所在那台电脑上的浏览器，连着别的主机时本机的浏览器页对当前聊天没有用，一律显示小手机。
+ * 只换算不改写，保存的分页原样留着，切回本机时还停在原来的页，本机打开的标签也都在。
+ */
+export function shownPhonePanelPage(
+  page: PhonePanelPage,
+  remote: boolean
+): PhonePanelPage {
+  return remote ? 'phone' : page;
+}
+
+/** 舞台面板此刻显示哪一页，组件订阅用 */
+export function useShownPhonePanelPage(): PhonePanelPage {
+  const page = useViewStore((s) => s.phonePanelPage);
+  const remote = useConnectionStore((s) => remoteOf(s.snapshot));
+  return shownPhonePanelPage(page, remote);
+}
