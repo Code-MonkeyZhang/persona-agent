@@ -34,6 +34,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { McpMarketplaceEntrySchema } from '@persona/shared';
 import type { McpMarketplaceEntry } from '@persona/shared';
+import type { McpServerConfig } from '../src/mcp/types.js';
 
 // ─── 临时目录 ───────────────────────────────────────────────
 
@@ -111,6 +112,9 @@ mock.module('../src/marketplace/downloader.js', () => ({
   downloadPackage: async () => '',
 }));
 
+/** 控制 syncDeps 的行为，装依赖期间模拟 mcp.json 监听抢先注册，installer 测试用 */
+let mockSyncDeps: () => Promise<void>;
+
 mock.module('../src/util/uv-runtime.js', () => ({
   detectUv: () => ({
     ok: true,
@@ -118,7 +122,7 @@ mock.module('../src/util/uv-runtime.js', () => ({
     path: '/fake/uv',
     version: 'uv 0.7',
   }),
-  syncDeps: async () => {},
+  syncDeps: () => mockSyncDeps(),
   invalidateUvCache: () => {},
 }));
 
@@ -183,6 +187,7 @@ beforeEach(async () => {
   // 默认：downloadMcp 造一个可用的 mcp.json
   mockMcpJsonContent = { type: 'stdio', command: 'echo', args: ['hi'] };
   mockDownloadEmpty = false;
+  mockSyncDeps = async () => {};
 });
 
 // ═══════════════════════════════════════════════════════════
@@ -531,6 +536,48 @@ describe('installMcp', () => {
 
     await expect(installMcp(makeEntry())).rejects.toThrow(/无法解析/);
     expect(fs.existsSync(path.join(serversDir, 'test-mcp'))).toBe(false);
+  });
+
+  it('succeeds when the config watcher adds the server during dependency sync', async () => {
+    // 需要预装依赖的 uv 型 server，才会走 syncDeps 这一步
+    mockMcpJsonContent = {
+      type: 'stdio',
+      command: 'uv',
+      args: ['run', '--directory', '${SERVERS_DIR}/test-mcp', 'test-mcp'],
+    };
+    // mcp.json 写入后监听防抖触发重载，会在 uv sync 期间把同名 server 注册进池
+    mockSyncDeps = async () => {
+      await addServer('test-mcp', {
+        type: 'stdio',
+        command: 'uv',
+        args: ['run', 'test-mcp'],
+      } as McpServerConfig);
+    };
+
+    await installMcp(makeEntry());
+    expect(getMcpServer('test-mcp')?.status).toBe('connected');
+  });
+
+  it('config watcher adds the server during sync, its connection fails, then reconnects', async () => {
+    mockMcpJsonContent = {
+      type: 'stdio',
+      command: 'uv',
+      args: ['run', '--directory', '${SERVERS_DIR}/test-mcp', 'test-mcp'],
+    };
+    const okResult = mockConnectResult;
+    // 依赖未装完时监听抢先连接失败，sync 结束后依赖就绪，再连接成功
+    mockSyncDeps = async () => {
+      mockConnectResult = { tools: [], error: 'Connection refused' };
+      await addServer('test-mcp', {
+        type: 'stdio',
+        command: 'uv',
+        args: ['run', 'test-mcp'],
+      } as McpServerConfig);
+      mockConnectResult = okResult;
+    };
+
+    await installMcp(makeEntry());
+    expect(getMcpServer('test-mcp')?.status).toBe('connected');
   });
 
   it('fails with sync message when CDN returns no files', async () => {
