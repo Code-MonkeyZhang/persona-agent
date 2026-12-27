@@ -8,7 +8,12 @@ import { downloadMcp } from './downloader.js';
 import { folderNameOf } from './util.js';
 import { cdnUrl } from './config.js';
 import { saveMcpServer, deleteMcpServer } from '../mcp/config.js';
-import { addServer, removeServer } from '../mcp/pool.js';
+import {
+  addServer,
+  removeServer,
+  getMcpServer,
+  reconnectServer,
+} from '../mcp/pool.js';
 import { Logger } from '../util/logger.js';
 import { AppError } from '../util/errors.js';
 import { detectUv, syncDeps } from '../util/uv-runtime.js';
@@ -89,18 +94,26 @@ export async function installMcp(entry: McpMarketplaceEntry): Promise<void> {
     logoFile: entry.logo,
   };
 
-  // 写进用户的 mcp.json，持久化保证重启后能重连
-  saveMcpServer(name, config);
-  Logger.log('MARKETPLACE', `Saved config for '${name}' to user mcp.json`);
-
   // 预装后 addServer 时 uv run 直接启动，不会超 60s 连接超时
   if (config.command === 'uv') {
     Logger.log('MARKETPLACE', `Pre-installing dependencies for '${name}'`);
     await syncDeps(mcpDir);
   }
 
+  // 依赖就绪后才写 mcp.json：写入会触发配置监听防抖重载，若先写再 uv sync，
+  // 监听可能在依赖未装完时抢先注册并连接失败。这里紧接着 addServer，中间无 await，监听抢不到先。
+  saveMcpServer(name, config);
+  Logger.log('MARKETPLACE', `Saved config for '${name}' to user mcp.json`);
+
   // 注册到连接池并连接，不抛异常，连接失败不回滚，用户在 UI 上能看到状态
-  await addServer(name, config);
+  // 池里若已有同名条目（如用户手动改 mcp.json 触发的重载），不再 addServer 抛重复错误；
+  // 连接失败或需要授权时重连一次，否则不会有人再去连
+  const existing = getMcpServer(name);
+  if (!existing) {
+    await addServer(name, config);
+  } else if (existing.status === 'failed' || existing.status === 'needs_auth') {
+    await reconnectServer(name);
+  }
   Logger.log('MARKETPLACE', `MCP '${name}' installed successfully`);
 }
 
