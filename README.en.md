@@ -61,13 +61,14 @@
 
 ## 📢 Recent Updates
 
+- **2026-12-27 `v1.23.0`** Built-in browser on desktop. An Agent can open pages, click, type and take screenshots, and the browser page in the stage panel shows it live. Chat rendering is faster in long sessions. Fixes Intel builds that could not start.
 - **2026-12-18 `v1.22.5`** Long pasted text collapses into a draft card, and the model catalog drops 82 discontinued models so affected Agents need a new choice. Fixes several bugs.
 - **2026-12-06 `v1.22.0`** Scheduled tasks on desktop. An Agent runs in the target session on time.
-- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
 
 <details>
 <summary>Update History</summary>
 
+- **2026-12-05 `v1.21.0`** Mini window mode on desktop. A transparent window keeps the current Agent's character and conversation at hand.
 - **2026-11-30 `v1.20.3`** GLM-5.4 and MiniMax-M3.1-Flash added to the model catalog.
 - **2026-11-30 `v1.20.2`** In-app updates rebuilt. Scheduled checks, a catch-up check after sleep and ready recovery, update state kept in the main process, an update card in the bottom right corner with two status dots.
 - **2026-11-18 `v1.20.0`** Long-term memory with a management page, automatic context compression with live usage, images and files straight in chat. Status broadcast across devices, tools page rebuilt, built-in bilingual handbook.
