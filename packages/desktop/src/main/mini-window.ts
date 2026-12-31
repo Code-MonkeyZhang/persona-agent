@@ -9,6 +9,7 @@ import log from 'electron-log';
 import type { MiniScale } from '@shared/mini-window';
 import {
   clampToWorkArea,
+  describeBounds,
   initialMiniBounds,
   isOnAnyWorkArea,
   miniWindowSize,
@@ -57,11 +58,6 @@ function readStoredPosition(store: Store): Point | null {
   if (typeof value !== 'object' || value === null) return null;
   const { x, y } = value as Record<string, unknown>;
   return typeof x === 'number' && typeof y === 'number' ? { x, y } : null;
-}
-
-/** 位置的日志写法，和主进程其它日志一样用等号 */
-function describeBounds(bounds: Rectangle): string {
-  return `x=${bounds.x} y=${bounds.y} w=${bounds.width} h=${bounds.height}`;
 }
 
 /**

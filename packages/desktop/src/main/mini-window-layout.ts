@@ -1,5 +1,6 @@
 /**
- * @fileoverview 小窗的位置算式，全是纯函数，不碰 electron 的运行时，方便单测
+ * @fileoverview 小窗的位置算式和日志用的位置写法，全是纯函数，不碰 electron 的运行时，方便单测
+ * 主窗口恢复位置时也从这里取多显示器的判断和位置的写法
  */
 
 import type { Rectangle } from 'electron';
@@ -12,6 +13,11 @@ const GAP = 40;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+/** 位置的日志写法，小窗和主窗口共用，和主进程其它日志一样用等号 */
+export function describeBounds(bounds: Rectangle): string {
+  return `x=${bounds.x} y=${bounds.y} w=${bounds.width} h=${bounds.height}`;
 }
 
 /** 档位对应的小窗大小，半像素进位，窗口坐标在 Windows 上只能是整数 */
@@ -85,11 +91,11 @@ export function clampToWorkArea(
 
 /**
  * 窗口落在任一工作区里就算在屏幕上，露出一部分也算，判断的口径和 clampToWorkArea 一样
- * 多显示器时逐块问一遍，都不在里面才需要夹回
+ * 多显示器时逐块问一遍。小窗都不在里面才夹回，主窗口存的位子都不在里面就只能退回默认
  */
 export function isOnAnyWorkArea(
   bounds: Rectangle,
-  workAreas: Rectangle[]
+  workAreas: readonly Rectangle[]
 ): boolean {
   return workAreas.some((area) => clampToWorkArea(bounds, area) === bounds);
 }

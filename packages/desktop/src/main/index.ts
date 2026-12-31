@@ -21,6 +21,7 @@ import { shouldHideOnClose } from './close-behavior';
 import { isHttpUrl } from './external-url';
 import { TrayController } from './tray';
 import { MiniWindowController } from './mini-window';
+import { MAIN_WINDOW, MainWindowState } from './main-window-state';
 import { registerCacheIpc } from './cache/cache-ipc';
 import { ImageCache } from './image/image-cache';
 import { attachmentsDirFor } from './cache/cache-layout';
@@ -218,6 +219,9 @@ function bootstrapApp(): void {
     onAlwaysOnTopChange: (enabled) =>
       announceMiniChange(IPC.WINDOW_MINI_ALWAYS_ON_TOP_CHANGED, enabled),
   });
+
+  /** 主窗口的状态：位置、大小、最大化和缩放倍数记在 electron-store，建窗前读，失焦和关闭时写 */
+  const mainWindowState = new MainWindowState(initStore());
 
   /** 托盘控制器：closeToTray 设置由 electron-store 持有，窗口获取与创建经依赖注入，菜单里小窗的开关、悬停显示和小窗置顶走小窗控制器 */
   const trayController = new TrayController({
@@ -621,14 +625,19 @@ function bootstrapApp(): void {
 
   /**
    * 创建主应用窗口
-   * 初始化 BrowserWindow、加载渲染进程内容、配置 WebPreferences
+   * - 初始化 BrowserWindow、加载渲染进程内容、配置 WebPreferences
+   * - 位置、大小、是否最大化和缩放倍数照 MainWindowState 存下来的来，没存过或者存的不能用就是默认值
+   * - 上次是最大化时等首帧画完先最大化再显示，免得先闪一下普通大小
    */
   function createWindow(): BrowserWindow {
+    const state = mainWindowState.load();
     const win = new BrowserWindow({
-      width: 1200,
-      height: 800,
-      minWidth: 620,
-      minHeight: 600,
+      x: state.x,
+      y: state.y,
+      width: state.width,
+      height: state.height,
+      minWidth: MAIN_WINDOW.minWidth,
+      minHeight: MAIN_WINDOW.minHeight,
       show: false,
       autoHideMenuBar: true,
       ...(isMac
@@ -640,9 +649,13 @@ function bootstrapApp(): void {
         nodeIntegration: false,
         contextIsolation: true,
         webviewTag: true,
+        zoomFactor: state.zoomFactor,
       },
     });
     mainWindow = win;
+
+    // 失焦存一次窗口状态，和 VS Code 一样，系统没正常关机也不丢上次的位子
+    win.on('blur', () => mainWindowState.save(win, 'blur'));
 
     win.on('maximize', () => {
       win.webContents.send(IPC.WINDOW_MAXIMIZED_CHANGED, true);
@@ -653,6 +666,7 @@ function bootstrapApp(): void {
     });
 
     win.on('ready-to-show', () => {
+      if (state.maximized) win.maximize();
       win.show();
     });
 
@@ -670,8 +684,10 @@ function bootstrapApp(): void {
       }
     });
 
+    // 先把窗口状态存下来，真关闭、退出和转入驻留都经过这里
     // 关闭驻留：决策通过后拦截关闭转为隐藏，退出流程、安装更新、开关关闭、linux 与 mac 全屏放行原语义
     win.on('close', (event) => {
+      mainWindowState.save(win, 'close');
       const hide = shouldHideOnClose({
         platform: process.platform,
         // 安装更新时放行，mac 上库先关窗口再发 before-quit，托盘的退出标志这时还没置上
