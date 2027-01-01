@@ -223,9 +223,16 @@ export class AgentCore {
     // 锚点在请求发起前捕获，报数之后新增的持久消息按估算计入分子
     const anchorSeq = this.messages.length;
 
+    // pi-ai 只有 anthropic 通道认识 thinkingEnabled，openai-completions 通道只认 reasoningEffort。
+    // 智谱 GLM 走 openai-completions，缺 reasoningEffort 时 thinking 被关闭，偶发把草稿泄漏进正文。
+    const thinkingOptions =
+      this.runConfig.model.api === 'openai-completions'
+        ? { reasoningEffort: 'high' as const }
+        : { thinkingEnabled: true };
+
     const eventStream = models.stream(this.runConfig.model, context, {
       apiKey: this.runConfig.apiKey,
-      thinkingEnabled: true,
+      ...thinkingOptions,
       signal,
       maxRetries: 2,
       ...overrides,
