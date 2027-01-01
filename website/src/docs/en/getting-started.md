@@ -34,10 +34,11 @@ When you are ready, head to [Install and Update](/docs/getting-started).
 
 ### Download
 
-Visit the [download page](/#download) on the official site and pick the package for your system. Official builds are provided for macOS and Windows.
+Visit the [download page](/#download) on the official site and pick the package for your system. Official builds are provided for macOS, Windows, and Linux.
 
 - macOS offers separate builds for Apple Silicon and Intel. Download the dmg file and drag the app into your Applications folder.
 - Windows provides an installer. Run it and follow the wizard.
+- Linux provides deb packages for x64 and arm64. Double-click the file to install, or run `sudo apt install ./Persona-linux-amd64-<version>.deb` (`Persona-linux-arm64-<version>.deb` on arm64 machines). Ubuntu and Debian are supported, and the app asks for your password once when it checks for and installs updates.
 
 ### First Launch Notes
 

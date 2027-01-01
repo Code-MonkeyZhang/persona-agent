@@ -68,6 +68,15 @@ function HeroPrimaryButton() {
           {t('hero.allPlatforms')}
         </a>
       );
+    case 'linux':
+      return (
+        <a
+          href={releases.desktopAssets.linuxX64 ?? DESKTOP_RELEASES_URL}
+          className="btn-primary"
+        >
+          {t('hero.downloadLinux')}
+        </a>
+      );
     default:
       return (
         <a
@@ -193,7 +202,9 @@ export default function Home() {
               {t('hero.sub')}
             </motion.p>
 
-            {detectedPlatform === 'mac' || detectedPlatform === 'win' ? (
+            {detectedPlatform === 'mac' ||
+            detectedPlatform === 'win' ||
+            detectedPlatform === 'linux' ? (
               <motion.p
                 initial={reduce ? false : { opacity: 0, y: 12 }}
                 animate={reduce ? undefined : { opacity: 1, y: 0 }}

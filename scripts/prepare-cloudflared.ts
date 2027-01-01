@@ -14,12 +14,14 @@ const DEFAULT_VERSION = '2025.4.0';
 interface ParsedArgs {
   version: string;
   macAll: boolean;
+  linuxAll: boolean;
 }
 
 function parseArgs(): ParsedArgs {
   const args = process.argv.slice(2);
   let version = DEFAULT_VERSION;
   let macAll = false;
+  let linuxAll = false;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--version' && args[i + 1]) {
@@ -28,8 +30,11 @@ function parseArgs(): ParsedArgs {
     if (args[i] === '--mac-all') {
       macAll = true;
     }
+    if (args[i] === '--linux-all') {
+      linuxAll = true;
+    }
   }
-  return { version, macAll };
+  return { version, macAll, linuxAll };
 }
 
 interface CloudflaredInfo {
@@ -109,7 +114,7 @@ async function installCloudflared(
 }
 
 async function main(): Promise<void> {
-  const { version, macAll } = parseArgs();
+  const { version, macAll, linuxAll } = parseArgs();
 
   const rootDir = resolve(import.meta.dirname, '..');
   const binDir = resolve(rootDir, 'packages', 'server', 'bin');
@@ -122,6 +127,10 @@ async function main(): Promise<void> {
     await installCloudflared(version, 'darwin', 'arm64', binDir, 'cloudflared-darwin-arm64');
     await installCloudflared(version, 'darwin', 'x64', binDir, 'cloudflared-darwin-x64');
     await installCloudflared(version, 'darwin', arch, binDir, 'cloudflared');
+  } else if (linuxAll) {
+    // 两个 Linux 版本按架构命名，afterPack 打包时替换进对应架构的安装包，不覆盖仓库自带的 cloudflared
+    await installCloudflared(version, 'linux', 'x64', binDir, 'cloudflared-linux-x64');
+    await installCloudflared(version, 'linux', 'arm64', binDir, 'cloudflared-linux-arm64');
   } else {
     const outName = platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
     await installCloudflared(version, platform, arch, binDir, outName);

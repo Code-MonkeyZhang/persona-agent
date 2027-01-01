@@ -9,11 +9,11 @@
 # Persona Agent
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-informational)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-informational)
 [![Release](https://img.shields.io/github/v/release/Code-MonkeyZhang/persona-agent?include_prereleases)](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
-**Persona是一个结合AI角色扮演和Personal Agent的应用，支持 macOS、Windows、iOS 和 Android 全平台客户端。**
+**Persona是一个结合AI角色扮演和Personal Agent的应用，支持 macOS、Windows、Linux、iOS 和 Android 全平台客户端。**
 
 [🌐 官网](https://code-monkeyzhang.github.io/persona-agent/) · [📥 桌面端下载](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 手机端下载](#-手机端app) · [🛒 Agent 商城](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 报告 Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
@@ -24,7 +24,7 @@
 ## ✨ 核心亮点
 
 - **创建属于自己的AI角色，聊天和立绘界面自由切换**：自由定制多位角色的性格、立绘、对话背景和专属声线。可以随时在经典的聊天软件界面和立绘界面中切换。角色会根据对话情绪自动切换表情并开口回应；
-- **全平台原生 App，无需繁琐配置**：不需要配置环境和敲命令行，也不用自己折腾网页前端。在 macOS 和 Windows 下载安装包一键安装，首次启动自带新手引导，小白也能几分钟上手。
+- **全平台原生 App，无需繁琐配置**：不需要配置环境和敲命令行，也不用自己折腾网页前端。在 macOS、Windows 和 Linux 下载安装包一键安装，首次启动自带新手引导，小白也能几分钟上手。
 - **手机远程连接，随时随地伴你左右**：提供原生 iOS（App Store）和 Android（APK）客户端，扫码即可配对你的桌面端，不受局域网限制。掏出手机就能随时接着聊，消息和状态多端实时同步。
 - **支持长期记忆和自动上下文管理**：采用独立的人设上下文和长期记忆系统，配有可视化记忆管理页，可随时编辑记忆。
 - **真正能干活的扩展工具生态，让TA介入你的日常**：除了正常聊天，角色还能直接介入日常事务，接入网易云音乐给你放歌切歌、连接 Notion 和 GitHub 处理笔记与代码。内置 Agent 商城涵盖角色模板、Skill、MCP 工具和 Agent App，全部支持一键安装，不用手动改配置文件。
@@ -88,10 +88,13 @@
 
 ### 1. 下载安装桌面端
 
-前往 [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases) 下载对应平台的安装包：macOS（Apple Silicon 与 Intel 均支持，已签名公证）打开 DMG 拖入 Applications 即可，Windows（x64）运行安装程序按提示完成。
+前往 [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases) 下载对应平台的安装包：macOS（Apple Silicon 与 Intel 均支持，已签名公证）打开 DMG 拖入 Applications 即可，Windows（x64）运行安装程序按提示完成，Linux（x64 与 arm64，deb 包）适用于 Ubuntu 和 Debian，双击安装，或执行 `sudo apt install ./Persona-linux-amd64-<版本号>.deb`（arm64 机器换成 `Persona-linux-arm64-<版本号>.deb`）。
 
 > [!NOTE]
 > Windows 安装包目前未签名，首次运行可能被 SmartScreen 拦截并提示「已保护你的电脑」。点击 **「更多信息」→「仍要运行」** 即可继续安装。
+
+> [!NOTE]
+> Linux 版在应用内检查并安装更新时，系统会要求输入一次密码，这是安装 deb 包的正常步骤。
 
 ### 2. 下载移动端
 

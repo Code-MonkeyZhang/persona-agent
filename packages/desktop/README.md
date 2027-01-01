@@ -54,7 +54,7 @@ Persona Agent 的跨平台桌面客户端。内嵌后端二进制，下载安装
 
 - Cloudflare Tunnel 一键内网穿透，远程访问 Agent
 - 自动启动内嵌的后端二进制，用户无需手动管理进程
-- 支持 macOS（Apple Silicon / Intel）和 Windows x64
+- 支持 macOS（Apple Silicon / Intel）、Windows x64 和 Linux（x64 / arm64，deb 包）
 
 ## 开发
 
@@ -73,6 +73,7 @@ npm run build
 npm run dist           # 当前平台
 npm run dist:mac       # macOS (dmg)
 npm run dist:win       # Windows (nsis)
+npm run dist:linux     # Linux (deb, x64 + arm64)
 ```
 
 其他命令：

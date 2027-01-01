@@ -9,11 +9,11 @@
 # Persona Agent
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-informational)
+![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Linux-informational)
 [![Release](https://img.shields.io/github/v/release/Code-MonkeyZhang/persona-agent?include_prereleases)](https://github.com/Code-MonkeyZhang/persona-agent/releases)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
-**Persona Agent is an AI chat app that blends AI role-play with a personal agent, with native clients for macOS, Windows, iOS, and Android.**
+**Persona Agent is an AI chat app that blends AI role-play with a personal agent, with native clients for macOS, Windows, Linux, iOS, and Android.**
 
 [🌐 Website](https://code-monkeyzhang.github.io/persona-agent/) · [📥 Desktop Download](https://github.com/Code-MonkeyZhang/persona-agent/releases) · [📱 Mobile Download](#-mobile-app) · [🛒 Agent Marketplace](https://github.com/Code-MonkeyZhang/persona-agent-marketplace) · [🐛 Report a Bug](https://github.com/Code-MonkeyZhang/persona-agent/issues)
 
@@ -24,7 +24,7 @@
 ## ✨ Highlights
 
 - **Create AI characters of your own, switch freely between chat and portrait views** — Give multiple characters their own personality, portraits, chat backgrounds, and voices. Switch anytime between the classic messaging interface and the portrait view. Characters come with breathing animations and thinking bubbles, switch expressions to match the mood of the conversation, and speak their replies out loud.
-- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS or Windows for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
+- **Native apps on every platform, ready within minutes even for total beginners** — No environment setup, no command line, and no wrestling with a web frontend. Grab the installer on macOS, Windows, or Linux for one-click installation, and a first-launch walkthrough gets newcomers chatting within minutes.
 - **Remote phone connection keeps them by your side even when you are out** — Native iOS (App Store) and Android (APK) clients pair with your desktop by scanning a QR code, with no LAN restriction. Commuting, out shopping, or away on business, pull out your phone and pick the conversation right back up, with messages and state synced across devices in real time.
 - **Long-term memory and automatic context management keep characters in role through long chats** — An isolated persona context and a long-term memory system, with a visual memory management page you can edit anytime. Even when long conversations trigger automatic context compression, only redundant chat history gets tidied up, never washing away the character's original personality or forgetting who you are and what happened before.
 - **An extension ecosystem that actually gets work done, bringing them into your daily life** — Beyond plain chat, characters can take on everyday tasks: connect to NetEase Cloud Music to play and skip songs for you, or link Notion and GitHub to handle notes and code. The built-in Agent marketplace covers character templates, Skills, MCP tools, and Agent Apps, all one-click install and assignable per agent, with no manual config editing.
@@ -88,10 +88,13 @@
 
 ### 1. Download and install the desktop app
 
-Grab the installer for your platform from [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases): macOS (Apple Silicon and Intel, signed and notarized) — open the DMG and drag into Applications; Windows (x64) — run the installer and follow the prompts.
+Grab the installer for your platform from [GitHub Releases](https://github.com/Code-MonkeyZhang/persona-agent/releases): macOS (Apple Silicon and Intel, signed and notarized) — open the DMG and drag into Applications; Windows (x64) — run the installer and follow the prompts; Linux (x64 and arm64, deb package) — for Ubuntu and Debian, double-click to install, or run `sudo apt install ./Persona-linux-amd64-<version>.deb` (`Persona-linux-arm64-<version>.deb` on arm64 machines).
 
 > [!NOTE]
 > The Windows installer is currently unsigned, so SmartScreen may block it on first launch with a "Windows protected your PC" warning. Click **"More info" → "Run anyway"** to continue the install.
+
+> [!NOTE]
+> On Linux the app asks for your password once when it checks for and installs updates from inside the app. That is the normal step of installing a deb package.
 
 ### 2. Download the mobile app
 

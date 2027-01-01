@@ -2,9 +2,12 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ARCH_MAP = { 1: 'x64', 3: 'arm64' };
+/** electron-builder 的平台名到按架构命名的 server 与 cloudflared 文件名后缀 */
+const PLATFORM_MAP = { darwin: 'darwin', linux: 'linux' };
 
 export default async function afterPack(context) {
-  if (context.electronPlatformName !== 'darwin') return;
+  const platformName = PLATFORM_MAP[context.electronPlatformName];
+  if (!platformName) return;
 
   const archName = ARCH_MAP[context.arch];
   if (!archName) {
@@ -15,29 +18,45 @@ export default async function afterPack(context) {
   const projectRoot = resolve(import.meta.dirname, '..', '..', '..');
   const serverDist = join(projectRoot, 'packages', 'server', 'dist');
   const serverBin = join(projectRoot, 'packages', 'server', 'bin');
-  /** The appOutDir is the directory that holds the app bundle on macOS, so the app itself sits one level deeper. */
-  const appBundle = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
-  if (!existsSync(appBundle)) {
-    throw new Error(`[afterPack] App bundle not found: ${appBundle}`);
-  }
-  const resourcesBin = join(appBundle, 'Contents', 'Resources', 'bin');
+  /**
+   * 包内放资源文件的 bin 目录。
+   * - mac 上应用包在 appOutDir 里再深一层，Linux 上 appOutDir 本身就是解包后的程序目录
+   */
+  const resourcesBin =
+    platformName === 'darwin'
+      ? join(resolveAppBundle(context), 'Contents', 'Resources', 'bin')
+      : join(context.appOutDir, 'resources', 'bin');
 
   mkdirSync(resourcesBin, { recursive: true });
 
-  const serverSrc = join(serverDist, `persona-agent-server-darwin-${archName}`);
-  const cloudflaredSrc = join(serverBin, `cloudflared-darwin-${archName}`);
+  /**
+   * 用当前架构的构建产物覆盖 extraResources 先放进去的本机架构版本。
+   * - 找不到对应架构的文件时只提醒，由 CI 里按包检查二进制架构的那一步拦下
+   */
+  const replaceWithArch = (sourceDir, binaryName) => {
+    const source = join(sourceDir, `${binaryName}-${platformName}-${archName}`);
+    if (!existsSync(source)) {
+      console.warn(`[afterPack] ${binaryName} binary not found: ${source}`);
+      return;
+    }
+    copyFileSync(source, join(resourcesBin, binaryName));
+    console.log(
+      `[afterPack] Replaced ${binaryName} with ${platformName}-${archName}`
+    );
+  };
 
-  if (existsSync(serverSrc)) {
-    copyFileSync(serverSrc, join(resourcesBin, 'persona-agent-server'));
-    console.log(`[afterPack] Replaced server binary with darwin-${archName}`);
-  } else {
-    console.warn(`[afterPack] Server binary not found: ${serverSrc}`);
-  }
+  replaceWithArch(serverDist, 'persona-agent-server');
+  replaceWithArch(serverBin, 'cloudflared');
+}
 
-  if (existsSync(cloudflaredSrc)) {
-    copyFileSync(cloudflaredSrc, join(resourcesBin, 'cloudflared'));
-    console.log(`[afterPack] Replaced cloudflared binary with darwin-${archName}`);
-  } else {
-    console.warn(`[afterPack] Cloudflared binary not found: ${cloudflaredSrc}`);
+/** The appOutDir is the directory that holds the app bundle on macOS, so the app itself sits one level deeper. */
+function resolveAppBundle(context) {
+  const appBundle = join(
+    context.appOutDir,
+    `${context.packager.appInfo.productFilename}.app`
+  );
+  if (!existsSync(appBundle)) {
+    throw new Error(`[afterPack] App bundle not found: ${appBundle}`);
   }
+  return appBundle;
 }

@@ -12,6 +12,8 @@ export type DesktopAssets = {
   macArm?: string;
   macX64?: string;
   win?: string;
+  linuxX64?: string;
+  linuxArm64?: string;
 };
 
 export type LatestReleases = {
@@ -27,7 +29,7 @@ const EMPTY: LatestReleases = {
   androidVersion: null,
 };
 
-const CACHE_KEY = 'pa-releases-v2';
+const CACHE_KEY = 'pa-releases-v3';
 const CACHE_TTL_MS = 60 * 60 * 1000;
 
 type CachedReleases = LatestReleases & { fetchedAt: number };
@@ -81,6 +83,9 @@ function resolveDesktopAssets(assets: GithubAsset[]): DesktopAssets {
     macArm: find('Persona-mac-arm64-', '.dmg'),
     macX64: find('Persona-mac-x64-', '.dmg'),
     win: find('Persona-win-x64-', '.exe'),
+    // deb 格式里 x64 的正式叫法是 amd64，这是打包工具 electron-builder 的命名规则
+    linuxX64: find('Persona-linux-amd64-', '.deb'),
+    linuxArm64: find('Persona-linux-arm64-', '.deb'),
   };
 }
 
@@ -126,13 +131,15 @@ export function useLatestReleases(): LatestReleases {
   return state;
 }
 
-export type Platform = 'mac' | 'win' | 'ios' | 'android' | 'other';
+export type Platform = 'mac' | 'win' | 'linux' | 'ios' | 'android' | 'other';
 
 export function detectPlatform(): Platform {
   if (typeof navigator === 'undefined') return 'other';
   const ua = navigator.userAgent;
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
   if (/Android/i.test(ua)) return 'android';
+  // 安卓的 UA 里也带 Linux，所以这一行必须排在安卓之后
+  if (/Linux/i.test(ua)) return 'linux';
   if (/Macintosh|Mac OS X/i.test(ua)) return 'mac';
   if (/Windows/i.test(ua)) return 'win';
   return 'other';

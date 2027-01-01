@@ -9,15 +9,17 @@ Persona Agent 是一个集娱乐性和实用性于一身的开源的 Personal Ag
 
 ## 下载
 
-前往官网[下载页](/#download)，根据你的系统选择安装包。应用提供 macOS 与 Windows 两个平台的官方构建。
+前往官网[下载页](/#download)，根据你的系统选择安装包。应用提供 macOS、Windows 与 Linux 三个平台的官方构建。
 
 | 平台    | 芯片          |
 | ------- | ------------- |
 | macOS   | Apple Silicon |
 | macOS   | Intel         |
 | Windows | 通用          |
+| Linux   | x64           |
+| Linux   | arm64         |
 
-macOS 打开 DMG 拖入 Applications 即可；Windows 运行 exe 安装程序按提示完成安装。
+macOS 打开 DMG 拖入 Applications 即可；Windows 运行 exe 安装程序按提示完成安装；Linux 下载 deb 包后双击安装，或执行 `sudo apt install ./Persona-linux-amd64-<版本号>.deb`（arm64 机器换成 `Persona-linux-arm64-<版本号>.deb`），支持 Ubuntu 与 Debian，在应用里检查并安装更新时系统会要求输入一次密码。
 
 > Windows 安装包未签名，首次运行可能被 SmartScreen 拦截，提示「已保护你的电脑」。点击「更多信息」→「仍要运行」即可继续安装。
 

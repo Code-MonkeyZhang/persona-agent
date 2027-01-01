@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - 'v*.*.*'
+  # 手动运行只做出安装包并保存为构建产物，汇总成发布草稿的那一步仍然只在推送标签时执行
+  workflow_dispatch:
 
 jobs:
   build-mac:
@@ -19,6 +21,7 @@ jobs:
           node-version: 20
 
       - name: Sync version from tag
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           TAG=${GITHUB_REF#refs/tags/}
           VERSION=${TAG#v}
@@ -84,6 +87,7 @@ jobs:
           node-version: 20
 
       - name: Sync version from tag
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           $tag = $env:GITHUB_REF -replace 'refs/tags/', ''
           $version = $tag -replace '^v', ''
@@ -109,8 +113,107 @@ jobs:
             packages/desktop/dist/*.exe
             packages/desktop/dist/latest.yml
 
+  build-linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: Sync version from tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VERSION=${TAG#v}
+          bun run scripts/bump-version.ts "$VERSION"
+
+      - run: bun run scripts/prepare-cloudflared.ts --linux-all
+
+      - run: bun install
+
+      - run: bun run build:linux-all
+        working-directory: packages/server
+
+      - name: Verify x64 server binary
+        run: ./packages/server/dist/persona-agent-server-linux-x64 --version
+
+      - run: bun run build
+        working-directory: packages/desktop
+
+      - run: bun run dist:linux
+        working-directory: packages/desktop
+
+      # arm64 的包是在 x64 机器上交叉打出来的，afterPack 找不到对应架构的文件时只提醒不停下，
+      # 所以在这里按包核对主程序、服务端与 cloudflared 三者的 ELF 架构是否一致，对应 mac 上的 lipo 那一步
+      - name: Verify packaged binaries match the app architecture
+        run: |
+          # readelf 的输出会跟着系统语言变，固定成英文才能稳定取到 Machine 这一行
+          machine() { LC_ALL=C readelf -h "$1" | sed -n 's/^ *Machine: *//p'; }
+          found=0
+          for dir in packages/desktop/dist/linux*-unpacked; do
+            [ -d "$dir" ] || continue
+            found=1
+            want=$(machine "$dir/persona-agent-desktop")
+            for bin in persona-agent-server cloudflared; do
+              got=$(machine "$dir/resources/bin/$bin")
+              if [ "$got" != "$want" ]; then
+                echo "::error::$dir ships $bin built for $got, expected $want"
+                exit 1
+              fi
+            done
+            echo "$dir: $want, server and cloudflared match"
+          done
+          if [ "$found" -ne 1 ]; then
+            echo "::error::no packaged app found under packages/desktop/dist"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: |
+            packages/desktop/dist/*.deb
+            packages/desktop/dist/latest-linux*.yml
+
+  # arm64 的包没有人能在本机试，交给 GitHub 的 arm64 机器装一次、启动一次
+  verify-linux-arm64:
+    needs: build-linux
+    runs-on: ubuntu-24.04-arm
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: ./artifacts/linux
+
+      # 无桌面的 runner 缺 Electron 要用的图形库，这里一并装齐再启动
+      - name: Install the arm64 package, a virtual display and the GUI libraries a headless runner lacks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./artifacts/linux/Persona-linux-arm64-*.deb xvfb \
+            libgbm1 libasound2 libxkbcommon0 libgtk-3-0 libnss3 libnotify4 libxtst6 \
+            xdg-utils libatspi2.0-0 libuuid1 libsecret-1-0 libxss1
+
+      - name: Launch the installed app and confirm the local server and the main window come up
+        run: |
+          Xvfb :99 -screen 0 1280x800x24 &
+          export DISPLAY=:99
+          timeout 60 persona-agent-desktop >/dev/null 2>&1 || true
+          pkill -f persona-agent-server || true
+          log="$HOME/.local/share/persona-agent/logs/desktop.log"
+          test -f "$log"
+          grep -q '\[host\] Local connection is connected' "$log"
+          grep -q '\[main-window\] state ready' "$log"
+          grep -E '\[host\] Local handshake|\[main-window\] state ready' "$log"
+
   release:
-    needs: [build-mac, build-win]
+    needs: [build-mac, build-win, build-linux, verify-linux-arm64]
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -128,6 +231,11 @@ jobs:
           name: win-build
           path: ./artifacts/win
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: ./artifacts/linux
+
       - name: Create Draft Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -139,6 +247,8 @@ jobs:
             ./artifacts/mac/latest-mac.yml \
             ./artifacts/win/*.exe \
             ./artifacts/win/latest.yml \
+            ./artifacts/linux/*.deb \
+            ./artifacts/linux/latest-linux*.yml \
             --draft \
             --title "$TAG" \
             --generate-notes

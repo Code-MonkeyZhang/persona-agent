@@ -17,10 +17,11 @@ const zh = {
   'hero.sub': '构建独一无二的AI角色，为你解忧，伴你左右',
   'hero.downloadMac': '下载 macOS 版',
   'hero.downloadWin': '下载 Windows 版',
+  'hero.downloadLinux': '下载 Linux 版',
   'hero.downloadDesktop': '下载桌面端',
   'hero.allPlatforms': '查看全部平台',
   'hero.github': 'GitHub 仓库',
-  'hero.prop2': 'iOS、安卓、Mac和Win全平台覆盖',
+  'hero.prop2': 'iOS、安卓、Mac、Win和Linux全平台覆盖',
   'hero.prop3': '支持接入工具技能和自建应用',
   'hero.prop4': '支持 24+ LLM供应商',
 
@@ -98,6 +99,8 @@ const zh = {
   'dl.btn': '下载',
   'dl.btnIos': '前往 App Store',
   'dl.btnAndroid': '下载 APK',
+  'dl.btnLinuxX64': 'x64 deb',
+  'dl.btnLinuxArm64': 'arm64 deb',
 
   'oss.c1t': '桌面端主仓',
   'oss.c1d': 'Server 与 Desktop 全部源码，Bun + Electron + React',
@@ -121,10 +124,11 @@ const en: typeof zh = {
     'Build a one-of-a-kind AI character to ease your worries and stay by your side.',
   'hero.downloadMac': 'Download for macOS',
   'hero.downloadWin': 'Download for Windows',
+  'hero.downloadLinux': 'Download for Linux',
   'hero.downloadDesktop': 'Download desktop app',
   'hero.allPlatforms': 'All platforms',
   'hero.github': 'GitHub repo',
-  'hero.prop2': 'Available on iOS, Android, Mac and Windows',
+  'hero.prop2': 'Available on iOS, Android, Mac, Windows and Linux',
   'hero.prop3': 'Plug in tools, skills and your own apps',
   'hero.prop4': 'Works with 24+ LLM providers',
 
@@ -206,6 +210,8 @@ const en: typeof zh = {
   'dl.btn': 'Download',
   'dl.btnIos': 'Open App Store',
   'dl.btnAndroid': 'Download APK',
+  'dl.btnLinuxX64': 'x64 deb',
+  'dl.btnLinuxArm64': 'arm64 deb',
 
   'oss.c1t': 'Desktop monorepo',
   'oss.c1d': 'Full source of server & desktop, Bun + Electron + React',

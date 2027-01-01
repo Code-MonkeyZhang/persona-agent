@@ -62,6 +62,23 @@ win:
       arch:
         - x64
 
+linux:
+  # 图标要给一个按尺寸命名的 PNG 目录，打包工具不会把单张 PNG 拆成一组，只放一张会落进系统不认识的 0x0 目录
+  icon: "build/icons"
+  # deb 的两个必填项。缺了打包工具直接报错。maintainer 会公开写在安装包里，
+  # homepage 这个版本的打包工具只认 package.json 里的同名字段，写在 yml 里会被当成未知配置
+  maintainer: "Code-MonkeyZhang <yufengzhang483@gmail.com>"
+  # 软件中心里显示的一行简介
+  synopsis: "AI companion and personal agent"
+  category: "Utility"
+  # deb 的 Section 字段，不写会是 default，net 是 Debian 里网络应用惯用的分类
+  packageCategory: "net"
+  target:
+    - target: deb
+      arch:
+        - x64
+        - arm64
+
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

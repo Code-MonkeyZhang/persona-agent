@@ -2,6 +2,7 @@
   "name": "persona-agent-desktop",
   "version": "1.23.0",
   "description": "Persona Desktop - Electron GUI for Persona",
+  "homepage": "https://code-monkeyzhang.github.io/persona-agent/",
   "type": "module",
   "main": "./out/main/index.js",
   "scripts": {
@@ -16,7 +17,8 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --publish never",
     "dist:mac": "electron-builder --mac --publish never",
-    "dist:win": "electron-builder --win --publish never"
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
   },
   "keywords": [
     "electron",
