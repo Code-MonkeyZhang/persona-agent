@@ -43,7 +43,7 @@ Persona Agent 的跨平台桌面客户端。内嵌后端二进制，下载安装
 
 ### 多设备与离线同步
 
-- 远程设备连接：通过地址连接其他机器上的 Server，设备清单统一管理，支持改名与删除，主机切换原子执行不闪断
+- 远程设备连接：通过地址连接其他机器上的 Core，设备清单统一管理，支持改名与删除，主机切换原子执行不闪断
 - 离线镜像：会话与 Agent 数据在本地 SQLite 落镜像，断网也能浏览全部历史
 - 联网补齐：重连后通过分页 catch-up 自动补齐离线期间的新内容
 - 图片内容哈希缓存：图片按内容哈希落盘缓存，同一张图只下载一次，长期有效
@@ -60,10 +60,10 @@ Persona Agent 的跨平台桌面客户端。内嵌后端二进制，下载安装
 
 ```bash
 # 安装依赖
-cd packages/server && bun install
+cd packages/core && bun install
 cd packages/desktop && npm install
 
-# 开发模式（自动编译 server + 启动 Electron）
+# 开发模式（自动编译 core + 启动 Electron）
 npm run dev
 
 # 仅构建前端
@@ -111,9 +111,9 @@ desktop/
 └── electron-builder.yml
 ```
 
-## 与 Server 的关系
+## 与 Core 的关系
 
-Desktop 的安装包内嵌了编译好的 Persona Agent Server 二进制。启动时主进程自动在后台拉起 Server，无需用户手动操作。开发模式下从项目构建产物加载 Server。
+Desktop 的安装包内嵌了编译好的 Persona Agent Core 二进制。启动时主进程自动在后台拉起 Core，无需用户手动操作。开发模式下从项目构建产物加载 Core。
 
 ## License
 

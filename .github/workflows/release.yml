@@ -32,10 +32,10 @@ jobs:
       - run: bun install
 
       - run: bun run build:mac-all
-        working-directory: packages/server
+        working-directory: packages/core
 
       - name: Verify x64 server binary via Rosetta
-        run: arch -x86_64 ./packages/server/dist/persona-agent-server-darwin-x64 --version
+        run: arch -x86_64 ./packages/core/dist/persona-agent-core-darwin-x64 --version
 
       - run: bun run build
         working-directory: packages/desktop
@@ -57,7 +57,7 @@ jobs:
               exit 1
             fi
             want=$(lipo -archs "$app/Contents/MacOS/Persona")
-            for bin in persona-agent-server cloudflared; do
+            for bin in persona-agent-core cloudflared; do
               got=$(lipo -archs "$app/Contents/Resources/bin/$bin")
               if [ "$got" != "$want" ]; then
                 echo "::error::$app ships $bin built for $got, expected $want"
@@ -98,7 +98,7 @@ jobs:
       - run: bun install
 
       - run: bun run build
-        working-directory: packages/server
+        working-directory: packages/core
 
       - run: bun run build
         working-directory: packages/desktop
@@ -137,10 +137,10 @@ jobs:
       - run: bun install
 
       - run: bun run build:linux-all
-        working-directory: packages/server
+        working-directory: packages/core
 
       - name: Verify x64 server binary
-        run: ./packages/server/dist/persona-agent-server-linux-x64 --version
+        run: ./packages/core/dist/persona-agent-core-linux-x64 --version
 
       - run: bun run build
         working-directory: packages/desktop
@@ -159,7 +159,7 @@ jobs:
             [ -d "$dir" ] || continue
             found=1
             want=$(machine "$dir/persona-agent-desktop")
-            for bin in persona-agent-server cloudflared; do
+            for bin in persona-agent-core cloudflared; do
               got=$(machine "$dir/resources/bin/$bin")
               if [ "$got" != "$want" ]; then
                 echo "::error::$dir ships $bin built for $got, expected $want"
@@ -205,7 +205,7 @@ jobs:
           Xvfb :99 -screen 0 1280x800x24 &
           export DISPLAY=:99
           timeout 60 persona-agent-desktop >/dev/null 2>&1 || true
-          pkill -f persona-agent-server || true
+          pkill -f persona-agent-core || true
           log="$HOME/.local/share/persona-agent/logs/desktop.log"
           test -f "$log"
           grep -q '\[host\] Local connection is connected' "$log"

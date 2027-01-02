@@ -44,7 +44,7 @@ const TEST_API_KEY = process.env.TEST_LLM_API_KEY;
 if (!TEST_API_KEY) {
   console.log(
     'Skipping chat integration tests: TEST_LLM_API_KEY not set. ' +
-      'See packages/server/.env.test.example for setup instructions.'
+      'See packages/core/.env.test.example for setup instructions.'
   );
 }
 

@@ -10,7 +10,7 @@ import { is } from '@electron-toolkit/utils';
 import log from 'electron-log';
 
 const isWin = process.platform === 'win32';
-const BINARY_NAME = isWin ? 'persona-agent-server.exe' : 'persona-agent-server';
+const BINARY_NAME = isWin ? 'persona-agent-core.exe' : 'persona-agent-core';
 const CLOUDFLARED_NAME = isWin ? 'cloudflared.exe' : 'cloudflared';
 
 /**
@@ -157,32 +157,32 @@ export class LocalHostProvider {
   }
 }
 
-/** 服务端二进制的所在位置，dev 指向 server 包构建产物，生产指向资源目录 */
+/** 服务端二进制的所在位置，dev 指向 core 包构建产物，生产指向资源目录 */
 function getBinaryPath(): string {
   if (is.dev) {
-    return join(__dirname, '../../../server/dist', BINARY_NAME);
+    return join(__dirname, '../../../core/dist', BINARY_NAME);
   }
   return join(process.resourcesPath, 'bin', BINARY_NAME);
 }
 
 /**
- * cloudflared 在 dev 模式下位于 packages/server/bin，生产模式位于 resources/bin。
+ * cloudflared 在 dev 模式下位于 packages/core/bin，生产模式位于 resources/bin。
  * 通过环境变量传递给 server 进程。
  */
 function getCloudflaredPath(): string {
   if (is.dev) {
-    return join(__dirname, '../../../server/bin', CLOUDFLARED_NAME);
+    return join(__dirname, '../../../core/bin', CLOUDFLARED_NAME);
   }
   return join(process.resourcesPath, 'bin', CLOUDFLARED_NAME);
 }
 
 /**
- * 初始角色模板目录在 dev 模式下位于仓库 packages/server/templates，生产模式位于 resources/templates。
+ * 初始角色模板目录在 dev 模式下位于仓库 packages/core/templates，生产模式位于 resources/templates。
  * 通过环境变量传递给 server 进程，档案语言由引导提交按界面语言指定。
  */
 function getTemplatesPath(): string {
   if (is.dev) {
-    return join(__dirname, '../../../server/templates');
+    return join(__dirname, '../../../core/templates');
   }
   return join(process.resourcesPath, 'templates');
 }
@@ -270,9 +270,9 @@ function killProcessTree(pid: number): void {
 function killOrphanProcesses(): void {
   try {
     if (process.platform === 'win32') {
-      execSync('taskkill /F /IM persona-agent-server.exe', { stdio: 'ignore' });
+      execSync('taskkill /F /IM persona-agent-core.exe', { stdio: 'ignore' });
     } else {
-      execSync('killall persona-agent-server', { stdio: 'ignore' });
+      execSync('killall persona-agent-core', { stdio: 'ignore' });
     }
   } catch {
     log.debug('[local-host] 未发现残留的服务器进程');

@@ -73,7 +73,7 @@ export const AgentConfigUpdateSchema = AgentConfigInputSchema.partial().extend({
 
 export type AgentConfigUpdate = z.infer<typeof AgentConfigUpdateSchema>;
 
-/** 随包分发的初始角色模板名，顺序即开场页卡片的顺序，与 packages/server/templates 下的目录名一致 */
+/** 随包分发的初始角色模板名，顺序即开场页卡片的顺序，与 packages/core/templates 下的目录名一致 */
 export const INITIAL_AGENT_TEMPLATES = ['whale-girl', 'deepseek-d'] as const;
 export type InitialAgentTemplate = (typeof INITIAL_AGENT_TEMPLATES)[number];
 

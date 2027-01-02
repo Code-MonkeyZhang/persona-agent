@@ -11,7 +11,7 @@
  * Mock 策略（与 agent-seeder.test.ts 对齐）：
  * - paths.ts → 数据目录指向临时目录，模板目录按 env 现取
  * - logger.ts → 静音
- * fixture 指向真实模板目录 packages/server/templates。
+ * fixture 指向真实模板目录 packages/core/templates。
  */
 
 import {

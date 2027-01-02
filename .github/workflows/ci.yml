@@ -34,7 +34,7 @@ jobs:
       - run: bun run check
 
       - run: bun run test
-        working-directory: packages/server
+        working-directory: packages/core
 
       - run: npx vitest run
         working-directory: packages/desktop

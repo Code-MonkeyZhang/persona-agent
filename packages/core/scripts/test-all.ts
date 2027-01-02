@@ -21,7 +21,7 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-const dataRoot = mkdtempSync(join(tmpdir(), 'persona-server-test-'));
+const dataRoot = mkdtempSync(join(tmpdir(), 'persona-core-test-'));
 
 /** Remove the temporary data directories before the runner exits. */
 function finish(code: number): never {

@@ -1,0 +1,53 @@
+{
+  "name": "persona-agent-core",
+  "version": "1.23.0",
+  "type": "module",
+  "bin": {
+    "persona-agent-core": "dist/src/index.js"
+  },
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "VERSION=$(node -p \"require('./package.json').version\") && bun build ./src/index.ts --compile --outfile ./dist/persona-agent-core --define \"globalThis.SERVER_VERSION=\\\"$VERSION\\\"\" && ./dist/persona-agent-core --version",
+    "build:bundle": "bun build ./src/index.ts --outdir ./dist --target bun",
+    "build:mac-arm64": "VERSION=$(node -p \"require('./package.json').version\") && bun build ./src/index.ts --compile --target=bun-darwin-arm64 --outfile ./dist/persona-agent-core-darwin-arm64 --define \"globalThis.SERVER_VERSION=\\\"$VERSION\\\"\"",
+    "build:mac-x64": "VERSION=$(node -p \"require('./package.json').version\") && bun build ./src/index.ts --compile --target=bun-darwin-x64 --outfile ./dist/persona-agent-core-darwin-x64 --define \"globalThis.SERVER_VERSION=\\\"$VERSION\\\"\"",
+    "build:mac-all": "bun run build && bun run build:mac-arm64 && bun run build:mac-x64",
+    "build:linux-x64": "VERSION=$(node -p \"require('./package.json').version\") && bun build ./src/index.ts --compile --target=bun-linux-x64 --outfile ./dist/persona-agent-core-linux-x64 --define \"globalThis.SERVER_VERSION=\\\"$VERSION\\\"\"",
+    "build:linux-arm64": "VERSION=$(node -p \"require('./package.json').version\") && bun build ./src/index.ts --compile --target=bun-linux-arm64 --outfile ./dist/persona-agent-core-linux-arm64 --define \"globalThis.SERVER_VERSION=\\\"$VERSION\\\"\"",
+    "build:linux-all": "bun run build && bun run build:linux-x64 && bun run build:linux-arm64",
+    "start": "bun run dist/index.js",
+    "dev": "bun run src/index.ts",
+    "test": "bun run scripts/test-all.ts",
+    "typecheck": "tsc --noEmit",
+    "preflight": "bun run build && bun run test"
+  },
+  "devDependencies": {
+    "@persona/shared": "workspace:*",
+    "@types/bun": "^1.4.5",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.1.0",
+    "@types/node": "^24.10.2",
+    "@types/turndown": "^5.0.5",
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.15"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.10.0",
+    "@modelcontextprotocol/sdk": "^1.28.0",
+    "commander": "^14.0.2",
+    "cors": "^2.8.6",
+    "croner": "^11.0.1",
+    "date-fns": "^4.1.0",
+    "express": "^5.2.1",
+    "jimp": "^1.6.0",
+    "multer": "^2.1.1",
+    "turndown": "^7.2.4",
+    "ws": "^8.19.0",
+    "xdg-basedir": "^5.1.0",
+    "yaml": "^2.8.2",
+    "zod": "^4.3.5"
+  }
+}

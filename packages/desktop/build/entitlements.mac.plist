@@ -8,7 +8,7 @@
     <!-- Electron 渲染进程需要使用未签名的可执行内存 -->
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
     <true/>
-    <!-- 允许加载未用本应用证书签名的内嵌二进制，cloudflared 与 persona-agent-server 依赖此权限 -->
+    <!-- 允许加载未用本应用证书签名的内嵌二进制，cloudflared 与 persona-agent-core 依赖此权限 -->
     <key>com.apple.security.cs.disable-library-validation</key>
     <true/>
   </dict>

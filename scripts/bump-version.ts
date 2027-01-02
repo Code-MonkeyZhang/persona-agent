@@ -13,7 +13,7 @@ if (!version || !semverRegex.test(version)) {
 
 const files = [
   'package.json',
-  'packages/server/package.json',
+  'packages/core/package.json',
   'packages/desktop/package.json',
   'packages/shared/package.json',
 ];
