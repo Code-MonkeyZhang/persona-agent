@@ -20,7 +20,6 @@ import { createSkillRouter } from './routers/skill.js';
 import { createMcpRouter } from './routers/mcp.js';
 import { createToolsRouter } from './routers/tools.js';
 import { createMarketplaceRouter } from './routers/marketplace.js';
-import { createTunnelRouter } from './routers/tunnel.js';
 import { createPairRouter } from './routers/pair.js';
 import { createRuntimesRouter } from './routers/runtimes.js';
 import {
@@ -219,7 +218,6 @@ app.use('/api/mcp', createMcpRouter());
 app.use('/api/tools', createToolsRouter());
 app.use('/api/marketplace', createMarketplaceRouter(sessionManagers));
 app.use('/api/runtimes', createRuntimesRouter());
-app.use('/api/tunnel', createTunnelRouter());
 app.use('/api/pair', createPairRouter());
 app.use('/api/agents', createAgentRouter(sessionManagers));
 app.use(

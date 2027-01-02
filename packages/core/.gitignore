@@ -12,8 +12,6 @@ Thumbs.db
 # build related
 *.tsbuildinfo
 dist
-bin/cloudflared-darwin-*
-bin/cloudflared-linux-*
 
 #agent 
 data/

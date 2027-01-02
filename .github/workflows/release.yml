@@ -27,8 +27,6 @@ jobs:
           VERSION=${TAG#v}
           bun run scripts/bump-version.ts "$VERSION"
 
-      - run: bun run scripts/prepare-cloudflared.ts --mac-all
-
       - run: bun install
 
       - run: bun run build:mac-all
@@ -49,7 +47,7 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
-      - name: Verify packaged binaries match the app architecture
+      - name: Verify packaged core binary matches the app architecture
         run: |
           for app in packages/desktop/dist/mac*/Persona.app; do
             if [ ! -d "$app" ]; then
@@ -57,13 +55,11 @@ jobs:
               exit 1
             fi
             want=$(lipo -archs "$app/Contents/MacOS/Persona")
-            for bin in persona-agent-core cloudflared; do
-              got=$(lipo -archs "$app/Contents/Resources/bin/$bin")
-              if [ "$got" != "$want" ]; then
-                echo "::error::$app ships $bin built for $got, expected $want"
-                exit 1
-              fi
-            done
+            got=$(lipo -archs "$app/Contents/Resources/bin/persona-agent-core")
+            if [ "$got" != "$want" ]; then
+              echo "::error::$app ships persona-agent-core built for $got, expected $want"
+              exit 1
+            fi
           done
 
       - uses: actions/upload-artifact@v4
@@ -92,8 +88,6 @@ jobs:
           $tag = $env:GITHUB_REF -replace 'refs/tags/', ''
           $version = $tag -replace '^v', ''
           bun run scripts/bump-version.ts "$version"
-
-      - run: bun run scripts/prepare-cloudflared.ts
 
       - run: bun install
 
@@ -132,8 +126,6 @@ jobs:
           VERSION=${TAG#v}
           bun run scripts/bump-version.ts "$VERSION"
 
-      - run: bun run scripts/prepare-cloudflared.ts --linux-all
-
       - run: bun install
 
       - run: bun run build:linux-all
@@ -149,8 +141,8 @@ jobs:
         working-directory: packages/desktop
 
       # arm64 的包是在 x64 机器上交叉打出来的，afterPack 找不到对应架构的文件时只提醒不停下，
-      # 所以在这里按包核对主程序、服务端与 cloudflared 三者的 ELF 架构是否一致，对应 mac 上的 lipo 那一步
-      - name: Verify packaged binaries match the app architecture
+      # 所以在这里按包核对主程序与核心二进制的 ELF 架构是否一致，对应 mac 上的 lipo 那一步
+      - name: Verify packaged core binary matches the app architecture
         run: |
           # readelf 的输出会跟着系统语言变，固定成英文才能稳定取到 Machine 这一行
           machine() { LC_ALL=C readelf -h "$1" | sed -n 's/^ *Machine: *//p'; }
@@ -159,14 +151,12 @@ jobs:
             [ -d "$dir" ] || continue
             found=1
             want=$(machine "$dir/persona-agent-desktop")
-            for bin in persona-agent-core cloudflared; do
-              got=$(machine "$dir/resources/bin/$bin")
-              if [ "$got" != "$want" ]; then
-                echo "::error::$dir ships $bin built for $got, expected $want"
-                exit 1
-              fi
-            done
-            echo "$dir: $want, server and cloudflared match"
+            got=$(machine "$dir/resources/bin/persona-agent-core")
+            if [ "$got" != "$want" ]; then
+              echo "::error::$dir ships persona-agent-core built for $got, expected $want"
+              exit 1
+            fi
+            echo "$dir: $want, core matches"
           done
           if [ "$found" -ne 1 ]; then
             echo "::error::no packaged app found under packages/desktop/dist"

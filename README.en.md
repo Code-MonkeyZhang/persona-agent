@@ -98,7 +98,7 @@ Grab the installer for your platform from [GitHub Releases](https://github.com/C
 
 ### 2. Download the mobile app
 
-Native iOS and Android clients (source at [persona-agent-mobile](https://github.com/Code-MonkeyZhang/persona-agent-mobile)) connect straight to the desktop through a built-in Cloudflare Tunnel, with no LAN restriction, so the conversation continues wherever you are.
+Native iOS and Android clients (source at [persona-agent-mobile](https://github.com/Code-MonkeyZhang/persona-agent-mobile)) connect to the desktop on the same LAN by scanning a QR code.
 
 | Platform | Download |
 | --- | --- |
@@ -173,5 +173,4 @@ The built-in marketplace is powered by the open-source [persona-agent-marketplac
 - [pi-ai](https://github.com/mariozechner/pi-ai) — Unified multi-provider LLM API
 - [lobe-icons](https://github.com/lobehub/lobe-icons) — Brand icons for providers and models
 - [Model Context Protocol](https://modelcontextprotocol.io/) — MCP tool extension protocol
-- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) — Secure tunneling for remote access
 - [MiniMax](https://www.minimaxi.com/) — TTS voice synthesis

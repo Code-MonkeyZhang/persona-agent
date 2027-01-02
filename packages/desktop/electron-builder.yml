@@ -19,14 +19,6 @@ extraResources:
   # 托盘图标源文件，运行时从应用主图标缩放出 16 与 32 两个尺寸
   - from: "build/icon-mac.png"
     to: "tray-icon.png"
-  - from: "../core/bin/cloudflared"
-    to: "bin/cloudflared"
-    filter:
-      - "**/*"
-  - from: "../core/bin/cloudflared.exe"
-    to: "bin/cloudflared.exe"
-    filter:
-      - "**/*"
   # 初始角色模板（双语言档案 + assets），随 app 打包保证离线可用
   - from: "../core/templates"
     to: "templates"

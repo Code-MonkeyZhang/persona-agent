@@ -56,15 +56,13 @@ program
 
 program.parse();
 
-/** 退出总预算，停隧道与整池收尾共享，超时无条件退出 */
+/** 退出总预算，整池收尾共享，超时无条件退出 */
 const SHUTDOWN_BUDGET_MS = 5000;
-/** 停隧道一步的分预算，防止隧道卡住吃光总预算 */
-const TUNNEL_STOP_BUDGET_MS = 3000;
 
 /**
  * 注册退出信号处理，SIGTERM 与 SIGINT 共用一条收尾链。
  *
- * 顺序是先停隧道，再整池收尾逐个告别子进程，然后停掉定时任务巡检，最后关自己的网页服务。
+ * 顺序是先整池收尾逐个告别子进程，然后停掉定时任务巡检，最后关自己的网页服务。
  * 整体套五秒硬预算，任何一步卡住都按时退出，
  * 漏掉的部分由清账记录留给下次启动兜底。
  */
@@ -83,19 +81,7 @@ function setupExitHandlers(httpServer: Server): void {
     deadline.unref?.();
 
     void (async () => {
-      try {
-        const { stopTunnel } =
-          await import('./server/services/tunnel-service.js');
-        await Promise.race([
-          stopTunnel(),
-          new Promise((resolve) => {
-            const timer = setTimeout(resolve, TUNNEL_STOP_BUDGET_MS);
-            timer.unref?.();
-          }),
-        ]);
-      } catch (error: unknown) {
-        Logger.log('SERVER', `Tunnel stop failed: ${errorMessage(error)}`);
-      }
+      // TODO: (remote-exit) The exit chain stops the backend client here ahead of the MCP pool once phase4 lands.
 
       try {
         const { shutdownMcpPool } = await import('./mcp/index.js');

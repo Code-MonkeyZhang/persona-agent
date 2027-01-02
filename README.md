@@ -98,7 +98,7 @@
 
 ### 2. 下载移动端
 
-提供原生的 iOS 和 Android 客户端（源码见 [persona-agent-mobile](https://github.com/Code-MonkeyZhang/persona-agent-mobile)），通过内置 Cloudflare Tunnel 直连桌面端，不限局域网，随时随地都能接着聊。
+提供原生的 iOS 和 Android 客户端（源码见 [persona-agent-mobile](https://github.com/Code-MonkeyZhang/persona-agent-mobile)），扫码直连同一局域网内的桌面端。
 
 | 平台              | 下载                                                                         |
 | ----------------- | ---------------------------------------------------------------------------- |
@@ -173,5 +173,4 @@
 - [pi-ai](https://github.com/mariozechner/pi-ai) — 统一多供应商 LLM 调用接口
 - [lobe-icons](https://github.com/lobehub/lobe-icons) — 供应商与模型品牌图标
 - [Model Context Protocol](https://modelcontextprotocol.io/) — MCP 工具扩展协议
-- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) — 提供内网穿透能力
 - [MiniMax](https://www.minimaxi.com/) — TTS 语音合成

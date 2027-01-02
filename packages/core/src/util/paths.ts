@@ -83,19 +83,6 @@ export const getAgentSeedStatusPath = () =>
   path.join(getConfigDir(), 'agent-seed.json');
 
 /**
- * cloudflared 二进制的路径
- * - 优先取环境变量 PERSONA_CLOUDFLARED_BIN_PATH，桌面端主进程会设置它
- * - 没有就用服务端可执行文件所在目录下的同名文件
- */
-export const getCloudflaredBinPath = () => {
-  const envPath = process.env['PERSONA_CLOUDFLARED_BIN_PATH'];
-  if (envPath) return envPath;
-  const binName =
-    process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared';
-  return path.join(path.dirname(process.execPath), binName);
-};
-
-/**
  * 应用内一键下载的 uv 二进制路径，runtimes/uv 或 runtimes/uv.exe。
  */
 export const getUvBinPath = () =>

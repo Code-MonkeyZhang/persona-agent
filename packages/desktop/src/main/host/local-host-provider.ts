@@ -11,7 +11,6 @@ import log from 'electron-log';
 
 const isWin = process.platform === 'win32';
 const BINARY_NAME = isWin ? 'persona-agent-core.exe' : 'persona-agent-core';
-const CLOUDFLARED_NAME = isWin ? 'cloudflared.exe' : 'cloudflared';
 
 /**
  * 本机服务端进程的全生命周期管理。
@@ -57,7 +56,6 @@ export class LocalHostProvider {
     log.info(
       `[local-host] Starting server from: ${binaryPath} on port ${port}`
     );
-    log.info(`[local-host] Cloudflared path: ${getCloudflaredPath()}`);
     log.info(`[local-host] Templates path: ${getTemplatesPath()}`);
 
     this.serverProcess = spawn(binaryPath, [String(port)], {
@@ -67,7 +65,6 @@ export class LocalHostProvider {
       windowsHide: true,
       env: {
         ...process.env,
-        PERSONA_CLOUDFLARED_BIN_PATH: getCloudflaredPath(),
         PERSONA_AGENT_TEMPLATE_DIR: getTemplatesPath(),
       },
     });
@@ -163,17 +160,6 @@ function getBinaryPath(): string {
     return join(__dirname, '../../../core/dist', BINARY_NAME);
   }
   return join(process.resourcesPath, 'bin', BINARY_NAME);
-}
-
-/**
- * cloudflared 在 dev 模式下位于 packages/core/bin，生产模式位于 resources/bin。
- * 通过环境变量传递给 server 进程。
- */
-function getCloudflaredPath(): string {
-  if (is.dev) {
-    return join(__dirname, '../../../core/bin', CLOUDFLARED_NAME);
-  }
-  return join(process.resourcesPath, 'bin', CLOUDFLARED_NAME);
 }
 
 /**

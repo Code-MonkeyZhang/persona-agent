@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ARCH_MAP = { 1: 'x64', 3: 'arm64' };
-/** electron-builder 的平台名到按架构命名的 core 与 cloudflared 文件名后缀 */
+/** electron-builder 的平台名到按架构命名的核心二进制文件名后缀 */
 const PLATFORM_MAP = { darwin: 'darwin', linux: 'linux' };
 
 export default async function afterPack(context) {
@@ -17,7 +17,6 @@ export default async function afterPack(context) {
 
   const projectRoot = resolve(import.meta.dirname, '..', '..', '..');
   const coreDist = join(projectRoot, 'packages', 'core', 'dist');
-  const serverBin = join(projectRoot, 'packages', 'core', 'bin');
   /**
    * 包内放资源文件的 bin 目录。
    * - mac 上应用包在 appOutDir 里再深一层，Linux 上 appOutDir 本身就是解包后的程序目录
@@ -49,7 +48,6 @@ export default async function afterPack(context) {
   };
 
   replaceWithArch(coreDist, 'persona-agent-core');
-  replaceWithArch(serverBin, 'cloudflared');
 }
 
 /** The appOutDir is the directory that holds the app bundle on macOS, so the app itself sits one level deeper. */
